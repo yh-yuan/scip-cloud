@@ -1,0 +1,102 @@
+package scip.engine.fallback;
+
+import scip.engine.entity.*;
+import scip.engine.model.flowengine.FlowAppPageModel;
+import scip.engine.model.flowengine.FlowPagination;
+import scip.engine.model.flowtask.FlowRevokeModel;
+import scip.engine.model.flowtask.FlowTaskListModel;
+import scip.base.ActionResult;
+import scip.engine.FlowTaskApi;
+import scip.engine.entity.*;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * api接口
+ *
+ * @author scip
+ * @version V1.0.0
+ * @copyright scip
+ *
+ */
+@Component
+public class FlowTaskApiFallback implements FlowTaskApi {
+
+
+	@Override
+	public List<FlowTaskEntity> getWaitList() {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public List<FlowTaskListModel> getTrialList() {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public List<FlowTaskListModel> getAllWaitList() {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public List<FlowTaskEntity> getOrderStaList(String idAll) {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public List<FlowTaskEntity> getTaskList(String[] ids) {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public void revoke(FlowRevokeModel flowRevokeModel) {
+
+	}
+
+	@Override
+	public List<FlowTaskNodeEntity> getList(String id) {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public List<FlowDelegateEntity> getDelegateList() {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public FlowAppPageModel getListAll(FlowPagination pagination) {
+		return new FlowAppPageModel();
+	}
+
+	@Override
+	public List<FlowTemplateJsonEntity> getMainList(List<String> templaIdList) {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public List<FlowTemplateJsonEntity> getTemplateJsonList(List<String> templaJsonIdList) {
+		return new ArrayList<>();
+	}
+
+	@Override
+	public FlowTemplateJsonEntity getFlowTemplateJsonEntity(String id) {
+		return new FlowTemplateJsonEntity();
+	}
+
+	@Override
+	public FlowTemplateEntity getFlowTemplateEntity(String id) {
+		return new FlowTemplateEntity();
+	}
+
+	@Override
+	public ActionResult<FlowTaskEntity> getInfoSubmit(String id) {
+		return null;
+	}
+
+	@Override
+	public void deleteFlowTask(FlowTaskEntity taskEntity) {
+	}
+
+}

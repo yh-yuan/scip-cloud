@@ -1,0 +1,74 @@
+spring:
+  application:
+    # 应用名称
+    name: scip-message
+  mvc:
+    servlet:
+      #  启动之后立即加载servlet
+      load-on-startup: 0
+  main:
+  #解决bean重复定义的。设置为true时，后定义的bean会覆盖之前定义的相同名称的bean
+    allow-bean-definition-overriding: true
+    allow-circular-references: true
+  profiles:
+    active: dev
+  cloud:
+    nacos:
+      username: nacos
+      password: nacos
+      discovery:
+        # 服务注册地址
+        server-addr: 127.0.0.1:30099
+        namespace: 69c4eecb-05bd-4041-81fe-1473f95f578c
+      config:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        file-extension: yaml
+        group: DEFAULT_GROUP
+        namespace: ${spring.cloud.nacos.discovery.namespace}
+        extension-configs:
+          - # 数据源及Redis配置
+            data-id: datasource.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 静态资源配置
+            data-id: resources.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 系统配置
+            data-id: system-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 框架中间件配置
+            data-id: frame-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 日志配置
+            data-id: logger.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+
+    # stream配置
+    stream:
+      rocketmq:
+        binder:
+          name-server: 127.0.0.1:30094
+        bindings:
+          output:
+            producer:
+              sync: true
+              group: scip-group1
+      bindings:
+        output:
+          content-type: text/json
+          destination: scip-topic
+          group: scip-group1
+        input:
+          content-type: text/json
+          destination: scip-topic
+          group: scip-group1
+#           开启消费者分区功能
+#                consumer:
+#                  partitioned:
+#                consumer:
+#                  max-attempts: 1
+

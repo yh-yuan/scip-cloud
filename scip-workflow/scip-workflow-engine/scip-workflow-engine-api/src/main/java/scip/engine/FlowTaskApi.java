@@ -1,0 +1,115 @@
+package scip.engine;
+
+import scip.engine.entity.*;
+import scip.engine.fallback.FlowTaskApiFallback;
+import scip.engine.model.flowengine.FlowAppPageModel;
+import scip.engine.model.flowengine.FlowPagination;
+import scip.engine.model.flowtask.FlowRevokeModel;
+import scip.engine.model.flowtask.FlowTaskListModel;
+import scip.base.ActionResult;
+import scip.exception.WorkFlowException;
+import scip.utils.FeignName;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * api接口
+ *
+ * @author scip
+ * @version V1.0.0
+ * @copyright scip
+ *
+ */
+@FeignClient(name = FeignName.WORKFLOW_SERVER_NAME, fallback = FlowTaskApiFallback.class, path = "/Engine/flowTemplateJson")
+public interface FlowTaskApi {
+
+	//———————————————流程任务数据——————————
+
+	/**
+	 * 列表（待我审批）
+	 *
+	 * @return
+	 */
+	@GetMapping("/GetWaitList")
+	List<FlowTaskEntity> getWaitList();
+
+	/**
+	 * 列表（我已审批）
+	 *
+	 * @return
+	 */
+	@GetMapping("/GetTrialList")
+	List<FlowTaskListModel> getTrialList();
+
+	/**
+	 * 列表（待我审批）
+	 *
+	 * @return
+	 */
+	@GetMapping("/GetAllWaitList")
+	List<FlowTaskListModel> getAllWaitList();
+
+	/**
+	 * 列表（订单状态）
+	 *
+	 * @return
+	 */
+	@GetMapping("/GetOrderStaList/{idAll}")
+	List<FlowTaskEntity> getOrderStaList(@PathVariable("idAll") String idAll);
+
+	@PostMapping("/GetTaskList")
+	List<FlowTaskEntity> getTaskList(@RequestBody String[] ids);
+
+	/**
+	 * 撤回
+	 *
+	 * @param flowRevokeModel
+	 * @throws WorkFlowException
+	 */
+	@PostMapping("/Revoke")
+	void revoke(@RequestBody FlowRevokeModel flowRevokeModel) throws WorkFlowException;
+
+	/**
+	 * 流程节点
+	 *
+	 * @param id
+	 * @return
+	 */
+	@GetMapping("/getList/{id}")
+	List<FlowTaskNodeEntity> getList(@PathVariable("id") String id);
+
+	/**
+	 * 列表
+	 *
+	 * @return
+	 */
+	@GetMapping("/getDelegateList")
+	List<FlowDelegateEntity> getDelegateList();
+
+	//———————————————流程引擎数据——————————
+
+	@PostMapping(value = "/getListAll")
+    FlowAppPageModel getListAll(@RequestBody FlowPagination pagination);
+
+
+	@PostMapping("/getMainList")
+	List<FlowTemplateJsonEntity> getMainList(@RequestBody List<String> templaIdList);
+
+	@PostMapping("/getTemplateJsonList")
+	List<FlowTemplateJsonEntity> getTemplateJsonList(@RequestBody List<String> templaJsonIdList);
+
+
+	@GetMapping("/getFlowTemplateJsonEntity")
+	FlowTemplateJsonEntity getFlowTemplateJsonEntity(@RequestParam ("id") String id) throws WorkFlowException;
+
+	@GetMapping("/getFlowTemplateEntity")
+    FlowTemplateEntity getFlowTemplateEntity(@RequestParam ("id") String id) throws WorkFlowException;
+
+	@GetMapping("/getInfoSubmit")
+	ActionResult<FlowTaskEntity> getInfoSubmit(@RequestParam("id") String id);
+
+	@PostMapping("/deleteFlowTask")
+	void deleteFlowTask(@RequestBody FlowTaskEntity taskEntity) throws WorkFlowException;
+}

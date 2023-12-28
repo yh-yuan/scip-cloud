@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>scip-file</artifactId>
+        <groupId>com.scip</groupId>
+        <version>3.4.5-RELEASE</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>scip-file-core</artifactId>
+    <description>兼容第三方存储</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-model</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+
+        <!-- scip-file-core 必须要引入 -->
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-core-starter</artifactId>
+        </dependency>
+
+        <!-- 华为云 OBS 不使用的情况下可以不引入 -->
+       <!-- <dependency>
+            <groupId>com.huaweicloud</groupId>
+            <artifactId>esdk-obs-java</artifactId>
+        </dependency>-->
+
+        <!-- 阿里云 OSS 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.aliyun.oss</groupId>
+            <artifactId>aliyun-sdk-oss</artifactId>
+        </dependency>-->
+
+        <!-- 七牛云 Kodo 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.qiniu</groupId>
+            <artifactId>qiniu-java-sdk</artifactId>
+        </dependency>-->
+
+        <!-- 腾讯云 COS 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.qcloud</groupId>
+            <artifactId>cos_api</artifactId>
+        </dependency>-->
+
+        <!-- 百度云 BOS 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.baidubce</groupId>
+            <artifactId>bce-java-sdk</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.hbase</groupId>
+            <artifactId>hbase-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk15on</artifactId>
+        </dependency>-->
+
+
+        <!-- 又拍云 USS 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.upyun</groupId>
+            <artifactId>java-sdk</artifactId>
+        </dependency>-->
+
+        <!-- MinIO 不使用的情况下可以不引入 -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+        </dependency>
+
+        <!-- AWS S3 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-java-sdk-s3</artifactId>
+        </dependency>-->
+
+        <!-- FTP 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>commons-net</groupId>
+            <artifactId>commons-net</artifactId>
+        </dependency>-->
+
+        <!-- SFTP 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.jcraft</groupId>
+            <artifactId>jsch</artifactId>
+        </dependency>-->
+
+        <!--糊涂工具类扩展，如果要使用 FTP、SFTP 则必须引入，否则不用引入-->
+        <!--<dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-extra</artifactId>
+        </dependency>-->
+
+        <!-- WebDAV 不使用的情况下可以不引入 -->
+        <!--<dependency>
+            <groupId>com.github.lookfirst</groupId>
+            <artifactId>sardine</artifactId>
+        </dependency>-->
+    </dependencies>
+
+</project>

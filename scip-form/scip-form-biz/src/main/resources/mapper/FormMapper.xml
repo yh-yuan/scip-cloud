@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.mapper.FlowFormMapper">
+
+    <resultMap id="flowInfo" type="scip.model.flow.FlowTempInfoModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_EnCode" property="enCode"/>
+    </resultMap>
+
+
+    <select id="findFLowInfo" parameterType="String" resultMap="flowInfo">
+        SELECT ft.F_EnCode as F_EnCode,ftj.F_Id as F_Id FROM flow_templatejson ftj LEFT JOIN flow_template ft on ftj.F_TemplateId = ft.F_Id   where ftj.F_Id =#{tempId} and ft.F_EnabledMark = 1
+    </select>
+
+</mapper>

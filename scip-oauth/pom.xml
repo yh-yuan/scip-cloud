@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>scip-cloud</artifactId>
+        <groupId>com.scip</groupId>
+        <version>3.4.5-RELEASE</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>scip-oauth</artifactId>
+    <packaging>pom</packaging>
+    <modules>
+        <module>scip-oauth-entity</module>
+        <module>scip-oauth-controller</module>
+        <module>scip-oauth-biz</module>
+        <module>scip-oauth-server</module>
+        <module>scip-oauth-api</module>
+    </modules>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-common-database</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+
+    </dependencies>
+</project>

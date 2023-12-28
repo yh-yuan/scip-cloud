@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>scip-file</artifactId>
+        <groupId>com.scip</groupId>
+        <version>3.4.5-RELEASE</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>scip-file-model</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-core-starter</artifactId>
+            <version>${scip-file-core-starter.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-common-database</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+    </dependencies>
+
+</project>

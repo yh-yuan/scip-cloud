@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>scip-cloud</artifactId>
+        <groupId>com.scip</groupId>
+        <version>3.4.5-RELEASE</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>scip-example</artifactId>
+    <packaging>pom</packaging>
+    <modules>
+        <module>scip-example-controller</module>
+        <module>scip-example-biz</module>
+        <module>scip-example-entity</module>
+        <module>scip-example-api</module>
+        <module>scip-example-server</module>
+        <module>scip-example-dubboservice</module>
+        <module>scip-example-consumers</module>
+    </modules>
+    <description>
+        scip-example-dubboservice  Dubbo业务实现类
+        scip-example-consumers     Dubbo调用示例项目(包含隐式参数)
+        其他为基本模块
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>cn.afterturn</groupId>
+            <artifactId>easypoi-annotation</artifactId>
+            <version>4.4.0</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-common-database</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+
+<!--        <dependency>-->
+<!--            <groupId>com.scip</groupId>-->
+<!--            <artifactId>scip-visualdev-generater-biz</artifactId>-->
+<!--            <version>${scip.version}</version>-->
+<!--        </dependency>-->
+    </dependencies>
+</project>

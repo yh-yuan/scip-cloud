@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>scip-system</artifactId>
+        <groupId>com.scip</groupId>
+        <version>3.4.5-RELEASE</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>scip-system-biz</artifactId>
+    <dependencies>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-system-entity</artifactId>
+            <version>${scip.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.sun.mail</groupId>
+            <artifactId>javax.mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-api</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-provider-file</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-common-sms</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+
+        <!-- 钉钉API的Jar -->
+        <dependency>
+            <groupId>dingtalk-sdk-java</groupId>
+            <artifactId>taobao-sdk-java</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>dingtalk-sdk-java</groupId>
+            <artifactId>taobao-sdk-java-source</artifactId>
+        </dependency>
+
+
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-permission-api</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-app-api</artifactId>
+            <version>${scip.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-permission-api</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+        <!-- 查询内存、cpu start -->
+        <dependency>
+            <groupId>com.github.oshi</groupId>
+            <artifactId>oshi-core</artifactId>
+            <version>5.2.4</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>5.5.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>5.5.0</version>
+        </dependency>
+        <!--查询内存、cpu end-->
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-oauth-api</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+
+    </dependencies>
+
+
+</project>

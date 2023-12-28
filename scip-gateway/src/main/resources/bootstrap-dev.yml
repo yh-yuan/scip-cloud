@@ -1,0 +1,73 @@
+# Spring
+spring:
+  application:
+    # 应用名称
+    name: scip-gateway
+  mvc:
+    servlet:
+      load-on-startup: 0
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          lowerCaseServiceId: true
+          enabled: true
+    nacos:
+      username: nacos
+      password: nacos
+      discovery:
+        # 服务注册地址
+        server-addr: 127.0.0.1:30099
+        namespace: 69c4eecb-05bd-4041-81fe-1473f95f578c
+      config:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        file-extension: yaml
+        group: DEFAULT_GROUP
+        namespace: ${spring.cloud.nacos.discovery.namespace}
+        extension-configs:
+          - # 数据源及Redis配置
+            data-id: datasource.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 静态资源配置
+            data-id: resources.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 网关路由配置
+            data-id: router.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 系统配置
+            data-id: system-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 日志配置
+            data-id: logger.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+
+    sentinel:
+      # 取消控制台懒加载
+      eager: true
+      transport:
+        dashboard: 127.0.0.1:30098
+      log:
+        dir: log/${spring.application.name}/sentinel
+
+
+
+
+
+# 全局参数设置
+ribbon:
+  eager-load:
+    enabled: true
+    clients: scip-oauth
+  ReadTimeout: 120000
+  ConnectTimeout: 10000
+  SocketTimeout: 10000
+  MaxAutoRetries: 0
+  MaxAutoRetriesNextServer: 1
+
+
+

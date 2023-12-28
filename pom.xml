@@ -1,0 +1,648 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.scip</groupId>
+    <artifactId>scip-cloud</artifactId>
+    <packaging>pom</packaging>
+    <version>3.4.5-RELEASE</version>
+
+    <modules>
+        <module>scip-gateway</module>
+        <module>scip-system</module>
+        <module>scip-common</module>
+        <module>scip-oauth</module>
+        <module>scip-example</module>
+        <module>scip-extend</module>
+        <module>scip-visualdev</module>
+        <module>scip-workflow</module>
+        <module>scip-file</module>
+        <module>scip-tenant</module>
+        <module>scip-message</module>
+        <module>scip-scheduletask</module>
+        <module>scip-permission</module>
+        <module>scip-provider</module>
+        <module>scip-app</module>
+        <module>scip-form</module>
+    </modules>
+
+    <properties>
+        <scip.version>3.4.5-RELEASE</scip.version>
+        <java.version>1.8</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- spring依赖 -->
+        <spring-boot-admin.version>2.7.2</spring-boot-admin.version>
+        <spring-boot.version>2.7.0</spring-boot.version>
+        <spring-cloud.version>2021.0.1</spring-cloud.version>
+        <spring-cloud-alibaba.version>2021.0.1.0</spring-cloud-alibaba.version>
+        <!-- swagger -->
+        <swagger.version>3.0.0</swagger.version>
+        <swagger-model.version>1.6.6</swagger-model.version>
+        <swagger-ui.version>1.9.6</swagger-ui.version>
+        <!-- 数据库配置 -->
+        <druid.version>1.2.9</druid.version>
+        <mybatis-plus.vesion>3.5.2</mybatis-plus.vesion>
+        <mybatis-plus.generator.vesion>3.4.1</mybatis-plus.generator.vesion>
+        <mybatis-plus.dynamic.vesion>3.5.2</mybatis-plus.dynamic.vesion>
+        <mybatis-dynamic-sql.version>1.4.0</mybatis-dynamic-sql.version>
+        <mysql.version>8.0.29</mysql.version>
+        <!-- 其他 -->
+        <weixin.version>3.3.0</weixin.version>
+        <pinyin4j.version>2.5.1</pinyin4j.version>
+        <zxing.version>3.5.0</zxing.version>
+        <poi.version>4.1.1</poi.version>
+        <easypoi-base.version>4.4.0</easypoi-base.version>
+        <fastjson.version>1.2.83</fastjson.version>
+        <common-lang3.version>3.12.0</common-lang3.version>
+        <common-lang.version>2.6</common-lang.version>
+        <common-pool.version>2.11.1</common-pool.version>
+        <jwt.version>3.4.0</jwt.version>
+        <thumbnailator.version>0.4.17</thumbnailator.version>
+        <validation.vsersion>2.0.1.Final</validation.vsersion>
+        <hibernate-validator.vsersion>6.0.7.Final</hibernate-validator.vsersion>
+        <spring-cloud-alibaba-seata.version>2.1.0.RELEASE</spring-cloud-alibaba-seata.version>
+        <sqlserver.version>4.0</sqlserver.version>
+        <itextpdf.version>5.5.13.3</itextpdf.version>
+        <yitter-idgenerator.version>1.0.6</yitter-idgenerator.version>
+        <itext-asian.version>5.2.0</itext-asian.version>
+        <aliyun-oss.version>3.14.1</aliyun-oss.version>
+        <maven-deploy-plugin.version>2.8.2</maven-deploy-plugin.version>
+        <minio.version>8.4.0</minio.version>
+        <qiniu.verion>7.10.2</qiniu.verion>
+        <cos_api.version>5.6.79</cos_api.version>
+        <hutool.version>5.8.5</hutool.version>
+        <guava.version>31.1-jre</guava.version>
+        <javax-mail.version>1.6.2</javax-mail.version>
+        <nimbus-jose-jwt.version>9.22</nimbus-jose-jwt.version>
+        <common-fileupload.version>1.4</common-fileupload.version>
+        <dubbo.verssion>2.7.18</dubbo.verssion>
+        <sentinel.version>1.8.4</sentinel.version>
+        <dingtalk.verssion>1.0</dingtalk.verssion>
+        <tencentcloud-sdk-java.version>3.1.278</tencentcloud-sdk-java.version>
+        <aliyun-java-sdk-dysmsapi.version>2.1.0</aliyun-java-sdk-dysmsapi.version>
+        <aliyun-java-sdk-core.version>4.5.20</aliyun-java-sdk-core.version>
+        <alibaba-dingtalk-service-sdk.version>1.0.1</alibaba-dingtalk-service-sdk.version>
+        <antisamy.varsion>1.6.4</antisamy.varsion>
+        <dysmsapi.version>2.0.8</dysmsapi.version>
+        <commons-text.version>1.10.0</commons-text.version>
+        <spring-context-support.version>1.0.11</spring-context-support.version>
+        <oracle.version>21.5.0.0</oracle.version>
+        <pagehelper.version>5.3.0</pagehelper.version>
+        <dom4j.version>2.1.3</dom4j.version>
+        <okhttp3.version>4.8.1</okhttp3.version>
+        <seata.version>1.4.2</seata.version>
+        <shardingsphere.version>5.2.1</shardingsphere.version>
+
+
+        <!--文件存储-->
+        <scip-file-core-starter.version>0.6.1</scip-file-core-starter.version>
+        <oss.huaweicloud.version>3.22.3.1</oss.huaweicloud.version>
+        <oss.aliyun.version>3.15.1</oss.aliyun.version>
+        <oss.qiniu.version>7.11.0</oss.qiniu.version>
+        <oss.qcloud.version>5.6.98</oss.qcloud.version>
+        <oss.baidubce.version>0.10.218</oss.baidubce.version>
+        <oss.upyun.version>4.2.3</oss.upyun.version>
+        <oss.minio.version>8.4.3</oss.minio.version>
+        <oss.aws-s3.version>1.12.272</oss.aws-s3.version>
+        <oss.ftp.version>3.8.0</oss.ftp.version>
+        <oss.sftp.version>0.1.55</oss.sftp.version>
+        <oss.webdav.version>5.10</oss.webdav.version>
+
+
+        <!--漏洞版本升级-->
+        <xercesImpl.version>2.12.2</xercesImpl.version>
+        <calcite-core.version>1.32.0</calcite-core.version>
+        <jackson-databind.version>2.13.4.2</jackson-databind.version>
+        <jettison.version>1.5.1</jettison.version>
+        <kotlin-stdlib.version>1.7.10</kotlin-stdlib.version>
+        <protobuf-java.version>3.21.8</protobuf-java.version>
+        <snakeyaml.version>1.33</snakeyaml.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- SpringCloud 微服务 -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- SpringCloud Alibaba 微服务 -->
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- SpringBoot 依赖配置 -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Swagger 依赖配置 -->
+            <dependency>
+                <groupId>com.github.xiaoymin</groupId>
+                <artifactId>swagger-bootstrap-ui</artifactId>
+                <version>${swagger-ui.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.springfox</groupId>
+                <artifactId>springfox-boot-starter</artifactId>
+                <version>${swagger.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger-model.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger</groupId>
+                <artifactId>swagger-models</artifactId>
+                <version>${swagger-model.version}</version>
+            </dependency>
+
+            <!-- druid -->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>druid</artifactId>
+                <version>${druid.version}</version>
+            </dependency>
+
+            <!-- mybatisplus -->
+<!--            <dependency>-->
+<!--                <groupId>com.baomidou</groupId>-->
+<!--                <artifactId>mybatis-plus-boot-starter</artifactId>-->
+<!--                <version>${mybatis-plus.vesion}</version>-->
+<!--            </dependency>-->
+            <!-- mybatisplus - dynamic -->
+
+            <dependency>
+                <groupId>org.mybatis.dynamic-sql</groupId>
+                <artifactId>mybatis-dynamic-sql</artifactId>
+                <version>${mybatis-dynamic-sql.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>dynamic-datasource-spring-boot-starter</artifactId>
+                <version>${mybatis-plus.dynamic.vesion}</version>
+            </dependency>
+            <!-- 代码生成 -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-generator</artifactId>
+                <version>${mybatis-plus.generator.vesion}</version>
+                <exclusions>
+                    <exclusion>
+                        <artifactId>mybatis-plus-extension</artifactId>
+                        <groupId>com.baomidou</groupId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+
+            <!-- mysql -->
+            <dependency>
+                <groupId>mysql</groupId>
+                <artifactId>mysql-connector-java</artifactId>
+                <version>${mysql.version}</version>
+            </dependency>
+
+            <!--sqlserver-->
+            <dependency>
+                <groupId>com.sqlserver</groupId>
+                <artifactId>sqljdbc4</artifactId>
+                <version>${sqlserver.version}</version>
+            </dependency>
+
+            <!-- 微信 -->
+            <dependency>
+                <groupId>com.github.binarywang</groupId>
+                <artifactId>weixin-java-miniapp</artifactId>
+                <version>${weixin.version}</version>
+            </dependency>
+
+            <!-- excel工具 -->
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+<!--            <dependency>-->
+<!--                <groupId>org.apache.poi</groupId>-->
+<!--                <artifactId>poi-ooxml</artifactId>-->
+<!--                <version>${easypoi-base.version}</version>-->
+<!--            </dependency>-->
+
+            <!-- JSON 解析器和生成器 -->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>fastjson</artifactId>
+                <version>${fastjson.version}</version>
+            </dependency>
+
+            <!-- commons-lang3 -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-lang3</artifactId>
+                <version>${common-lang3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>commons-lang</groupId>
+                <artifactId>commons-lang</artifactId>
+                <version>${common-lang.version}</version>
+            </dependency>
+
+            <!-- 公共资源池 -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-pool2</artifactId>
+                <version>${common-pool.version}</version>
+            </dependency>
+
+            <!--二维码-->
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>core</artifactId>
+                <version>${zxing.version}</version>
+            </dependency>
+
+            <!-- 拼音 -->
+            <dependency>
+                <groupId>com.belerweb</groupId>
+                <artifactId>pinyin4j</artifactId>
+                <version>${pinyin4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.nimbusds</groupId>
+                <artifactId>nimbus-jose-jwt</artifactId>
+                <version>${nimbus-jose-jwt.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-all</artifactId>
+                <version>${hutool.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.sun.mail</groupId>
+                <artifactId>javax.mail</artifactId>
+                <version>${javax-mail.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.itextpdf</groupId>
+                <artifactId>itextpdf</artifactId>
+                <version>${itextpdf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itextpdf</groupId>
+                <artifactId>itext-asian</artifactId>
+                <version>${itext-asian.version}</version>
+            </dependency>
+            <!-- 雪花ID生成器 -->
+            <dependency>
+                <groupId>com.github.yitter</groupId>
+                <artifactId>yitter-idgenerator</artifactId>
+                <version>${yitter-idgenerator.version}</version>
+            </dependency>
+
+            <!--文件存储-->
+            <!-- scip-file-core 必须要引入 -->
+            <dependency>
+                <groupId>com.scip</groupId>
+                <artifactId>scip-file-core-starter</artifactId>
+                <version>${scip-file-core-starter.version}</version>
+            </dependency>
+
+            <!-- 华为云 OBS 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.huaweicloud</groupId>
+                <artifactId>esdk-obs-java</artifactId>
+                <version>${oss.huaweicloud.version}</version>
+            </dependency>
+
+            <!-- 阿里云 OSS 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.aliyun.oss</groupId>
+                <artifactId>aliyun-sdk-oss</artifactId>
+                <version>${oss.aliyun.version}</version>
+            </dependency>
+
+            <!-- 七牛云 Kodo 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.qiniu</groupId>
+                <artifactId>qiniu-java-sdk</artifactId>
+                <version>${oss.qiniu.version}</version>
+            </dependency>
+
+            <!-- 腾讯云 COS 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.qcloud</groupId>
+                <artifactId>cos_api</artifactId>
+                <version>${oss.qcloud.version}</version>
+            </dependency>
+
+            <!-- 百度云 BOS 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.baidubce</groupId>
+                <artifactId>bce-java-sdk</artifactId>
+                <version>${oss.baidubce.version}</version>
+            </dependency>
+
+            <!-- 又拍云 USS 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.upyun</groupId>
+                <artifactId>java-sdk</artifactId>
+                <version>${oss.upyun.version}</version>
+            </dependency>
+
+            <!-- MinIO 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>io.minio</groupId>
+                <artifactId>minio</artifactId>
+                <version>${oss.minio.version}</version>
+            </dependency>
+
+            <!-- AWS S3 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.amazonaws</groupId>
+                <artifactId>aws-java-sdk-s3</artifactId>
+                <version>${oss.aws-s3.version}</version>
+            </dependency>
+
+            <!-- FTP 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>commons-net</groupId>
+                <artifactId>commons-net</artifactId>
+                <version>${oss.ftp.version}</version>
+            </dependency>
+
+            <!-- SFTP 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.jcraft</groupId>
+                <artifactId>jsch</artifactId>
+                <version>${oss.sftp.version}</version>
+            </dependency>
+
+            <!--糊涂工具类扩展，如果要使用 FTP、SFTP 则必须引入，否则不用引入-->
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-extra</artifactId>
+                <version>${hutool-all.version}</version>
+            </dependency>
+
+            <!-- WebDAV 不使用的情况下可以不引入 -->
+            <dependency>
+                <groupId>com.github.lookfirst</groupId>
+                <artifactId>sardine</artifactId>
+                <version>${oss.webdav.version}</version>
+            </dependency>
+            <!--文件存储-->
+
+            <!--File转MultipartFile-->
+            <dependency>
+                <groupId>commons-fileupload</groupId>
+                <artifactId>commons-fileupload</artifactId>
+                <version>${common-fileupload.version}</version>
+            </dependency>
+            <!--dubbo-->
+            <dependency>
+                <groupId>org.apache.dubbo</groupId>
+                <artifactId>dubbo-spring-boot-starter</artifactId>
+                <version>${dubbo.verssion}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.spring</groupId>
+                <artifactId>spring-context-support</artifactId>
+                <version>${spring-context-support.version}</version>
+            </dependency>
+
+            <!--sentinel整合dubbo-->
+            <dependency>
+                <groupId>com.alibaba.csp</groupId>
+                <artifactId>sentinel-apache-dubbo-adapter</artifactId>
+                <version>${sentinel.version}</version>
+            </dependency>
+
+            <!--短信钉钉及企业微信-->
+            <!-- 钉钉API的Jar -->
+            <dependency>
+                <groupId>dingtalk-sdk-java</groupId>
+                <artifactId>taobao-sdk-java</artifactId>
+                <version>${dingtalk.verssion}</version>
+            </dependency>
+            <dependency>
+                <groupId>dingtalk-sdk-java</groupId>
+                <artifactId>taobao-sdk-java-source</artifactId>
+                <version>${dingtalk.verssion}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.tencentcloudapi</groupId>
+                <artifactId>tencentcloud-sdk-java</artifactId>
+                <version>${tencentcloud-sdk-java.version}</version>
+            </dependency>
+            <!--阿里云短信-->
+            <dependency>
+                <groupId>com.aliyun</groupId>
+                <artifactId>dysmsapi20170525</artifactId>
+                <version>${dysmsapi.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aliyun</groupId>
+                <artifactId>aliyun-java-sdk-core</artifactId>
+                <version>${aliyun-java-sdk-core.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aliyun</groupId>
+                <artifactId>alibaba-dingtalk-service-sdk</artifactId>
+                <version>${alibaba-dingtalk-service-sdk.version}</version>
+            </dependency>
+            <!--End短信钉钉及企业微信-->
+            <!--防止XSS注入-->
+            <dependency>
+                <groupId>org.owasp.antisamy</groupId>
+                <artifactId>antisamy</artifactId>
+                <version>${antisamy.varsion}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.slf4j</groupId>
+                        <artifactId>slf4j-simple</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <!-- commons-text -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-text</artifactId>
+                <version>${commons-text.version}</version>
+            </dependency>
+            <!-- Oracle-->
+            <dependency>
+                <groupId>com.oracle.database.jdbc</groupId>
+                <artifactId>ojdbc8</artifactId>
+                <version>${oracle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.oracle.database.nls</groupId>
+                <artifactId>orai18n</artifactId>
+                <version>${oracle.version}</version>
+            </dependency>
+            <!--pagehelper分页插件-->
+            <dependency>
+                <groupId>com.github.pagehelper</groupId>
+                <artifactId>pagehelper</artifactId>
+                <version>${pagehelper.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>xerces</groupId>
+                <artifactId>xercesImpl</artifactId>
+                <version>${xercesImpl.version}</version>
+            </dependency>
+            <!-- https://mvnrepository.com/artifact/org.dom4j/dom4j -->
+            <dependency>
+                <groupId>org.dom4j</groupId>
+                <artifactId>dom4j</artifactId>
+                <version>${dom4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp</artifactId>
+                <version>${okhttp3.version}</version>
+            </dependency>
+            <!--Seata-->
+            <dependency>
+                <groupId>io.seata</groupId>
+                <artifactId>seata-spring-boot-starter</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.scip</groupId>
+                <artifactId>scip-file-core-starter</artifactId>
+                <version>${scip-file-core-starter.version}</version>
+            </dependency>
+            <!--Apache ShardingSphere-JDBC-->
+            <dependency>
+                <groupId>org.apache.shardingsphere</groupId>
+                <artifactId>shardingsphere-jdbc-core</artifactId>
+                <version>${shardingsphere.version}</version>
+                <scope>compile</scope>
+                <exclusions>
+                    <exclusion>
+                        <artifactId>log4j</artifactId>
+                        <groupId>log4j</groupId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+
+
+            <!--漏洞版本升级-->
+
+            <dependency>
+                <groupId>org.apache.calcite</groupId>
+                <artifactId>calcite-core</artifactId>
+                <version>${calcite-core.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.calcite</groupId>
+                <artifactId>calcite-linq4j</artifactId>
+                <version>${calcite-core.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-databind</artifactId>
+                <version>${jackson-databind.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.codehaus.jettison</groupId>
+                <artifactId>jettison</artifactId>
+                <version>${jettison.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-stdlib</artifactId>
+                <version>${kotlin-stdlib.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.yaml</groupId>
+                <artifactId>snakeyaml</artifactId>
+                <version>${snakeyaml.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>${protobuf-java.version}</version>
+            </dependency>
+
+        </dependencies>
+    </dependencyManagement>
+
+
+    <dependencies>
+        <dependency>
+            <groupId>com.github.yitter</groupId>
+            <artifactId>yitter-idgenerator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-deploy-plugin</artifactId>
+            <version>${maven-deploy-plugin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.8.0</version>
+                <configuration>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
+                    <encoding>${project.build.sourceEncoding}</encoding>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <version>${maven-deploy-plugin.version}</version>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

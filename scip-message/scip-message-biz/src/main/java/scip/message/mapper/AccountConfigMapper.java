@@ -1,0 +1,18 @@
+package scip.message.mapper;
+
+
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import scip.message.entity.AccountConfigEntity;
+
+/**
+ *
+ * 账号配置功能
+ * 版本： V3.2.0
+ * 版权： scip
+ * 作者： scip开发平台组
+ * 日期： 2022-08-18
+ */
+public interface AccountConfigMapper extends BaseMapper<AccountConfigEntity> {
+
+}

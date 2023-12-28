@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.permission.mapper.AuthorizeMapper">
+    <sql id="Base_Column_List">
+        F_ID,
+        F_ITEMTYPE,
+        F_ITEMID,
+        F_OBJECTTYPE,
+        F_OBJECTID,
+        F_SORTCODE,
+        F_CREATORTIME,
+        F_CREATORUSERID,
+        F_TENANTID
+    </sql>
+    <resultMap id="BaseResultMap" type="scip.permission.entity.AuthorizeEntity">
+        <result column="F_ID" property="id"/>
+        <result column="F_ITEMTYPE" property="itemType"/>
+        <result column="F_ITEMID" property="itemId"/>
+        <result column="F_OBJECTTYPE" property="objectType"/>
+        <result column="F_OBJECTID" property="objectId"/>
+        <result column="F_SORTCODE" property="sortCode"/>
+        <result column="F_CREATORTIME" property="creatorTime"/>
+        <result column="F_CREATORUSERID" property="creatorUserId"/>
+        <result column="F_TENANTID" property="tenantId"/>
+    </resultMap>
+    <resultMap id="ModuleVO" type="scip.base.model.module.ModuleModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_ParentId" property="parentId"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_Type" property="type"/>
+        <result column="F_UrlAddress" property="urlAddress"/>
+        <result column="F_LinkTarget" property="linkTarget"/>
+        <result column="F_Category" property="category"/>
+        <result column="F_IsMultiProject" property="hasMultiProject"/>
+        <result column="F_Icon" property="icon"/>
+        <result column="F_SortCode" property="sortCode"/>
+        <result column="F_PropertyJson" property="propertyJson"/>
+        <result column="F_SystemId" property="systemId"/>
+    </resultMap>
+
+    <resultMap id="ButtonVO" type="scip.base.model.button.ButtonModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_ParentId" property="parentId"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_Icon" property="icon"/>
+        <result column="F_UrlAddress" property="urlAddress"/>
+        <result column="F_ModuleId" property="moduleId"/>
+    </resultMap>
+
+    <resultMap id="ColumnVO" type="scip.base.model.column.ColumnModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_ParentId" property="parentId"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_BindTable" property="bindTable"/>
+        <result column="F_BindTableName" property="bindTableName"/>
+        <result column="F_ModuleId" property="moduleId"/>
+    </resultMap>
+
+    <resultMap id="ResourceVO" type="scip.base.model.resource.ResourceModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_ConditionJson" property="conditionJson"/>
+        <result column="F_ConditionText" property="conditionText"/>
+        <result column="F_ModuleId" property="moduleId"/>
+    </resultMap>
+
+    <resultMap id="FormVO" type="scip.base.model.form.ModuleFormModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_ParentId" property="parentId"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_ModuleId" property="moduleId"/>
+    </resultMap>
+
+    <resultMap id="SystemVO" type="scip.base.model.base.SystemBaeModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_Icon" property="icon"/>
+        <result column="F_PropertyJson" property="propertyJson"/>
+        <result column="F_Description" property="description"/>
+        <result column="F_SortCode" property="sortCode"/>
+        <result column="F_EnabledMark" property="enabledMark"/>
+    </resultMap>
+
+    <resultMap id="ProjectVO" type="scip.base.model.land.ProjectModel">
+        <result column="F_EnCode" property="projectCode"/>
+        <result column="F_FullName" property="projectName"/>
+    </resultMap>
+
+    <select id="findProject" parameterType="String" resultMap="ProjectVO">
+        SELECT * FROM base_project_organize WHERE F_Id IN
+        (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'project')
+        and F_EnabledMark = 1  Order by F_SortCode DESC,F_ParentId desc
+    </select>
+
+    <select id="findModule" parameterType="String" resultMap="ModuleVO">
+        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode DESC,F_ParentId desc
+    </select>
+
+    <select id="findButton" parameterType="String" resultMap="ButtonVO">
+        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1  Order by F_SortCode desc
+    </select>
+
+
+    <select id="findColumn" parameterType="String" resultMap="ColumnVO">
+        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1  Order by F_SortCode desc
+    </select>
+
+    <select id="findForms" parameterType="String" resultMap="FormVO">
+        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode desc
+    </select>
+
+    <select id="findSystem" parameterType="String" resultMap="SystemVO">
+        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1  Order by F_SortCode desc
+    </select>
+
+    <select id="findResource" parameterType="String" resultMap="ResourceVO">
+        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1  Order by F_SortCode desc
+    </select>
+
+
+    <select id="findModuleAdmin" parameterType="Integer" resultMap="ModuleVO">
+      SELECT * FROM base_module WHERE F_EnabledMark = #{mark} Order by F_SortCode Asc
+    </select>
+
+    <select id="findButtonAdmin" parameterType="Integer" resultMap="ButtonVO">
+       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+    </select>
+
+    <select id="findColumnAdmin" parameterType="Integer" resultMap="ColumnVO">
+        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+    </select>
+
+    <select id="findFormsAdmin" parameterType="Integer" resultMap="FormVO">
+       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+    </select>
+
+    <select id="findResourceAdmin" parameterType="Integer" resultMap="ResourceVO">
+       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+    </select>
+
+    <select id="findProjectAdmin" parameterType="Integer" resultMap="ProjectVO">
+        select * from base_project_organize
+        WHERE F_EnabledMark = #{mark}
+        and F_Category = 'project'
+        Order by F_SortCode desc
+    </select>
+
+
+    <insert id="saveBatch" parameterType="String">
+        INSERT INTO base_authorize (F_ID, F_ITEMTYPE, F_ITEMID, F_OBJECTTYPE, F_OBJECTID, F_SORTCODE, F_CREATORTIME, F_CREATORUSERID ) VALUES ${values}
+    </insert>
+
+    <insert id="savaBatchList" parameterType="java.util.List">
+        INSERT ALL
+        <foreach item="item" index="index" collection="list">
+            INTO base_authorize (F_ID, F_ITEMTYPE, F_ITEMID, F_OBJECTTYPE, F_OBJECTID, F_SORTCODE, F_CREATORTIME,
+            F_CREATORUSERID ) VALUES (
+            #{item.id},
+            #{item.itemType},
+            #{item.itemId},
+            #{item.objectType},
+            #{item.objectId},
+            #{item.sortCode,jdbcType=NUMERIC},
+            #{item.creatorTime, jdbcType=TIMESTAMP},
+            #{item.creatorUserId})
+        </foreach>
+        SELECT 1 FROM DUAL
+    </insert>
+
+<!--auto generated by MybatisCodeHelper on 2023-10-27-->
+    <delete id="deleteByItemIdAndObjectIdInAndObjectType">
+        delete from base_authorize
+        where F_ITEMID=#{itemId} and F_OBJECTID in
+        <foreach item="item" index="index" collection="objectIdCollection"
+                 open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        and F_OBJECTTYPE=#{objectType}
+    </delete>
+</mapper>

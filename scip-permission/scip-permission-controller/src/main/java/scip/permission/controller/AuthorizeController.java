@@ -1,0 +1,871 @@
+package scip.permission.controller;
+
+import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import scip.annotation.OrganizeAdminIsTrator;
+import scip.base.*;
+import scip.base.entity.*;
+import scip.base.model.base.SystemBaeModel;
+import scip.base.model.button.ButtonModel;
+import scip.base.model.column.ColumnModel;
+import scip.base.model.form.ModuleFormModel;
+import scip.base.model.module.ModuleModel;
+import scip.base.model.resource.ResourceModel;
+import scip.constant.MsgCode;
+import scip.permission.AuthorizeApi;
+import scip.permission.constant.AuthorizeConst;
+import scip.permission.entity.*;
+import scip.permission.mapper.AuthorizeMapper;
+import scip.permission.mapper.ProjectMapper;
+import scip.permission.model.authorize.*;
+import scip.permission.model.columnspurview.ColumnsPurviewUpForm;
+import scip.permission.service.*;
+import scip.util.*;
+import scip.util.treeutil.ListToTreeUtil;
+import scip.util.treeutil.SumTree;
+import scip.util.treeutil.newtreeutil.TreeDotUtils;
+import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
+import org.mybatis.dynamic.sql.select.SelectModel;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * 操作权限
+ *
+ * @author scip
+ * @version V1.0.0
+ * @copyright 上海建科
+ *
+ */
+@Api(tags = "操作权限", value = "Authorize")
+@RestController
+@RequestMapping("/Authority")
+public class AuthorizeController implements AuthorizeApi {
+
+    @Autowired
+    private ModuleApi moduleApi;
+    @Autowired
+    private ModuleButtonApi buttonApi;
+    @Autowired
+    private ModuleColumnApi columnApi;
+    @Autowired
+    private ModuleFormApi formApi;
+    @Autowired
+    private ModuleDataAuthorizeSchemeApi schemeApi;
+    @Autowired
+    private AuthorizeService authorizeService;
+    @Autowired
+    private DictionaryDataApi dictionaryDataApi;
+    @Autowired
+    private RoleService roleService;
+    @Autowired
+    private OrganizeService organizeService;
+    @Autowired
+    private PositionService positionService;
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private UserRelationService userRelationService;
+    @Autowired
+    private OrganizeRelationService organizeRelationService;
+    @Autowired
+    private RedisUtil redisUtil;
+    @Autowired
+    private CacheKeyUtil cacheKeyUtil;
+    @Autowired
+    private UserProvider userProvider;
+    @Autowired
+    private ColumnsPurviewService columnsPurviewService;
+    @Autowired
+    private AuthorizeMapper authorizeMapper;
+
+    @Autowired
+    private ProjectMapper projectMapper;
+    /**
+     * 权限数据
+     *
+     * @param objectId 对象主键
+     * @return
+     */
+    @ApiOperation("获取岗位/角色/用户权限树形结构")
+    @PostMapping("/Data/{objectId}/Values")
+    public ActionResult<AuthorizeDataReturnVO> getValuesData(@PathVariable("objectId") String objectId, @RequestBody DataValuesQuery dataValuesQuery) {
+        AuthorizeVO authorizeModel = authorizeService.getAuthorize(true);
+        List<AuthorizeEntity> list = authorizeService.list(new QueryWrapper<AuthorizeEntity>().lambda().eq(AuthorizeEntity::getObjectId, objectId));
+        if (!StringUtil.isEmpty(dataValuesQuery.getType())) {
+            switch (dataValuesQuery.getType()) {
+                case "system":
+                    AuthorizeDataReturnVO authorizeDataReturnVO = this.system(list, authorizeModel);
+                    return ActionResult.success(authorizeDataReturnVO);
+                case "module":
+                    List<String> systemId = new ArrayList<>();
+                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
+                        systemId = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
+                    }
+                    List<ModuleEntity> moduleList = moduleApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVO = this.module1(moduleList, list, authorizeModel, systemId);
+                    return ActionResult.success(dataReturnVO);
+                case "button":
+                    List<ModuleEntity> moduleList1 = moduleApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    //挑选出的list
+                    List<ModuleEntity> selectList1 = new ArrayList<>();
+                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
+                        List<String> moduleId1 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
+                        selectList1 = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
+                    }
+                    List<ModuleButtonEntity> moduleButtonList = buttonApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo1 = this.moduleButton(selectList1, moduleButtonList, list, authorizeModel);
+                    return ActionResult.success(dataReturnVo1);
+
+                case "column":
+                    List<ModuleEntity> moduleList2 = moduleApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    //挑选出的list
+                    List<ModuleEntity> selectList2 = new ArrayList<>();
+                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
+                        List<String> moduleId2 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
+                        selectList2 = moduleList2.stream().filter(t -> moduleId2.contains(t.getId())).collect(Collectors.toList());
+                    }
+                    List<ModuleColumnEntity> moduleColumnList = columnApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo2 = this.moduleColumn(selectList2, moduleColumnList, list, authorizeModel);
+                    return ActionResult.success(dataReturnVo2);
+
+                case "resource":
+                    List<ModuleEntity> moduleList3 = moduleApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    //挑选出的list
+                    List<ModuleEntity> selectList3 = new ArrayList<>();
+                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
+                        List<String> moduleId3 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
+                        selectList3 = moduleList3.stream().filter(t -> moduleId3.contains(t.getId())).collect(Collectors.toList());
+                    }
+                    List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList = schemeApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo3 = this.resourceData(selectList3, moduleDataSchemeList, list, authorizeModel);
+                    return ActionResult.success(dataReturnVo3);
+
+                case "form":
+                    List<ModuleEntity> moduleList4 = moduleApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    //挑选出的list
+                    List<ModuleEntity> selectList4 = new ArrayList<>();
+                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
+                        List<String> moduleId4 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
+                        selectList4 = moduleList4.stream().filter(t -> moduleId4.contains(t.getId())).collect(Collectors.toList());
+                    }
+                    List<ModuleFormEntity> moduleFormList = formApi.getList().stream().filter(
+                            m -> "1".equals(String.valueOf(m.getEnabledMark()))
+                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo4 = this.moduleForm(selectList4, moduleFormList, list, authorizeModel);
+                    return ActionResult.success(dataReturnVo4);
+                case "project":
+                    List<ProjectEntity> projectEntities = projectMapper.query(true);
+                    AuthorizeDataReturnVO dataReturnVo5 = new AuthorizeDataReturnVO();
+                    List<AuthorizeDataReturnModel> projectList = new ArrayList<>();
+                    for(ProjectEntity projectEntity : projectEntities) {
+                        AuthorizeDataReturnModel authorizeDataReturnModel = new AuthorizeDataReturnModel();
+                        authorizeDataReturnModel.setId(projectEntity.getProjectCode());
+                        authorizeDataReturnModel.setFullName(projectEntity.getProjectName());
+                        authorizeDataReturnModel.setIcon("");
+                        authorizeDataReturnModel.setSortCode(0L);
+                        authorizeDataReturnModel.setChildren(new ArrayList<>());
+                        projectList.add(authorizeDataReturnModel);
+                    }
+                    dataReturnVo5.setList(projectList);
+                    dataReturnVo5.setIds(new ArrayList<>());
+                    dataReturnVo5.setAll(new ArrayList<>());
+                    return ActionResult.success(dataReturnVo5);
+                default:
+            }
+        }
+        return ActionResult.fail("类型不能为空");
+    }
+
+
+    /**
+     * 对象数据
+     *
+     * @return
+     */
+    @ApiOperation("获取功能权限数据")
+    @GetMapping("/Model/{itemId}/{objectType}")
+    public ActionResult getObjectAuth(@PathVariable("itemId") String itemId, @PathVariable("objectType") String objectType) {
+        List<AuthorizeEntity> authorizeList = authorizeService.getListByObjectAndItem(itemId, objectType);
+        List<String> ids = authorizeList.stream().map(u -> u.getObjectId()).collect(Collectors.toList());
+        AuthorizeItemObjIdsVO vo = new AuthorizeItemObjIdsVO();
+        vo.setIds(ids);
+        return ActionResult.success(vo);
+    }
+
+    /**
+     * 设置/更新功能权限
+     *
+     * @param itemId 对象主键
+     * @return
+     */
+    @ApiOperation("设置/更新功能权限")
+    @PutMapping("/Model/{itemId}")
+    public ActionResult save(@PathVariable("itemId") String itemId, @RequestBody SaveAuthForm saveAuthForm) {
+        authorizeService.saveAuth(itemId, saveAuthForm);
+        return ActionResult.success(MsgCode.SU005.get());
+    }
+
+
+    /**
+     * 保存
+     *
+     * @param objectId 对象主键
+     * @return
+     */
+    @OrganizeAdminIsTrator
+    @ApiOperation("保存权限")
+    @PutMapping("/Data/{objectId}")
+    public ActionResult save(@PathVariable("objectId") String objectId, @RequestBody AuthorizeDataUpForm authorizeDataUpForm) {
+        authorizeService.save(objectId, authorizeDataUpForm);
+        return ActionResult.success(MsgCode.SU005.get());
+    }
+
+    /**
+     * 保存批量
+     *
+     * @return
+     */
+    @OrganizeAdminIsTrator
+    @ApiOperation("批量保存权限")
+    @PostMapping("/Data/Batch")
+    public ActionResult saveBatch(@RequestBody SaveBatchForm saveBatchForm) {
+        // TODO 全局角色权限
+        authorizeService.saveBatch(saveBatchForm, true);
+        return ActionResult.success(MsgCode.SU005.get());
+    }
+
+    /**
+     * 获取模块列表展示字段
+     *
+     * @param moduleId 菜单Id
+     * @return
+     */
+    @ApiOperation("获取模块列表展示字段")
+    @GetMapping("/GetColumnsByModuleId/{moduleId}")
+    public ActionResult getColumnsByModuleId(@PathVariable("moduleId") String moduleId) {
+        ColumnsPurviewEntity entity = columnsPurviewService.getInfo(moduleId);
+        List<Map<String, Object>> jsonToListMap = null;
+        if (entity != null) {
+            jsonToListMap = JsonUtil.getJsonToListMap(entity.getFieldList());
+        }
+        return ActionResult.success(jsonToListMap != null ? jsonToListMap : new ArrayList<>(16));
+    }
+
+    /**
+     * 配置模块列表展示字段
+     *
+     * @param columnsPurviewUpForm 修改模型
+     * @return
+     */
+    @ApiOperation("配置模块列表展示字段")
+    @PutMapping("/SetColumnsByModuleId")
+    public ActionResult setColumnsByModuleId(@RequestBody ColumnsPurviewUpForm columnsPurviewUpForm) {
+        ColumnsPurviewEntity entity = JsonUtil.getJsonToBean(columnsPurviewUpForm, ColumnsPurviewEntity.class);
+        columnsPurviewService.update(columnsPurviewUpForm.getModuleId(), entity);
+        return ActionResult.success(MsgCode.SU005.get());
+    }
+
+    /**
+     * 功能权限
+     *
+     * @param authorizeList 已有权限
+     * @return
+     */
+    private AuthorizeDataReturnVO system(List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        List<SystemBaeModel> systemList = authorizeModel.getSystemList();
+        // 哪些是系统的
+        List<AuthorizeEntity> collect = authorizeList.stream().filter(t -> AuthorizeConst.SYSTEM.equals(t.getItemType())).collect(Collectors.toList());
+        vo.setAll(systemList.stream().map(SystemBaeModel::getId).collect(Collectors.toList()));
+        vo.setIds(collect.stream().map(AuthorizeEntity::getItemId).collect(Collectors.toList()));
+        List<AuthorizeDataReturnModel> jsonToList = JsonUtil.getJsonToList(systemList, AuthorizeDataReturnModel.class);
+        vo.setList(jsonToList);
+        return vo;
+    }
+
+    /**
+     * 功能权限
+     *
+     * @param moduleListAll  所有功能
+     * @param authorizeList  已有权限
+     * @param authorizeModel 权限集合
+     * @param systemId       系统id
+     * @return
+     */
+    private AuthorizeDataReturnVO module1(List<ModuleEntity> moduleListAll, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel, List<String> systemId) {
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        List<ModuleModel> moduleList = authorizeModel.getModuleList();
+
+        // 给顶级菜单设置父级节点
+        moduleList.forEach(t -> {
+            if ("-1".equals(t.getParentId())) {
+                t.setParentId(t.getSystemId());
+            }
+        });
+
+        // 得到系统信息放到菜单列表树种
+        List<SystemBaeModel> systemList = authorizeModel.getSystemList();
+        List<SystemBaeModel> collect = systemList.stream().filter(t -> systemId.contains(t.getId())).collect(Collectors.toList());
+        List<ModuleModel> jsonToList = JsonUtil.getJsonToList(collect, ModuleModel.class);
+        jsonToList.forEach(t -> t.setParentId("-1"));
+        // 得到所有的东西
+        List<String> collect3 = collect.stream().map(SystemBaeModel::getId).collect(Collectors.toList());
+        moduleList = moduleList.stream().filter(t -> collect3.contains(t.getSystemId())).collect(Collectors.toList());
+        moduleList.addAll(jsonToList);
+        // 得到不同系统的appId数组
+        int i = 1;
+        List<String> appIds = new ArrayList<>(16);
+        for (SystemBaeModel systemBaeModel : collect) {
+            int finalI = i;
+            moduleList.forEach(t -> {
+                if ("App".equals(t.getCategory()) && systemBaeModel.getId().equals(t.getSystemId()) && "1".equals(String.valueOf(t.getType()))) {
+                    t.setParentId("" + finalI);
+                }
+            });
+            ModuleModel appData = new ModuleModel();
+            appIds.add("" + i);
+            appData.setId("" + i);
+            appData.setFullName("App菜单");
+            appData.setIcon("jky-custom jky-custom-cellphone");
+            appData.setParentId(systemBaeModel.getId());
+            moduleList.add(appData);
+            i++;
+        }
+        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        // 所有有权限的菜单
+        List<AuthorizeEntity> collect1 = authorizeList.stream().filter(t -> "module".equals(t.getItemType())).collect(Collectors.toList());
+        List<String> collect2 = collect1.stream().map(AuthorizeEntity::getItemId).collect(Collectors.toList());
+
+        // 再次验证菜单id是否为当前系统下的
+        List<String> list = new ArrayList<>();
+        collect2.forEach(t -> {
+            ModuleEntity info = moduleApi.getModuleByList(t);
+            if (info != null) {
+                if (collect3.contains(info.getSystemId())) {
+                    list.add(t);
+                }
+            }
+        });
+
+        // 系统id也返回
+        list.addAll(collect3);
+        moduleModeId.addAll(list);
+        List<AuthorizeDataModel> treeList = JsonUtil.getJsonToList(moduleList, AuthorizeDataModel.class);
+        List<SumTree<AuthorizeDataModel>> trees = TreeDotUtils.convertListToTreeDot(treeList, "-1");
+        List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
+        vo.setAll(moduleModeId.stream().distinct().collect(Collectors.toList()));
+        list.addAll(appIds);
+        vo.setIds(list.stream().distinct().collect(Collectors.toList()));
+        vo.setList(data);
+        return vo;
+    }
+
+    /**
+     * 按钮权限
+     *
+     * @param moduleList     功能
+     * @param moduleButton   按钮
+     * @param authorizeList  已有权限
+     * @param authorizeModel 权限集合
+     * @return
+     */
+    AuthorizeDataReturnVO moduleButton(List<ModuleEntity> moduleList, List<ModuleButtonEntity> moduleButton, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+        List<AuthorizeModel> treeList = new ArrayList<>();
+        //appid
+        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
+        List<ButtonModel> buttonList = authorizeModel.getButtonList();
+        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> buttonModeId = buttonList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        moduleModeId.addAll(buttonModeId);
+        List<String> ids = authorizeList.stream().filter(t -> "button".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
+        //获取按钮的菜单id
+        for (ModuleEntity moduleEntity : moduleList) {
+            for (ButtonModel buttonModel : buttonList) {
+                if (buttonModel.getModuleId().equals(moduleEntity.getId())) {
+                    AuthorizeModel treeModel = new AuthorizeModel();
+                    treeModel.setId(buttonModel.getId());
+                    treeModel.setFullName(buttonModel.getFullName());
+                    treeModel.setIcon(buttonModel.getIcon());
+                    if ("-1".equals(buttonModel.getParentId())) {
+                        treeModel.setParentId(moduleEntity.getId());
+                    } else {
+                        boolean contains = buttonList.contains(buttonModel.getParentId());
+                        if (!contains) {
+                            continue;
+                        }
+                        treeModel.setParentId(buttonModel.getParentId());
+                    }
+                    treeList.add(treeModel);
+                }
+            }
+        }
+        List<ModuleEntity> list = moduleList.stream().filter(t -> buttonModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        treeList.addAll(moduleListAll);
+        treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
+        List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
+        List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
+        List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
+        List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        for (AuthorizeDataReturnModel model : data) {
+            if (appId.contains(model.getId())) {
+                appChildList.add(model);
+            } else {
+                dataList.add(model);
+            }
+        }
+        if (appChildList.size() > 0) {
+            AuthorizeDataReturnModel appData = new AuthorizeDataReturnModel();
+            appData.setId("1");
+            appData.setFullName("App菜单");
+            appData.setIcon("jky-custom jky-custom-cellphone");
+            appData.setChildren(appChildList);
+            dataList.add(appData);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setAll(moduleModeId);
+        vo.setIds(ids);
+        vo.setList(dataList);
+        return vo;
+    }
+
+    /**
+     * 列表权限
+     *
+     * @param moduleList       功能
+     * @param moduleColumnList 列表
+     * @param authorizeList    已有权限
+     * @param authorizeModel   权限集合
+     * @return
+     */
+    AuthorizeDataReturnVO moduleColumn(List<ModuleEntity> moduleList, List<ModuleColumnEntity> moduleColumnList, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+        List<AuthorizeModel> treeList = new ArrayList<>();
+        //appid
+        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
+        List<ColumnModel> columnList = authorizeModel.getColumnList();
+        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> columnModeId = columnList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        moduleModeId.addAll(columnModeId);
+        List<String> ids = authorizeList.stream().filter(t -> "column".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
+        //获取按钮的菜单id
+        for (ModuleEntity moduleEntity : moduleList) {
+            for (ColumnModel columnModel : columnList) {
+                if (columnModel.getModuleId().equals(moduleEntity.getId())) {
+                    AuthorizeModel treeModel = new AuthorizeModel();
+                    treeModel.setId(columnModel.getId());
+                    treeModel.setFullName(columnModel.getFullName());
+                    treeModel.setIcon("fa fa-tags column");
+                    treeModel.setParentId(columnModel.getModuleId());
+                    treeList.add(treeModel);
+                }
+            }
+        }
+        List<ModuleEntity> list = moduleList.stream().filter(t -> columnModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        treeList.addAll(moduleListAll);
+        treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
+        List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
+        List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
+        List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
+        List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        for (AuthorizeDataReturnModel model : data) {
+            if (appId.contains(model.getId())) {
+                appChildList.add(model);
+            } else {
+                dataList.add(model);
+            }
+        }
+        if (appChildList.size() > 0) {
+            AuthorizeDataReturnModel appData = new AuthorizeDataReturnModel();
+            appData.setId("1");
+            appData.setFullName("App菜单");
+            appData.setIcon("jky-custom jky-custom-cellphone");
+            appData.setChildren(appChildList);
+            dataList.add(appData);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setAll(moduleModeId);
+        vo.setIds(ids);
+        vo.setList(dataList);
+        return vo;
+    }
+
+    /**
+     * 表单权限
+     *
+     * @param moduleList     功能
+     * @param moduleFormList 表单列表
+     * @param authorizeList  已有权限
+     * @param authorizeModel 权限集合
+     * @return
+     */
+    AuthorizeDataReturnVO moduleForm(List<ModuleEntity> moduleList, List<ModuleFormEntity> moduleFormList, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+        List<AuthorizeModel> treeList = new ArrayList<>();
+        //appid
+        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
+        List<ModuleFormModel> formList = authorizeModel.getFormsList();
+        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> formModeId = formList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        moduleModeId.addAll(formModeId);
+        List<String> ids = authorizeList.stream().filter(t -> "form".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
+        //获取按钮的菜单id
+        for (ModuleEntity moduleEntity : moduleList) {
+            for (ModuleFormModel columnModel : formList) {
+                if (columnModel.getModuleId().equals(moduleEntity.getId())) {
+                    AuthorizeModel treeModel = new AuthorizeModel();
+                    treeModel.setId(columnModel.getId());
+                    treeModel.setFullName(columnModel.getFullName());
+                    treeModel.setIcon("fa fa-binoculars resource");
+                    treeModel.setParentId(columnModel.getModuleId());
+                    treeList.add(treeModel);
+                }
+            }
+        }
+        List<ModuleEntity> list = moduleList.stream().filter(t -> formModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        treeList.addAll(moduleListAll);
+        treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
+        List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
+        List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
+        List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
+        List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        for (AuthorizeDataReturnModel model : data) {
+            if (appId.contains(model.getId())) {
+                appChildList.add(model);
+            } else {
+                dataList.add(model);
+            }
+        }
+        if (appChildList.size() > 0) {
+            AuthorizeDataReturnModel appData = new AuthorizeDataReturnModel();
+            appData.setId("1");
+            appData.setFullName("App菜单");
+            appData.setIcon("jky-custom jky-custom-cellphone");
+            appData.setChildren(appChildList);
+            dataList.add(appData);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setAll(moduleModeId);
+        vo.setIds(ids);
+        vo.setList(dataList);
+        return vo;
+    }
+
+    /**
+     * 数据权限
+     *
+     * @param moduleList           功能
+     * @param moduleDataSchemeList 数据方案
+     * @param authorizeList        已有权限
+     * @param authorizeModel       权限集合
+     * @return
+     */
+    AuthorizeDataReturnVO resourceData(List<ModuleEntity> moduleList, List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+        List<AuthorizeModel> treeList = new ArrayList<>();
+        //appid
+        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
+        List<ResourceModel> resourceList = authorizeModel.getResourceList();
+        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> resourceModeId = resourceList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        moduleModeId.addAll(resourceModeId);
+        List<String> ids = authorizeList.stream().filter(t -> "resource".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
+        //获取按钮的菜单id
+        for (ModuleEntity moduleEntity : moduleList) {
+            for (ResourceModel resourceModel : resourceList) {
+                if (resourceModel.getModuleId().equals(moduleEntity.getId())) {
+                    AuthorizeModel treeModel = new AuthorizeModel();
+                    treeModel.setId(resourceModel.getId());
+                    treeModel.setFullName(resourceModel.getFullName());
+                    treeModel.setIcon("fa fa-binoculars resource");
+                    treeModel.setParentId(resourceModel.getModuleId());
+                    treeList.add(treeModel);
+                }
+            }
+        }
+        List<ModuleEntity> list = moduleList.stream().filter(t -> resourceModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        treeList.addAll(moduleListAll);
+        treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
+        List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
+        List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
+        List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
+        List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        for (AuthorizeDataReturnModel model : data) {
+            if (appId.contains(model.getId())) {
+                appChildList.add(model);
+            } else {
+                dataList.add(model);
+            }
+        }
+        if (appChildList.size() > 0) {
+            AuthorizeDataReturnModel appData = new AuthorizeDataReturnModel();
+            appData.setId("1");
+            appData.setFullName("App菜单");
+            appData.setIcon("jky-custom jky-custom-cellphone");
+            appData.setChildren(appChildList);
+            dataList.add(appData);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setAll(moduleModeId);
+        vo.setIds(ids);
+        vo.setList(dataList);
+        return vo;
+    }
+
+    /**
+     * 角色信息
+     *
+     * @param data 数据
+     * @return
+     */
+    AuthorizeDataReturnVO roleTree(List<RoleEntity> data) {
+        List<AuthorizeDataModel> treeList = new ArrayList<>();
+        List<DictionaryDataEntity> typeData = dictionaryDataApi.getList("4501f6f26a384757bce12d4c4b03342c");
+        for (DictionaryDataEntity entity : typeData) {
+            AuthorizeDataModel dictionary = new AuthorizeDataModel();
+            dictionary.setId(entity.getEnCode());
+            dictionary.setFullName(entity.getFullName());
+            dictionary.setShowcheck(false);
+            dictionary.setParentId("-1");
+            treeList.add(dictionary);
+        }
+        for (RoleEntity entity : data) {
+            AuthorizeDataModel role = new AuthorizeDataModel();
+            role.setId(entity.getId());
+            role.setFullName(entity.getFullName());
+            role.setParentId(entity.getType());
+            role.setShowcheck(true);
+            role.setIcon("fa fa-umbrella");
+            treeList.add(role);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setList(JsonUtil.getJsonToList(TreeDotUtils.convertListToTreeDot(treeList), AuthorizeDataReturnModel.class));
+        return vo;
+    }
+
+    /**
+     * 岗位信息
+     *
+     * @param organizeData 机构
+     * @param positionData 岗位
+     * @return
+     */
+    AuthorizeDataReturnVO positionTree(List<OrganizeEntity> organizeData, List<PositionEntity> positionData) {
+        List<AuthorizeDataModel> treeList = new ArrayList<>();
+        for (OrganizeEntity entity : organizeData) {
+            AuthorizeDataModel organize = new AuthorizeDataModel();
+            organize.setId(entity.getId());
+            organize.setShowcheck(false);
+            organize.setFullName(entity.getFullName());
+            organize.setParentId(entity.getParentId());
+            treeList.add(organize);
+        }
+        for (PositionEntity entity : positionData) {
+            AuthorizeDataModel position = new AuthorizeDataModel();
+            position.setId(entity.getId());
+            position.setFullName(entity.getFullName());
+            position.setTitle(entity.getEnCode());
+            position.setParentId(entity.getOrganizeId());
+            position.setShowcheck(true);
+            position.setIcon("fa fa-briefcase");
+            treeList.add(position);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setList(JsonUtil.getJsonToList(TreeDotUtils.convertListToTreeDot(treeList), AuthorizeDataReturnModel.class));
+        return vo;
+    }
+
+    /**
+     * 用户信息
+     *
+     * @param organizeData 机构
+     * @param userData     用户
+     * @return
+     */
+    private AuthorizeDataReturnVO userTree(List<OrganizeEntity> organizeData, List<UserEntity> userData) {
+        List<AuthorizeDataModel> treeList = new ArrayList<>();
+        for (OrganizeEntity entity : organizeData) {
+            AuthorizeDataModel organize = new AuthorizeDataModel();
+            organize.setId(entity.getId());
+            organize.setShowcheck(false);
+            organize.setFullName(entity.getFullName());
+            organize.setParentId(entity.getParentId());
+            treeList.add(organize);
+        }
+        for (UserEntity entity : userData) {
+            AuthorizeDataModel user = new AuthorizeDataModel();
+            user.setId(entity.getId());
+            user.setFullName(entity.getRealName() + "/" + entity.getAccount());
+            user.setParentId(entity.getOrganizeId());
+            user.setShowcheck(true);
+            user.setIcon("fa fa-user");
+            treeList.add(user);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setList(JsonUtil.getJsonToList(TreeDotUtils.convertListToTreeDot(treeList), AuthorizeDataReturnModel.class));
+        return vo;
+    }
+
+    //API调用接口，勿删！！！---------
+
+    /**
+     * 根据对象Id获取列表
+     *
+     * @param objectId 对象主键
+     * @return
+     */
+    @Override
+    @GetMapping("/GetListByObjectId/{objectId}")
+    public List<AuthorizeEntity> getListByObjectId(@PathVariable("objectId") String objectId) {
+        return authorizeService.getListByObjectId(objectId);
+    }
+
+    /**
+     * 根据对象Id获取列表
+     *
+     * @param objectId 对象主键
+     * @param type     类型
+     * @return
+     */
+    @Override
+    @GetMapping("/GetListByObjectId/{objectId}/{type}")
+    public List<AuthorizeEntity> getListByObjectId(@PathVariable("objectId") String objectId, @PathVariable("type") String type) {
+        return authorizeService.getListByObjectId(objectId, type);
+    }
+
+    /**
+     * 将查出来的某个对象删除
+     *
+     * @param queryWrapper
+     * @return
+     */
+    @Override
+    @DeleteMapping("/remove")
+    public void remove(QueryWrapper<AuthorizeEntity> queryWrapper) {
+        authorizeService.remove(queryWrapper);
+    }
+
+    @Override
+    @GetMapping("/getAuthorize")
+    public AuthorizeVO getAuthorize(boolean isCache) {
+        return authorizeService.getAuthorize(isCache);
+    }
+
+    @Override
+    @PostMapping("/getConditionSql")
+    public byte[] getConditionSql(@RequestBody AuthorizeConditionModel conditionModel) {
+
+        return null;
+    }
+
+    @Override
+    @PostMapping("/getCondition")
+    public byte[] getCondition(@RequestBody AuthorizeConditionModel conditionModel) {
+        return authorizeService.getCondition(conditionModel);
+    }
+
+    @Override
+    @PostMapping("/systemListByRoleIds")
+    public List<SystemBaeModel> systemListByRoleIds(@RequestBody List<String> roleIds) {
+        return authorizeService.systemListByRoleIds(roleIds);
+    }
+
+    @Override
+    @PostMapping("/findSystem")
+    public List<SystemBaeModel> findSystem(@RequestBody List<String> roleIds) {
+        List<String> roleId = new ArrayList<>(roleIds.size());
+        roleIds.forEach(t -> {
+            roleId.add("'" + t + "'");
+        });
+        String join = String.join(",", roleId);
+        return authorizeMapper.findSystem(join);
+    }
+
+    @Override
+    @GetMapping("/findModule")
+    public List<ModuleModel> findModule(String objectId) {
+        return authorizeService.findModule(objectId);
+    }
+
+    @Override
+    @GetMapping("/findButton")
+    public List<ButtonModel> findButton(String objectId) {
+        return authorizeService.findButton(objectId);
+    }
+
+    @Override
+    @GetMapping("/findColumn")
+    public List<ColumnModel> findColumn(String objectId) {
+        return authorizeService.findColumn(objectId);
+    }
+
+    @Override
+    @GetMapping("/findResource")
+    public List<ResourceModel> findResource(String objectId) {
+        return authorizeService.findResource(objectId);
+    }
+
+    @Override
+    @GetMapping("/findForms")
+    public List<ModuleFormModel> findForms(String objectId) {
+        return authorizeService.findForms(objectId);
+    }
+
+    @Override
+    @GetMapping("/findSystem")
+    public List<SystemBaeModel> findSystem(String objectId) {
+        return authorizeService.findSystem(objectId);
+    }
+
+    @Override
+    @GetMapping("/findModuleAdmin")
+    public List<ModuleModel> findModuleAdmin(Integer mark) {
+        return authorizeService.findModuleAdmin(mark);
+    }
+
+    @Override
+    @GetMapping("/findButtonAdmin")
+    public List<ButtonModel> findButtonAdmin(Integer mark) {
+        return authorizeService.findButtonAdmin(mark);
+    }
+
+    @Override
+    @GetMapping("/findColumnAdmin")
+    public List<ColumnModel> findColumnAdmin(Integer mark) {
+        return authorizeService.findColumnAdmin(mark);
+    }
+
+    @Override
+    @GetMapping("/findResourceAdmin")
+    public List<ResourceModel> findResourceAdmin(Integer mark) {
+        return authorizeService.findResourceAdmin(mark);
+    }
+
+    @Override
+    @GetMapping("/findFormsAdmin")
+    public List<ModuleFormModel> findFormsAdmin(Integer mark) {
+        return authorizeService.findFormsAdmin(mark);
+    }
+}

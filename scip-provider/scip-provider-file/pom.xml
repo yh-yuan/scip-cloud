@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>scip-provider</artifactId>
+        <groupId>com.scip</groupId>
+        <version>3.4.5-RELEASE</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>scip-provider-file</artifactId>
+    <description>由于文件服务的上传下载是内部自己调用的，无需使用token，因此采用Dubbo RPC调用</description>
+
+
+    <dependencies>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-common-dubbo</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+        <!--模型-->
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-model</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
+
+        <!--MultipartFile-->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-core-starter</artifactId>
+        </dependency>
+    </dependencies>
+
+
+</project>

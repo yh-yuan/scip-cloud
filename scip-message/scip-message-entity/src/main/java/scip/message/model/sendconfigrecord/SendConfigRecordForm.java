@@ -1,0 +1,52 @@
+
+
+package scip.message.model.sendconfigrecord;
+
+import lombok.Data;
+import java.util.List;
+import java.math.BigDecimal;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.alibaba.fastjson.annotation.JSONField;
+
+/**
+ *
+ * 
+ * @版本： V3.2.0
+ * @版权： scip
+ * @作者： scip开发平台组
+ * @日期： 2022-09-21
+ */
+@Data
+public class SendConfigRecordForm  {
+	/** 主键 */
+	private String id;
+    /** 发送配置id **/
+    @JsonProperty("sendConfigId")
+    private String sendConfigId;
+
+    /** 消息来源 **/
+    @JsonProperty("messageSource")
+    private String messageSource;
+
+    /** 被引用id **/
+    @JsonProperty("usedId")
+    private String usedId;
+
+    /** 创建时间 **/
+    @JsonProperty("creatorTime")
+    private String creatorTime;
+
+    /** 创建人员 **/
+    @JsonProperty("creatorUserId")
+    private String creatorUserId;
+
+    /** 修改时间 **/
+    @JsonProperty("lastModifyTime")
+    private String lastModifyTime;
+
+    /** 修改人员 **/
+    @JsonProperty("lastModifyUserId")
+    private String lastModifyUserId;
+
+
+}

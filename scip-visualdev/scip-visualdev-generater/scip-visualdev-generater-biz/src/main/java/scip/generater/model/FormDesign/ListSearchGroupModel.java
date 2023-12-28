@@ -1,0 +1,38 @@
+package scip.generater.model.FormDesign;
+
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ *
+ *
+ * @author scip
+ * @version V1.0.0
+ * @copyright scip
+ *
+ */
+@Data
+public class ListSearchGroupModel {
+	/**
+	 * 模型名
+	 */
+	private String modelName;
+	/**
+	 * 表名
+	 */
+	private String tableName;
+	/**
+	 * 外键
+	 */
+	private String ForeignKey;
+	/**
+	 * 关联主键
+	 */
+	private String mainKey;
+
+	/**
+	 * 该表下的查询字段
+	 */
+	private List<SearchTypeModel> searchTypeModelList;
+}
