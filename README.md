@@ -1,5 +1,7 @@
 > 特别说明：源码、JDK、MySQL、Redis、Nacos、Seata、Sentinel等存放路径禁止包含中文、空格、特殊字符等
 
+########
+
 # 一 技术栈
 
 - 主框架：`Spring Cloud Alibaba` + `Spring Boot` + `Spring Framework`
