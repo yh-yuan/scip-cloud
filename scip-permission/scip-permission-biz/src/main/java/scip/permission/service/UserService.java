@@ -33,6 +33,18 @@ public interface UserService extends IService<UserEntity> {
      */
     List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter);
 
+
+    /**
+     * 列表，增加租户id
+     * @param pagination 分页条件
+     * @param organizeId 组织id
+     * @param flag 是否删除
+     * @param filter 是否过滤
+     * @param tenantId 租户ID
+     * @return
+     */
+    List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter,String tenantId);
+
     /**
      * 列表
      *
@@ -106,12 +118,29 @@ public interface UserService extends IService<UserEntity> {
     List<UserEntity> getListByManagerId(String managerId, String keyword);
 
     /**
+     * 列表
+     * @param managerId
+     * @param keyword
+     * @param tenantId
+     * @return
+     */
+    List<UserEntity> getListByManagerIdForTenant(String managerId, String keyword,String tenantId);
+
+    /**
      * 信息
      *
      * @param id 主键值
      * @return
      */
     UserEntity getInfo(String id);
+
+    /**
+     * 用户信息
+     * @param id
+     * @param tenantId
+     * @return
+     */
+    UserEntity getInfoForTenantId(String id,String tenantId);
 
     /**
      * 信息
@@ -254,6 +283,8 @@ public interface UserService extends IService<UserEntity> {
      * @param dataList 数据源
      */
     UserImportVO importData(List<UserExportVO> dataList);
+    UserImportVO importData(List<UserExportVO> dataList,String tenantId);
+
 
     /**
      * 通过组织id获取上级id集合
@@ -270,6 +301,7 @@ public interface UserService extends IService<UserEntity> {
      * @return
      */
     DownloadVO exportExceptionData(List<UserExportVO> dataList);
+    DownloadVO exportExceptionData(List<UserExportVO> dataList,String tenantId);
 
     /**
      * 候选人分页查询
@@ -294,6 +326,8 @@ public interface UserService extends IService<UserEntity> {
     Boolean delCurRoleUser(List<String> objectIdAll);
 
     Boolean delCurUser(String... userIds);
+
+    Boolean delCurUserForTenant(String userIds,String tenantId);
 
     /**
      * 获取系统管理员
@@ -332,6 +366,8 @@ public interface UserService extends IService<UserEntity> {
      * 获取用户下拉框列表
      */
     List<UserByRoleVO> getListByAuthorize(String organizeId, Page page);
+    List<UserByRoleVO> getListByAuthorize(String organizeId, Page page,String tenantId);
+
 
     /**
      * 得到用户关系
@@ -347,4 +383,5 @@ public interface UserService extends IService<UserEntity> {
      */
     void delResourceByRole(SaveBatchForm saveBatchForm);
 
+    DownloadVO exportExcelForTenant(String dataType, String selectKey, PaginationUser pagination, String tenantId);
 }

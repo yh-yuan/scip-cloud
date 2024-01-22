@@ -17,6 +17,7 @@
         <module>scip-oauth-biz</module>
         <module>scip-oauth-server</module>
         <module>scip-oauth-api</module>
+        <module>scip-oauth-dubboservice</module>
     </modules>
 
     <dependencies>

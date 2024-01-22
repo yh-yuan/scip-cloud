@@ -141,4 +141,15 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, GroupEntity> impl
         return this.list(queryWrapper);
     }
 
+    @Override
+    public List<GroupEntity> listForTenant(String tenantId) {
+        QueryWrapper<GroupEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(GroupEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(GroupEntity::getEnabledMark, 1);
+        queryWrapper.lambda().orderByAsc(GroupEntity::getSortCode).orderByDesc(GroupEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+
 }

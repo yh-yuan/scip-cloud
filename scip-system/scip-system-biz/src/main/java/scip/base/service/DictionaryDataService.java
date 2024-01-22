@@ -25,6 +25,14 @@ public interface DictionaryDataService extends IService<DictionaryDataEntity> {
      * @return
      */
     List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable);
+    /**
+     * 列表
+     *@param dictionaryTypeId 类别主键
+     * @param enable 是否开启
+     * @param tenantId 租户id
+     * @return
+     */
+    List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable,String tenantId);
 
     /**
      * 列表
@@ -34,6 +42,14 @@ public interface DictionaryDataService extends IService<DictionaryDataEntity> {
      */
     List<DictionaryDataEntity> getList(String dictionaryTypeId);
 
+    /**
+     * 列表
+     *
+     * @param dictionaryTypeId 类别主键
+     * @param tenantId 租户id
+     * @return
+     */
+    List<DictionaryDataEntity> getListForTenant(String dictionaryTypeId,String tenantId);
     /**
      * 列表
      *
@@ -150,4 +166,5 @@ public interface DictionaryDataService extends IService<DictionaryDataEntity> {
      */
     boolean importData(DictionaryExportModel exportModel) throws DataException;
 
+    DictionaryDataEntity getInfoForTenant(String id, String tenantId);
 }

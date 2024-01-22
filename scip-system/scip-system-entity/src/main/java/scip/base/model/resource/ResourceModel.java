@@ -16,4 +16,10 @@ public class ResourceModel implements Serializable {
     private String conditionText;
     private Integer allData;
     private String moduleId;
+    private Integer deleteMark;
+    private String tenantId;
+    private String templateId;
+    private String newFullName;
+//    private Boolean isChecked;
+//    private String itemId;
 }

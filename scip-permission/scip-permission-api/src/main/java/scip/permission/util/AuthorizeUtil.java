@@ -126,7 +126,7 @@ public class AuthorizeUtil {
             formsList = authorizeApi.findFormsAdmin(1);
             systemList = JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class);
         }
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList,null);
     }
 
     /**

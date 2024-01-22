@@ -96,4 +96,6 @@ public interface GroupService extends IService<GroupEntity> {
      * @return
      */
     List<GroupEntity> getListByIds(List<String> list, Boolean filter);
+
+    List<GroupEntity> listForTenant(String tenantId);
 }

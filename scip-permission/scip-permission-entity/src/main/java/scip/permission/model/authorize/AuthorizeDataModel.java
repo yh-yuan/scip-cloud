@@ -15,4 +15,9 @@ public class AuthorizeDataModel extends SumTree {
     private String type;
     private String category;
     private Long sortCode=9999L;
+    private Integer deleteMark;
+    private String tenantId;
+    private String templateId;
+    private String newFullName;
+//    private Integer isChecked;
 }

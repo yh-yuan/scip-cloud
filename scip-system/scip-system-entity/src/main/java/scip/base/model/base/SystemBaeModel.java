@@ -14,5 +14,9 @@ import java.io.Serializable;
 public class SystemBaeModel extends SystemCrModel implements Serializable {
 
     private String id;
+    private Integer deleteMark;
+    private String tenantId;
+    private String templateId;
+    private String newFullName;
 
 }

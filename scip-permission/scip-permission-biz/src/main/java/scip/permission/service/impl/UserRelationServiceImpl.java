@@ -50,8 +50,26 @@ public class UserRelationServiceImpl extends ServiceImpl<UserRelationMapper, Use
     }
 
     @Override
+    public List<UserRelationEntity> getListByUserIdForTenant(String userId, String tenantId) {
+        return getListByUserIdAllForTenant(Collections.singletonList(userId),tenantId);
+
+    }
+
+    @Override
     public List<UserRelationEntity> getListByUserIdAndObjType(String userId, String objectType) {
         QueryWrapper<UserRelationEntity> query = new QueryWrapper<>();
+        query.lambda().in(UserRelationEntity::getUserId, userId);
+        query.lambda().in(UserRelationEntity::getObjectType, objectType);
+        query.lambda().orderByAsc(UserRelationEntity::getSortCode).orderByDesc(UserRelationEntity::getCreatorTime);
+        return this.list(query);
+    }
+
+    @Override
+    public List<UserRelationEntity> getListByUserIdAndObjType(String userId, String objectType, String tenantId) {
+        QueryWrapper<UserRelationEntity> query = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        }
         query.lambda().in(UserRelationEntity::getUserId, userId);
         query.lambda().in(UserRelationEntity::getObjectType, objectType);
         query.lambda().orderByAsc(UserRelationEntity::getSortCode).orderByDesc(UserRelationEntity::getCreatorTime);
@@ -62,6 +80,18 @@ public class UserRelationServiceImpl extends ServiceImpl<UserRelationMapper, Use
     public List<UserRelationEntity> getListByUserIdAll(List<String> userId) {
         if (userId.size() > 0) {
             QueryWrapper<UserRelationEntity> queryWrapper = new QueryWrapper<>();
+            queryWrapper.lambda().in(UserRelationEntity::getUserId, userId);
+            return this.list(queryWrapper);
+        }
+        return new ArrayList<>();
+    }
+    @Override
+    public List<UserRelationEntity> getListByUserIdAllForTenant(List<String> userId,String tenantId) {
+        if (userId.size() > 0) {
+            QueryWrapper<UserRelationEntity> queryWrapper = new QueryWrapper<>();
+            if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+                queryWrapper.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+            }
             queryWrapper.lambda().in(UserRelationEntity::getUserId, userId);
             return this.list(queryWrapper);
         }
@@ -225,8 +255,25 @@ public class UserRelationServiceImpl extends ServiceImpl<UserRelationMapper, Use
     }
 
     @Override
+    public List<UserRelationEntity> getListByObjectType(String userId, String objectType,String tenantId) {
+        QueryWrapper<UserRelationEntity> query = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        }
+        query.lambda().eq(UserRelationEntity::getUserId, userId).eq(UserRelationEntity::getObjectType, objectType);
+        query.lambda().orderByAsc(UserRelationEntity::getSortCode).orderByDesc(UserRelationEntity::getCreatorTime);
+        return this.list(query);
+    }
+
+    @Override
     public List<UserRelationEntity> getAllOrgRelationByUserId(String userId){
         return this.getListByObjectType(userId,PermissionConst.ORGANIZE);
+    }
+
+    @Override
+    public List<UserRelationEntity> getAllOrgRelationByUserId(String userId, String tenantId) {
+        return this.getListByObjectType(userId,PermissionConst.ORGANIZE,tenantId);
+
     }
 
     @Override

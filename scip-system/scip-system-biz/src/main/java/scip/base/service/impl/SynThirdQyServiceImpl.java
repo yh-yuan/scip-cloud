@@ -261,6 +261,57 @@ public class SynThirdQyServiceImpl implements SynThirdQyService {
     }
 
     /**
+     * 将组织、用户的信息写入同步表
+     * @param opType                  "add":创建 “upd”:修改
+     * @param synThirdInfoEntity      本地同步表信息
+     * @param thirdType               第三方类型
+     * @param dataType                数据类型
+     * @param sysObjId                本地对象ID
+     * @param thirdObjId              第三方对象ID
+     * @param synState                同步状态(0:未同步;1:同步成功;2:同步失败)
+     * @param description             描述
+     * @param tenantId                租户id
+     */
+    public void saveSynThirdInfoEntity(String opType, SynThirdInfoEntity synThirdInfoEntity, Integer thirdType,
+                                       Integer dataType, String sysObjId, String thirdObjId, Integer synState,
+                                       String description,String tenantId) {
+        UserInfo userInfo = userProvider.get();
+        SynThirdInfoEntity entity = new SynThirdInfoEntity();
+        String compValue = SynThirdConsts.OBJECT_OP_ADD;
+        if(compValue.equals(opType)) {
+            entity.setId(RandomUtil.uuId());
+            entity.setThirdtype(thirdType);
+            entity.setDatatype(dataType);
+            entity.setSysObjId(sysObjId);
+            entity.setThirdObjId(thirdObjId);
+            entity.setSynstate(synState);
+            entity.setTenantId(tenantId);
+            // 备注当作同步失败信息来用
+            entity.setDescription(description);
+            entity.setCreatorUserId(userInfo.getUserId());
+            entity.setCreatorTime(DateUtil.getNowDate());
+            entity.setLastModifyUserId(userInfo.getUserId());
+            // 修改时间当作最后同步时间来用
+            entity.setLastModifyTime(DateUtil.getNowDate());
+            synThirdInfoService.create(entity);
+        }else{
+            entity = synThirdInfoEntity;
+            entity.setTenantId(tenantId);
+            entity.setThirdtype(thirdType);
+            entity.setDatatype(dataType);
+            entity.setThirdObjId(thirdObjId);
+            entity.setSynstate(synState);
+            // 备注当作同步失败信息来用
+            entity.setDescription(description);
+            entity.setLastModifyUserId(userInfo.getUserId());
+            // 修改时间当作最后同步时间来用
+            entity.setLastModifyTime(DateUtil.getNowDate());
+            synThirdInfoService.update(entity.getId(), entity);
+        }
+    }
+
+
+    /**
      * 往企业微信创建部门
      * 有带错误定位判断的功能代码 20210604
      * @param isBatch   是否批量(批量不受开关限制)
@@ -2201,6 +2252,10 @@ public class SynThirdQyServiceImpl implements SynThirdQyService {
         saveSynThirdInfoEntity(SynThirdConsts.OBJECT_OP_ADD, null, Integer.parseInt(SynThirdConsts.THIRD_TYPE_QY),
                 Integer.parseInt(SynThirdConsts.DATA_TYPE_USER), userEntity.getId(), thirdObjId, synState, description);
 
+        // 更新同步表，添加tenantId
+        saveSynThirdInfoEntity(SynThirdConsts.OBJECT_OP_ADD, null, Integer.parseInt(SynThirdConsts.THIRD_TYPE_QY),
+                Integer.parseInt(SynThirdConsts.DATA_TYPE_USER), userEntity.getId(), thirdObjId, synState, description,userEntity.getTenantId());
+
         return retMsg;
     }
 
@@ -2424,7 +2479,7 @@ public class SynThirdQyServiceImpl implements SynThirdQyService {
 
         // 更新同步表
         saveSynThirdInfoEntity(opType,synThirdInfoPara,Integer.parseInt(SynThirdConsts.THIRD_TYPE_QY),
-                Integer.parseInt(SynThirdConsts.DATA_TYPE_USER),userEntity.getId(),thirdObjId,synState,description);
+                Integer.parseInt(SynThirdConsts.DATA_TYPE_USER),userEntity.getId(),thirdObjId,synState,description,entity.getTenantId());
 
         return retMsg;
     }

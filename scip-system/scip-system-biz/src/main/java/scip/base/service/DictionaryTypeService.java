@@ -24,6 +24,20 @@ public interface DictionaryTypeService extends IService<DictionaryTypeEntity> {
     List<DictionaryTypeEntity> getList();
 
     /**
+     * 列表
+     * @param tenantId 租户id
+     * @return
+     */
+    List<DictionaryTypeEntity> getList(String tenantId);
+
+    /**
+     * 全部列表
+     *
+     * @return
+     */
+    List<DictionaryTypeEntity> getAllList();
+
+    /**
      * 信息
      *
      * @param enCode 代码
@@ -96,4 +110,6 @@ public interface DictionaryTypeService extends IService<DictionaryTypeEntity> {
      * @return
      */
     boolean next(String id);
+
+    DictionaryTypeEntity getInfoByEnCodeForTenant(String dictionaryTypeId, String tenantId);
 }

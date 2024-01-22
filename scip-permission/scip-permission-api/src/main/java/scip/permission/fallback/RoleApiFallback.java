@@ -1,11 +1,13 @@
 package scip.permission.fallback;
 
+import org.springframework.stereotype.Component;
+import scip.base.vo.ListVO;
 import scip.permission.RoleApi;
 import scip.permission.entity.RoleEntity;
 import scip.permission.model.role.RoleInfoModel;
-import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RequestParam;
+import scip.permission.model.role.RoleModel;
 
+import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,5 +54,10 @@ public class RoleApiFallback implements RoleApi {
     @Override
     public Map<String, Object> getRoleMap(String type) {
         return new HashMap<>();
+    }
+
+    @Override
+    public ListVO<RoleModel> getListByOrganizeIds(String tenantId, @Valid Map<String, List<String>> organizeIds) {
+        return new ListVO<>();
     }
 }

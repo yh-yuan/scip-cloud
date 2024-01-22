@@ -3,6 +3,8 @@ package scip.permission.service.impl;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import scip.base.ActionResult;
 import scip.constant.MsgCode;
 import scip.permission.constant.PermissionConst;
@@ -10,13 +12,29 @@ import scip.permission.entity.OrganizeAdministratorEntity;
 import scip.permission.entity.OrganizeEntity;
 import scip.permission.entity.PositionEntity;
 import scip.permission.mapper.OrganizeMapper;
-import scip.permission.service.*;
-import scip.util.*;
+import scip.permission.service.OrganizeAdministratorService;
+import scip.permission.service.OrganizeRelationService;
+import scip.permission.service.OrganizeService;
+import scip.permission.service.PositionService;
+import scip.permission.service.UserRelationService;
+import scip.permission.service.UserService;
+import scip.util.CacheKeyUtil;
+import scip.util.DateUtil;
+import scip.util.JsonUtil;
+import scip.util.RandomUtil;
+import scip.util.RedisUtil;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
 import scip.util.treeutil.ListToTreeUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -95,6 +113,16 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     @Override
     public List<OrganizeEntity> getList() {
         QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().orderByAsc(OrganizeEntity::getSortCode)
+                .orderByDesc(OrganizeEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+    @Override
+    public List<OrganizeEntity> getListForTenant(String tenantId) {
+        QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(OrganizeEntity::getTenantId,tenantId);
+        }
         queryWrapper.lambda().orderByAsc(OrganizeEntity::getSortCode)
                 .orderByDesc(OrganizeEntity::getCreatorTime);
         return this.list(queryWrapper);
@@ -237,6 +265,16 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     @Override
     public OrganizeEntity getInfo(String id) {
         QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(OrganizeEntity::getId, id);
+        return this.getOne(queryWrapper);
+    }
+
+    @Override
+    public OrganizeEntity getInfo(String id,String tenantId) {
+        QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(OrganizeEntity::getTenantId,tenantId);
+        }
         queryWrapper.lambda().eq(OrganizeEntity::getId, id);
         return this.getOne(queryWrapper);
     }
@@ -483,6 +521,21 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     }
 
     @Override
+    public List<OrganizeEntity> getOrganizeNameForTenant(List<String> id, String tenantId) {
+        List<OrganizeEntity> list = new ArrayList<>();
+        if (id.size() > 0) {
+            QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+            if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+                queryWrapper.lambda().eq(OrganizeEntity::getTenantId,tenantId);
+            }
+            queryWrapper.lambda().in(OrganizeEntity::getId, id);
+            queryWrapper.lambda().orderByAsc(OrganizeEntity::getSortCode).orderByDesc(OrganizeEntity::getCreatorTime);
+            list = this.list(queryWrapper);
+        }
+        return list;
+    }
+
+    @Override
     public List<OrganizeEntity> getOrganizeName(List<String> id, String keyword) {
         List<OrganizeEntity> list = new ArrayList<>();
         if (id.size() > 0) {
@@ -533,6 +586,13 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     }
 
     @Override
+    public List<String> getUnderOrganizations(String organizeId, String tenantId) {
+        List<String> totalIds = new ArrayList<>();
+        this.getOrganizations(organizeId, this.getList(), totalIds,tenantId);
+        return totalIds;
+    }
+
+    @Override
     public List<String> getUnderOrganizationss(String organizeId) {
         List<String> totalIds = new ArrayList<>();
         this.getOrganizations(organizeId, this.getList(), totalIds);
@@ -545,8 +605,32 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     }
 
     @Override
+    public List<String> getUnderOrganizationss(String organizeId, String tenantId) {
+        List<String> totalIds = new ArrayList<>();
+        this.getOrganizations(organizeId, this.getListForTenant(tenantId), totalIds);
+        if (!userProvider.get().getIsAdministrator()) {
+            // 得到有权限的组织
+            List<String> collect = organizeAdministratorService.getListByAuthorizeForTenant(tenantId).stream().map(OrganizeEntity::getId).collect(Collectors.toList());
+            totalIds = totalIds.stream().filter(t -> collect.contains(t)).collect(Collectors.toList());
+        }
+        return totalIds;
+    }
+
+
+
+    @Override
     public List<OrganizeEntity> getListByFullName(String fullName) {
         QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(OrganizeEntity::getFullName, fullName);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<OrganizeEntity> getListByFullName(String fullName, String tenantId) {
+        QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(OrganizeEntity::getTenantId,tenantId);
+        }
         queryWrapper.lambda().eq(OrganizeEntity::getFullName, fullName);
         return this.list(queryWrapper);
     }
@@ -571,6 +655,23 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
             totalIds.addAll(organizations);
             for (String id : organizations) {
                 this.getOrganizations(id, allIdList, totalIds);
+            }
+        }
+    }
+    /**
+     * 递归获取子组织
+     *
+     * @param organizeId
+     * @param allIdList
+     * @param totalIds
+     */
+    private void getOrganizations(String organizeId, List<OrganizeEntity> allIdList, List<String> totalIds,String tenantId) {
+        List<String> organizations = allIdList.stream().filter(org -> org.getParentId().equals(organizeId)&&tenantId!=null&&!"".equals(tenantId)&&org.getTenantId().equals(tenantId)).map(OrganizeEntity::getId).collect(Collectors.toList());
+
+        if (organizations.size() > 0) {
+            totalIds.addAll(organizations);
+            for (String id : organizations) {
+                this.getOrganizations(id, allIdList, totalIds,tenantId);
             }
         }
     }
@@ -607,6 +708,25 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
             StringBuilder orgName = new StringBuilder();
             for (String orgId : split) {
                 OrganizeEntity entity = this.getInfo(orgId);
+                if (entity != null) {
+                    orgName.append(regex).append(entity.getFullName());
+                }
+            }
+            if (orgName.length() > 0) {
+                fullName = orgName.toString().replaceFirst(regex, "");
+            }
+        }
+        return fullName;
+    }
+
+    @Override
+    public String getFullNameByOrgIdTree(String orgIdTree, String regex,String tenantId) {
+        String fullName = "";
+        if (StringUtil.isNotEmpty(orgIdTree)) {
+            String[] split = orgIdTree.split(",");
+            StringBuilder orgName = new StringBuilder();
+            for (String orgId : split) {
+                OrganizeEntity entity = this.getInfo(orgId,tenantId);
                 if (entity != null) {
                     orgName.append(regex).append(entity.getFullName());
                 }

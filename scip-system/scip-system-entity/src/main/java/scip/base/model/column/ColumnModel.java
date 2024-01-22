@@ -16,4 +16,7 @@ public class ColumnModel implements Serializable {
     private String bindTable;
     private String bindTableName;
     private String moduleId;
+    private Integer deleteMark;
+    private String tenantId;
+    private String templateId;
 }

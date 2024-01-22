@@ -16,6 +16,7 @@
         <module>scip-tenant-entity</module>
         <module>scip-tenant-biz</module>
         <module>scip-tenant-server</module>
+        <module>scip-tenant-api</module>
     </modules>
 
     <dependencies>

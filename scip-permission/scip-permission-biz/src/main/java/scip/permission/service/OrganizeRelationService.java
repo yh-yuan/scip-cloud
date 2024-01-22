@@ -36,12 +36,13 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      */
     List<String> getPositionListByOrganizeId(List<String> organizeIds);
 
-    /**
-     * 获取组织角色关联对象
-     *
-     * @param roleId 角色ID
-     * @return 关联对象集合
-     */
+
+        /**
+         * 获取组织角色关联对象
+         *
+         * @param roleId 角色ID
+         * @return 关联对象集合
+         */
     List<OrganizeRelationEntity> getRelationListByRoleId(String roleId);
 
     /**
@@ -60,6 +61,8 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      */
     Boolean existByRoleIdAndOrgId(String roleId, String organizeId);
 
+    Boolean existByRoleIdAndOrgId(String roleId, String organizeId,String tenantId);
+
     Boolean existByObjTypeAndOrgId(String objectType, String organizeId);
 
     Boolean existByObjAndOrgId(String objectType, String objId , String organizeId);
@@ -72,6 +75,9 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
     List<OrganizeRelationEntity> getRelationListByType(String objectType);
 
     List<OrganizeRelationEntity> getListByTypeAndOrgId(String objectType, String orgId);
+
+    List<OrganizeRelationEntity> getListByTypeAndOrgIdAndTenantId(String objectType, String orgId,String tenantId);
+
 
     Boolean deleteAllByRoleId(String roleId);
 
@@ -86,6 +92,8 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      */
     String autoGetMajorPositionId(String userId, String changeToMajorOrgId, String currentMajorPosId);
 
+    String autoGetMajorPositionId(String userId, String changeToMajorOrgId, String currentMajorPosId,String tenantId);
+
     /**
      *  自动获取有权限的组织ID
      * @param userId 用户ID
@@ -94,6 +102,8 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      * @return 组织ID
      */
     String autoGetMajorOrganizeId(String userId, List<String> orgIds, String currentMajorOrgId);
+
+    String autoGetMajorOrganizeId(String userId, List<String> orgIds, String currentMajorOrgId,String tenantId);
 
     /**
      * 自动切换有权限的
@@ -114,6 +124,8 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      * @return true:存在
      */
     Boolean checkBasePermission(String userId, String orgId);
+
+    Boolean checkBasePermission(String userId, String orgId,String tenantId);
 
     /**
      * 通过对象id获取组织关系

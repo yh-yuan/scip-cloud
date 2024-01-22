@@ -83,7 +83,7 @@
         <tencentcloud-sdk-java.version>3.1.278</tencentcloud-sdk-java.version>
         <aliyun-java-sdk-dysmsapi.version>2.1.0</aliyun-java-sdk-dysmsapi.version>
         <aliyun-java-sdk-core.version>4.5.20</aliyun-java-sdk-core.version>
-        <alibaba-dingtalk-service-sdk.version>1.0.1</alibaba-dingtalk-service-sdk.version>
+        <alibaba-dingtalk-service-sdk.version>2.0.0</alibaba-dingtalk-service-sdk.version>
         <antisamy.varsion>1.6.4</antisamy.varsion>
         <dysmsapi.version>2.0.8</dysmsapi.version>
         <commons-text.version>1.10.0</commons-text.version>

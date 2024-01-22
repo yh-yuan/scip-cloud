@@ -1,11 +1,15 @@
 package scip.permission;
 
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import scip.permission.entity.GroupEntity;
 import scip.permission.fallback.GroupApiFallback;
+import scip.permission.model.usergroup.GroupSelectorVO;
 import scip.utils.FeignName;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,4 +34,14 @@ public interface GroupApi {
 
 	@GetMapping("/getGroupMap")
 	Map<String, Object> getGroupMap(@RequestParam("type") String type);
+
+	/**
+	 * 获取分组管理的下拉框
+	 *
+	 * @param tenantId 租户ID
+	 * @return
+	 */
+	@GetMapping("/selector")
+	List<GroupSelectorVO> selector(@RequestParam("tenantId") String tenantId);
+
 }

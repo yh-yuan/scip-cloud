@@ -1017,4 +1017,127 @@ public class OrganizeController implements OrganizeApi {
         return allUpOrgIDs;
     }
 
+    @Override
+    @GetMapping("/getDepartmentSelectorByAuth/{id}")
+    public ListVO<OrganizeSelectorByAuthVO> getDepartmentSelectorByAuth(@PathVariable("id")String id,@RequestParam("tenantId") String tenantId) {
+        List<OrganizeEntity> allList = organizeService.getListForTenant(tenantId);
+        OrganizeEntity entity = organizeService.getInfo(id,tenantId);
+        if (!"0".equals(id)) {
+            allList.remove(entity);
+        }
+        List<OrganizeEntity> data = allList.stream().filter(t -> "1".equals(String.valueOf(t.getEnabledMark()))).collect(Collectors.toList());
+        List<OrganizeByAuthModel> models = JsonUtil.getJsonToList(data, OrganizeByAuthModel.class);
+        if (!userProvider.get().getIsAdministrator()) {
+            // 通过权限转树
+            List<OrganizeAdministratorEntity> listss = organizeAdministratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId(),tenantId);
+            Set<String> orgIds = new HashSet<>(16);
+            // 判断自己是哪些组织的管理员
+            listss.stream().forEach(t-> {
+                if (t != null) {
+                    if (t.getThisLayerSelect() != null && t.getThisLayerSelect() == 1) {
+                        orgIds.add(t.getOrganizeId());
+                    }
+                    if (t.getSubLayerSelect() != null && t.getSubLayerSelect() == 1) {
+                        List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId(),tenantId);
+                        orgIds.addAll(underOrganizations);
+                    }
+                }
+            });
+            List<String> list1 = new ArrayList<>(orgIds);
+            // 得到所有有权限的组织
+            List<OrganizeEntity> organizeName = organizeService.getOrganizeName(list1);
+            models = JsonUtil.getJsonToList(organizeName, OrganizeByAuthModel.class);
+        }
+
+        // 判断当前编辑的权限时候是否有上级
+        if (entity != null) {
+            if (models.stream().filter(t -> t.getId().equals(entity.getParentId())).findFirst().orElse(null) == null) {
+                OrganizeEntity info = organizeService.getInfo(entity.getParentId(),tenantId);
+                if (info != null) {
+                    OrganizeByAuthModel jsonToBean = JsonUtil.getJsonToBean(info, OrganizeByAuthModel.class);
+                    jsonToBean.setDisabled(true);
+                    models.add(jsonToBean);
+                }
+            }
+        }
+        List<OrganizeByAuthModel> finalModels = models;
+        models.forEach(t -> {
+            if (PermissionConst.COMPANY.equals(t.getType())) {
+                t.setIcon("icon-jk icon-jk-tree-organization3");
+            } else {
+                t.setIcon("icon-jk icon-jk-tree-department1");
+            }
+            // 处理断层
+            if (StringUtil.isNotEmpty(t.getOrganizeIdTree())) {
+                List<String> list1 = new ArrayList<>();
+                String[] split = t.getOrganizeIdTree().split(",");
+                list1 = Arrays.asList(split);
+                List<String> list = new ArrayList<>(16);
+                list1.forEach(orgId -> {
+                    if (StringUtil.isNotEmpty(orgId)) {
+                        list.add(orgId);
+                    }
+                });
+                t.setOrganizeIds(list);
+                t.setOrganize(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",tenantId));
+                Collections.reverse(list1);
+                for (String orgId : list1) {
+                    OrganizeModel organizeEntity1 = finalModels.stream().filter(organizeEntity -> organizeEntity.getId().equals(orgId)).findFirst().orElse(null);
+                    if (organizeEntity1 != null && !organizeEntity1.getId().equals(t.getId())) {
+                        t.setParentId(organizeEntity1.getId());
+                        String[] split1 = t.getOrganizeIdTree().split(organizeEntity1.getId());
+                        if (split1.length > 1) {
+                            t.setFullName(organizeService.getFullNameByOrgIdTree(split1[1], "/",tenantId));
+                        }
+                        break;
+                    }
+                }
+            }
+        });
+        List<SumTree<OrganizeByAuthModel>> trees = TreeDotUtils.convertListToTreeDot(models);
+        List<OrganizeSelectorByAuthVO> listVO = JsonUtil.getJsonToList(trees, OrganizeSelectorByAuthVO.class);
+        listVO.forEach(t -> {
+            t.setFullName(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",tenantId));
+        });
+        ListVO vo = new ListVO();
+        vo.setList(listVO);
+        return vo;
+    }
+
+    @Override
+    @GetMapping("/Department/Selector/{id}/{tenantId}")
+    public ListVO<OrganizeDepartSelectorListVO> getListDepartmentForTenant(@PathVariable("id") String id,@PathVariable("tenantId") String tenantId) {
+        List<OrganizeEntity> allList = organizeService.getList();
+        if (!"0".equals(id)) {
+            allList.remove(organizeService.getInfo(id,tenantId));
+        }
+        List<OrganizeEntity> data = allList.stream().filter(t -> "1".equals(String.valueOf(t.getEnabledMark()))).collect(Collectors.toList());
+        List<OrganizeModel> models = JsonUtil.getJsonToList(data, OrganizeModel.class);
+        for (OrganizeModel model : models) {
+            if ("department".equals(model.getType())) {
+                model.setIcon("icon-jk icon-jk-tree-department1");
+            } else if ("company".equals(model.getType())) {
+                model.setIcon("icon-jk icon-jk-tree-organization3");
+            }
+        }
+
+        models.forEach(t -> {
+            t.setOrganize(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",tenantId));
+            if (StringUtil.isNotEmpty(t.getOrganizeIdTree())) {
+                String[] split = t.getOrganizeIdTree().split(",");
+                if (split.length > 0) {
+                    t.setOrganizeIds(Arrays.asList(split));
+                } else {
+                    t.setOrganizeIds(new ArrayList<>());
+                }
+            }
+        });
+
+        List<SumTree<OrganizeModel>> trees = TreeDotUtils.convertListToTreeDotFilter(models);
+        List<OrganizeDepartSelectorListVO> listVO = JsonUtil.getJsonToList(trees, OrganizeDepartSelectorListVO.class);
+        ListVO vo = new ListVO();
+        vo.setList(listVO);
+        return vo;
+    }
+
 }

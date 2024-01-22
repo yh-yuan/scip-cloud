@@ -1,13 +1,19 @@
 package scip.base;
 
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import scip.base.entity.DictionaryDataEntity;
+import scip.base.fallback.DictionaryDataApiFallback;
+import scip.base.vo.ListVO;
 import scip.exception.DataException;
 import scip.utils.FeignName;
-import scip.base.fallback.DictionaryDataApiFallback;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 调用数据字典Api
@@ -36,6 +42,16 @@ public interface DictionaryDataApi {
      */
     @GetMapping("/getInfo/{id}")
     DictionaryDataEntity getInfo(@PathVariable("id") String id);
+
+    /**
+     * 获取字典数据信息
+     *
+     * @param id
+     * @param tenantId
+     * @return
+     */
+    @GetMapping("/getInfo/{id}/{tenantId}")
+    DictionaryDataEntity getInfo(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId);
 
     /**
      * 获取字典数据信息列表
@@ -87,11 +103,28 @@ public interface DictionaryDataApi {
 
     /**
      * 代码生成器 数据字典转换
+     *
      * @param value
      * @param value
      * @return
      */
     @GetMapping("/getSwapInfo/{value}/{parentId}")
-    DictionaryDataEntity getSwapInfo(@PathVariable("value") String value,@PathVariable("parentId") String parentId);
+    DictionaryDataEntity getSwapInfo(@PathVariable("value") String value, @PathVariable("parentId") String parentId);
 
+    /**
+     * @param dictionaryTypeId
+     * @param tenantId
+     * @return
+     */
+    @GetMapping("/getListByTypeDataCodeForTenant")
+    List<DictionaryDataEntity> getListByTypeDataCodeForTenant(@RequestParam("dictionaryTypeId") String dictionaryTypeId, @RequestParam("tenantId") String tenantId);
+
+
+    /**
+     * 获取数据字典列表
+     * @param tenantId
+     * @return
+     */
+    @GetMapping("/allBindDictionary")
+    ListVO<Map<String, Object>> allBindDictionary(@RequestParam("tenantId") String tenantId);
 }

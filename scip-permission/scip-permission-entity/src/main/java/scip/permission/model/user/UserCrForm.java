@@ -46,6 +46,9 @@ public class UserCrForm {
     private long entryDate;
     @ApiModelProperty(value = "状态")
     private Integer enabledMark;
+    @ApiModelProperty(value = "租户id")
+
+    private String tenantId;
 
     @ApiModelProperty(value = "分组id")
     private String groupId;

@@ -32,11 +32,13 @@
         <result column="F_UrlAddress" property="urlAddress"/>
         <result column="F_LinkTarget" property="linkTarget"/>
         <result column="F_Category" property="category"/>
-        <result column="F_IsMultiProject" property="hasMultiProject"/>
         <result column="F_Icon" property="icon"/>
         <result column="F_SortCode" property="sortCode"/>
         <result column="F_PropertyJson" property="propertyJson"/>
         <result column="F_SystemId" property="systemId"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
     <resultMap id="ButtonVO" type="scip.base.model.button.ButtonModel">
@@ -47,6 +49,9 @@
         <result column="F_Icon" property="icon"/>
         <result column="F_UrlAddress" property="urlAddress"/>
         <result column="F_ModuleId" property="moduleId"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
     <resultMap id="ColumnVO" type="scip.base.model.column.ColumnModel">
@@ -57,6 +62,9 @@
         <result column="F_BindTable" property="bindTable"/>
         <result column="F_BindTableName" property="bindTableName"/>
         <result column="F_ModuleId" property="moduleId"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
     <resultMap id="ResourceVO" type="scip.base.model.resource.ResourceModel">
@@ -66,6 +74,9 @@
         <result column="F_ConditionJson" property="conditionJson"/>
         <result column="F_ConditionText" property="conditionText"/>
         <result column="F_ModuleId" property="moduleId"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
     <resultMap id="FormVO" type="scip.base.model.form.ModuleFormModel">
@@ -74,6 +85,9 @@
         <result column="F_FullName" property="fullName"/>
         <result column="F_EnCode" property="enCode"/>
         <result column="F_ModuleId" property="moduleId"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
     <resultMap id="SystemVO" type="scip.base.model.base.SystemBaeModel">
@@ -85,6 +99,29 @@
         <result column="F_Description" property="description"/>
         <result column="F_SortCode" property="sortCode"/>
         <result column="F_EnabledMark" property="enabledMark"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
+    </resultMap>
+
+
+    <resultMap id="DictionaryVO" type="scip.base.model.dictionarytype.DictionaryTypeVO">
+        <id column="F_Id" property="id"/>
+        <result column="F_ParentId" property="parentId"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_IsTree" property="isTree"/>
+        <result column="F_Description" property="description"/>
+        <result column="F_SortCode" property="sortCode"/>
+        <result column="F_CreatorTime" property="creatorTime"/>
+        <result column="F_CreatorUserId" property="creatorUserId"/>
+        <result column="F_LastModifyTime" property="lastModifyTime"/>
+        <result column="F_LastModifyUserId" property="lastModifyUserId"/>
+        <result column="F_DeleteMark" property="deleteMark"/>
+        <result column="F_DeleteTime" property="deleteTime"/>
+        <result column="F_DeleteUserId" property="deleteUserId"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
     <resultMap id="ProjectVO" type="scip.base.model.land.ProjectModel">
@@ -99,49 +136,49 @@
     </select>
 
     <select id="findModule" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode DESC,F_ParentId desc
+        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode DESC,F_ParentId desc
     </select>
 
     <select id="findButton" parameterType="String" resultMap="ButtonVO">
-        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
     </select>
 
 
     <select id="findColumn" parameterType="String" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findForms" parameterType="String" resultMap="FormVO">
-        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findSystem" parameterType="String" resultMap="SystemVO">
-        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findResource" parameterType="String" resultMap="ResourceVO">
-        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
     </select>
 
 
     <select id="findModuleAdmin" parameterType="Integer" resultMap="ModuleVO">
-      SELECT * FROM base_module WHERE F_EnabledMark = #{mark} Order by F_SortCode Asc
+      SELECT * FROM base_module WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode Asc
     </select>
 
     <select id="findButtonAdmin" parameterType="Integer" resultMap="ButtonVO">
-       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findColumnAdmin" parameterType="Integer" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findFormsAdmin" parameterType="Integer" resultMap="FormVO">
-       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findResourceAdmin" parameterType="Integer" resultMap="ResourceVO">
-       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark} Order by F_SortCode desc
+       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
     </select>
 
     <select id="findProjectAdmin" parameterType="Integer" resultMap="ProjectVO">
@@ -183,4 +220,106 @@
         </foreach>
         and F_OBJECTTYPE=#{objectType}
     </delete>
+
+
+    <select id="findModuleByTenant" parameterType="String" resultMap="ModuleVO">
+        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode DESC,F_ParentId desc
+    </select>
+
+    <select id="findButtonByTenant" parameterType="String" resultMap="ButtonVO">
+        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+    </select>
+
+
+    <select id="findColumnByTenant" parameterType="String" resultMap="ColumnVO">
+        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+    </select>
+
+    <select id="findFormsByTenant" parameterType="String" resultMap="FormVO">
+        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+    </select>
+
+    <select id="findSystemByTenant" parameterType="String" resultMap="SystemVO">
+        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+    </select>
+
+    <select id="findResourceByTenant" parameterType="String" resultMap="ResourceVO">
+        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+    </select>
+
+
+    <select id="findModuleAdminByTenant" parameterType="String" resultMap="ModuleVO">
+        SELECT * FROM base_module WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode Asc
+    </select>
+
+    <select id="findButtonAdminByTenant" parameterType="String" resultMap="ButtonVO">
+        SELECT * FROM base_modulebutton WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+    </select>
+
+    <select id="findColumnAdminByTenant" parameterType="String" resultMap="ColumnVO">
+        SELECT * FROM base_modulecolumn WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+    </select>
+
+    <select id="findFormsAdminByTenant" parameterType="String" resultMap="FormVO">
+        SELECT * FROM base_moduleform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} is null Order by F_SortCode desc
+    </select>
+
+    <select id="findResourceAdminByTenant" parameterType="String" resultMap="ResourceVO">
+        SELECT * FROM base_moduledataauthorizescheme WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+    </select>
+
+    <select id="findSystemAdminByTenant" parameterType="String" resultMap="SystemVO">
+        SELECT * FROM base_system WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+    </select>
+
+    <select id="findDictionarytypeByTenant" parameterType="String" resultMap="DictionaryVO">
+        SELECT * FROM base_dictionarytype where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode desc
+    </select>
+
+    <update id="updateButtonAdminByTenant" parameterType="String">
+        update base_modulebutton set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateColumnAdminByTenant" parameterType="String">
+        update base_modulecolumn set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateResourceAdminByTenant" parameterType="String">
+        update base_moduledataauthorizescheme set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateFormsAdminByTenant" parameterType="String">
+        update base_moduleform set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateModuleAdminByTenant" parameterType="String">
+        update base_module set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateSystemAdminByTenant" parameterType="String">
+        update base_system set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateDictionarytypeByTenant" parameterType="String">
+        update base_dictionarytype set F_DELETEMARK = 1 where F_TenantId =#{tenantId}
+    </update>
+
+
+    <update id="updateByTenant" parameterType="String">
+        update ${tableName} set F_DELETEMARK =1 where F_TenantId =#{tenantId}
+    </update>
+
+    <update id="updateDeleteMarkByTenant" parameterType="String">
+        update ${tableName} set F_DELETEMARK =0 where F_Id =#{id}
+    </update>
+
+
+    <insert id="insertBatch">
+        insert into ${tableName} (F_Id, F_FullName, F_DELETEMARK,F_TenantId, F_TemplateId)
+        values
+        <foreach collection="list" item="entity" separator=",">
+            (#{entity.id}, #{entity.fullName}, #{entity.deleteMark}, #{entity.tenantId}, #{entity.templateId})
+        </foreach>
+    </insert>
+
 </mapper>

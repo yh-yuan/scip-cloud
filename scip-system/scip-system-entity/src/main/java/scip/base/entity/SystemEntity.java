@@ -1,5 +1,6 @@
 package scip.base.entity;
 
+import cn.hutool.core.date.DateTime;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -120,4 +121,28 @@ public class SystemEntity {
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    /**
+     * 模板id
+     */
+    @TableField("F_TemplateId")
+    private String templateId;
+
+    /**
+     * 系统上线日期
+     */
+    @TableField("F_STARTTIME")
+    private Date startTime;
+
+    /**
+     * 系统下线日期
+     */
+    @TableField("F_EXPIRESTIME")
+    private Date expiresTime;
+
+    /**
+     * 系统研发时间
+     */
+    @TableField("F_DEVELOPTIME")
+    private Date developTime;
 }

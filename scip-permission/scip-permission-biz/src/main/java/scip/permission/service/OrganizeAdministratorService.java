@@ -36,6 +36,15 @@ public interface OrganizeAdministratorService extends IService<OrganizeAdministr
      */
     List<OrganizeAdministratorEntity> getOrganizeAdministratorEntity(String userId);
 
+
+    /**
+     * 根据userId获取列表
+     * @param userId
+     * @param tenantId
+     * @return
+     */
+    List<OrganizeAdministratorEntity> getOrganizeAdministratorEntity(String userId,String tenantId);
+
     /**
      * 新建
      * @param entity  实体对象
@@ -91,6 +100,9 @@ public interface OrganizeAdministratorService extends IService<OrganizeAdministr
     List<OrganizeAdministratorListVo> getList(Pagination pagination);
 
     List<OrganizeEntity> getListByAuthorize();
+
+    List<OrganizeEntity> getListByAuthorizeForTenant(String tenantId);
+
 
     /**
      * 获取

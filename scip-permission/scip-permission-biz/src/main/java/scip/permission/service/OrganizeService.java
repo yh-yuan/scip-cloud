@@ -44,6 +44,14 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      */
     List<OrganizeEntity> getList();
 
+
+    /**
+     * 列表
+     * @param tenantId
+     * @return
+     */
+    List<OrganizeEntity> getListForTenant(String tenantId);
+
     /**
      * 列表(有效的组织)
      *
@@ -114,6 +122,16 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      * @return
      */
     OrganizeEntity getInfo(String id);
+
+
+    /**
+     * 信息
+     *
+     * @param id 主键值
+     * @param tenantId 租户id
+     * @return
+     */
+    OrganizeEntity getInfo(String id,String tenantId);
 
     /**
      * 通过名称查询id
@@ -216,6 +234,8 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      * @return
      */
     List<OrganizeEntity> getOrganizeName(List<String> id);
+    List<OrganizeEntity> getOrganizeNameForTenant(List<String> id,String tenantId);
+
 
     /**
      * 获取名称
@@ -239,12 +259,29 @@ public interface OrganizeService extends IService<OrganizeEntity> {
     List<String> getUnderOrganizations(String organizeId);
 
     /**
+     * 获取所有当前用户的组织及子组织
+     *
+     * @param organizeId
+     * @param tenantId
+     * @return
+     */
+    List<String> getUnderOrganizations(String organizeId,String tenantId);
+    /**
      * 获取所有当前用户的组织及子组织 (有分级权限验证)
      *
      * @param organizeId
      * @return
      */
     List<String> getUnderOrganizationss(String organizeId);
+
+
+    /**
+     * 获取所有当前用户的组织及子组织 (有分级权限验证)
+     * @param organizeId 组织id
+     * @param tenantId 租户id
+     * @return
+     */
+    List<String> getUnderOrganizationss(String organizeId,String tenantId);
 
     /**
      * 通过名称获取组织列表
@@ -253,6 +290,8 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      * @return
      */
     List<OrganizeEntity> getListByFullName(String fullName);
+
+    List<OrganizeEntity> getListByFullName(String fullName,String tenantId);
 
     /**
      * 通过id判断是否有子集
@@ -284,6 +323,16 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      * @return 组织对象集合
      */
     String getFullNameByOrgIdTree(String orgIdTree, String regex);
+
+    /**
+     * 通过组织id树获取名称
+     *
+     * @param orgIdTree 组织id树
+     * @param regex 分隔符
+     * @param tenantId 租户id
+     * @return 组织对象集合
+     */
+    String getFullNameByOrgIdTree(String orgIdTree, String regex,String tenantId);
 
     /**
      * 查询用户的所属公司下的部门

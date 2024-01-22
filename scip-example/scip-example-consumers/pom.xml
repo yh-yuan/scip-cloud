@@ -38,6 +38,18 @@
             <artifactId>scip-common-swagger</artifactId>
             <version>${scip.version}</version>
         </dependency>
+
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-dubbo</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-provider-oauth</artifactId>
+            <version>${scip.version}</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
 

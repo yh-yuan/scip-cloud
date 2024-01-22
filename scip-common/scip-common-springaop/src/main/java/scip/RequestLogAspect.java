@@ -35,7 +35,7 @@ import java.util.Date;
 @Aspect
 @Component
 @Order(2)
-public class    RequestLogAspect {
+public class  RequestLogAspect {
 
     @DubboReference(async = true, check = false)
     private LogProvider logProvider;

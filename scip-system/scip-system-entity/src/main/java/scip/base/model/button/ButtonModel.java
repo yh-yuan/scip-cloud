@@ -16,4 +16,10 @@ public class ButtonModel implements Serializable {
     private String icon;
     private String urlAddress;
     private String moduleId;
+    private Integer deleteMark;
+    private String tenantId;
+    private String templateId;
+    private String newFullName;
+//    private Integer isChecked;
+    private String itemId;
 }

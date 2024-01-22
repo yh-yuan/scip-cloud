@@ -22,10 +22,9 @@ import java.util.stream.Collectors;
 /**
  * 岗位信息
  *
- * @copyright 上海建科
  * @author scip
  * @version V1.0.0
- *
+ * @copyright 上海建科
  */
 @Service
 public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEntity> implements PositionService {
@@ -56,9 +55,9 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
 
     @Override
     public List<PositionEntity> getPosList(List<String> idList) {
-        if (idList.size()>0){
+        if (idList.size() > 0) {
             QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-            queryWrapper.lambda().in(PositionEntity::getId,idList).select(PositionEntity::getId, PositionEntity::getFullName, PositionEntity::getEnabledMark);
+            queryWrapper.lambda().in(PositionEntity::getId, idList).select(PositionEntity::getId, PositionEntity::getFullName, PositionEntity::getEnabledMark);
             return this.list(queryWrapper);
         }
         return new ArrayList<>();
@@ -66,10 +65,10 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
 
     @Override
     public List<PositionEntity> getPosList(Set<String> idList) {
-        if (idList.size()>0){
+        if (idList.size() > 0) {
             QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
             queryWrapper.lambda().orderByAsc(PositionEntity::getSortCode).orderByDesc(PositionEntity::getCreatorTime);
-            queryWrapper.lambda().select(PositionEntity::getId, PositionEntity::getFullName).in(PositionEntity::getId,idList);
+            queryWrapper.lambda().select(PositionEntity::getId, PositionEntity::getFullName).in(PositionEntity::getId, idList);
             return this.list(queryWrapper);
         }
         return new ArrayList<>();
@@ -78,28 +77,28 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     @Override
     public Map<String, Object> getPosMap() {
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().select(PositionEntity::getId,PositionEntity::getFullName);
-        return this.list(queryWrapper).stream().collect(Collectors.toMap(PositionEntity::getId,PositionEntity::getFullName));
+        queryWrapper.lambda().select(PositionEntity::getId, PositionEntity::getFullName);
+        return this.list(queryWrapper).stream().collect(Collectors.toMap(PositionEntity::getId, PositionEntity::getFullName));
     }
 
     @Override
     public Map<String, Object> getPosEncodeAndName() {
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().select(PositionEntity::getId,PositionEntity::getFullName,PositionEntity::getEnCode);
-        return this.list(queryWrapper).stream().collect(Collectors.toMap(p->p.getFullName() + "/" + p.getEnCode(),PositionEntity::getId));
+        queryWrapper.lambda().select(PositionEntity::getId, PositionEntity::getFullName, PositionEntity::getEnCode);
+        return this.list(queryWrapper).stream().collect(Collectors.toMap(p -> p.getFullName() + "/" + p.getEnCode(), PositionEntity::getId));
     }
 
     @Override
     public List<PositionEntity> getPosRedisList() {
-        if(redisUtil.exists(cacheKeyUtil.getPositionList())){
+        if (redisUtil.exists(cacheKeyUtil.getPositionList())) {
             return JsonUtil.getJsonToList(redisUtil.getString(cacheKeyUtil.getPositionList()).toString(), PositionEntity.class);
         }
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(PositionEntity::getEnabledMark,1);
+        queryWrapper.lambda().eq(PositionEntity::getEnabledMark, 1);
 
-        List<PositionEntity> list=this.list(queryWrapper);
-        if(list.size()>0){
-            redisUtil.insert(cacheKeyUtil.getPositionList(), JsonUtil.getObjectToString(list),300);
+        List<PositionEntity> list = this.list(queryWrapper);
+        if (list.size() > 0) {
+            redisUtil.insert(cacheKeyUtil.getPositionList(), JsonUtil.getObjectToString(list), 300);
         }
         return list;
     }
@@ -180,13 +179,13 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     public List<PositionEntity> getListByUserId(String userId) {
         QueryWrapper<PositionEntity> query = new QueryWrapper<>();
         List<String> ids = new ArrayList<>();
-        userRelationService.getListByObjectType(userId, PermissionConst.POSITION).forEach(r->{
+        userRelationService.getListByObjectType(userId, PermissionConst.POSITION).forEach(r -> {
             ids.add(r.getObjectId());
         });
-        if(ids.size() > 0){
+        if (ids.size() > 0) {
             query.lambda().in(PositionEntity::getId, ids);
             return this.list(query);
-        }else {
+        } else {
             return new ArrayList<>();
         }
     }
@@ -194,8 +193,18 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     @Override
     public PositionEntity getInfo(String id) {
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(PositionEntity::getId,id);
+        queryWrapper.lambda().eq(PositionEntity::getId, id);
         return this.getOne(queryWrapper);
+    }
+
+    @Override
+    public PositionEntity getInfo(String id, String tenantId) {
+        QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(PositionEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(PositionEntity::getId,id);
+        return this.getOne(queryWrapper) ;
     }
 
     @Override
@@ -214,7 +223,7 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     @Override
     public boolean isExistByFullName(PositionEntity entity, boolean isFilter) {
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-        if(entity != null) {
+        if (entity != null) {
             queryWrapper.lambda().eq(PositionEntity::getFullName, entity.getFullName());
         }
         //是否需要过滤
@@ -224,7 +233,7 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
         List<PositionEntity> entityList = this.list(queryWrapper);
         for (PositionEntity positionEntity : entityList) {
             //如果组织id相同则代表已存在
-            if (entity != null && entity.getOrganizeId().equals(positionEntity.getOrganizeId())){
+            if (entity != null && entity.getOrganizeId().equals(positionEntity.getOrganizeId())) {
                 return true;
             }
         }
@@ -234,7 +243,7 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     @Override
     public boolean isExistByEnCode(PositionEntity entity, boolean isFilter) {
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
-        if(entity != null){
+        if (entity != null) {
             queryWrapper.lambda().eq(PositionEntity::getEnCode, entity.getEnCode());
             if (isFilter) {
                 queryWrapper.lambda().ne(PositionEntity::getId, entity.getId());
@@ -243,7 +252,7 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
         List<PositionEntity> entityList = this.list(queryWrapper);
         for (PositionEntity positionEntity : entityList) {
             //如果组织id相同则代表已存在
-            if (entity != null && entity.getOrganizeId().equals(positionEntity.getOrganizeId())){
+            if (entity != null && entity.getOrganizeId().equals(positionEntity.getOrganizeId())) {
                 return true;
             }
         }
@@ -272,10 +281,10 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     public void delete(PositionEntity entity) {
         this.removeById(entity.getId());
         QueryWrapper<UserRelationEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(UserRelationEntity::getObjectId,entity.getId());
+        queryWrapper.lambda().eq(UserRelationEntity::getObjectId, entity.getId());
         userRelationService.remove(queryWrapper);
         QueryWrapper<AuthorizeEntity> wrapper = new QueryWrapper<>();
-        wrapper.lambda().eq(AuthorizeEntity::getObjectId,entity.getId());
+        wrapper.lambda().eq(AuthorizeEntity::getObjectId, entity.getId());
         authorizeService.remove(wrapper);
     }
 
@@ -290,10 +299,10 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda()
                 .lt(PositionEntity::getSortCode, upSortCode)
-                .eq(PositionEntity::getOrganizeId,upEntity.getOrganizeId())
+                .eq(PositionEntity::getOrganizeId, upEntity.getOrganizeId())
                 .orderByDesc(PositionEntity::getSortCode);
         List<PositionEntity> downEntity = this.list(queryWrapper);
-        if(downEntity.size()>0){
+        if (downEntity.size() > 0) {
             //交换两条记录的sort值
             Long temp = upEntity.getSortCode();
             upEntity.setSortCode(downEntity.get(0).getSortCode());
@@ -316,10 +325,10 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
         QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda()
                 .gt(PositionEntity::getSortCode, upSortCode)
-                .eq(PositionEntity::getOrganizeId,downEntity.getOrganizeId())
+                .eq(PositionEntity::getOrganizeId, downEntity.getOrganizeId())
                 .orderByAsc(PositionEntity::getSortCode);
         List<PositionEntity> upEntity = this.list(queryWrapper);
-        if(upEntity.size()>0){
+        if (upEntity.size() > 0) {
             //交换两条记录的sort值
             Long temp = downEntity.getSortCode();
             downEntity.setSortCode(upEntity.get(0).getSortCode());
@@ -351,8 +360,8 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
             //关键字（名称、编码）
             if (!StringUtil.isEmpty(keyword)) {
                 queryWrapper.lambda().and(
-                        t->t.like(PositionEntity::getFullName,keyword)
-                                .or().like(PositionEntity::getEnCode,keyword)
+                        t -> t.like(PositionEntity::getFullName, keyword)
+                                .or().like(PositionEntity::getEnCode, keyword)
                 );
             }
             roleList = this.list(queryWrapper);
@@ -370,14 +379,39 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     }
 
     @Override
+    public List<PositionEntity> getListByOrgIdAndTenantId(String organizeId, String tenantId) {
+        QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+            queryWrapper.lambda().eq(PositionEntity::getTenantId, tenantId);
+        }
+        queryWrapper.lambda().eq(PositionEntity::getOrganizeId, organizeId);
+        queryWrapper.lambda().orderByAsc(PositionEntity::getSortCode).orderByDesc(PositionEntity::getCreatorTime);
+        queryWrapper.lambda().select(PositionEntity::getId, PositionEntity::getFullName);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public List<PositionEntity> getListByOrgIdAndUserId(String organizeId, String userId) {
         // 用户绑定的所有岗位
         List<String> positionIds = userRelationService.getListByUserIdAndObjType(userId, PermissionConst.POSITION).stream()
                 .map(UserRelationEntity::getObjectId).collect(Collectors.toList());
-        if(positionIds.size() > 0){
+        if (positionIds.size() > 0) {
             List<PositionEntity> positionEntities = this.listByIds(positionIds);
-            return positionEntities.stream().filter(p-> p.getOrganizeId().equals(organizeId)).collect(Collectors.toList());
-        }else {
+            return positionEntities.stream().filter(p -> p.getOrganizeId().equals(organizeId)).collect(Collectors.toList());
+        } else {
+            return new ArrayList<>();
+        }
+    }
+
+    @Override
+    public List<PositionEntity> getListByOrgIdAndUserId(String organizeId, String userId, String tenantId) {
+        // 用户绑定的所有岗位
+        List<String> positionIds = userRelationService.getListByUserIdAndObjType(userId, PermissionConst.POSITION,tenantId).stream()
+                .map(UserRelationEntity::getObjectId).collect(Collectors.toList());
+        if (positionIds.size() > 0) {
+            List<PositionEntity> positionEntities = this.listByIds(positionIds);
+            return positionEntities.stream().filter(p -> p.getOrganizeId().equals(organizeId)).collect(Collectors.toList());
+        } else {
             return new ArrayList<>();
         }
     }
@@ -390,13 +424,23 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
     }
 
     @Override
+    public List<PositionEntity> getListByFullName(String fullName, String enCode, String tenantId) {
+        QueryWrapper<PositionEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(PositionEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(PositionEntity::getFullName, fullName).eq(PositionEntity::getEnCode, enCode);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public List<PositionEntity> getCurPositionsByOrgId(String orgId) {
         String userId = userProvider.get().getUserId();
         List<UserRelationEntity> userRelations = userRelationService.getListByObjectType(userId, PermissionConst.POSITION);
         List<PositionEntity> positions = new ArrayList<>();
-        userRelations.forEach(ur->{
+        userRelations.forEach(ur -> {
             PositionEntity entity = this.getInfo(ur.getObjectId());
-            if(entity.getOrganizeId().equals(orgId)){
+            if (entity.getOrganizeId().equals(orgId)) {
                 positions.add(entity);
             }
         });

@@ -10,10 +10,16 @@ import scip.base.entity.*;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
+import scip.base.model.dictionarytype.DictionaryTypeCrForm;
+import scip.base.model.dictionarytype.DictionaryTypeListVO;
+import scip.base.model.dictionarytype.DictionaryTypeModel;
+import scip.base.model.dictionarytype.DictionaryTypeUpForm;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
+import scip.base.vo.ListVO;
 import scip.constant.MsgCode;
+import scip.exception.DataException;
 import scip.permission.AuthorizeApi;
 import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
@@ -23,6 +29,7 @@ import scip.permission.model.authorize.*;
 import scip.permission.model.columnspurview.ColumnsPurviewUpForm;
 import scip.permission.service.*;
 import scip.util.*;
+import scip.util.enums.DictionaryDataEnum;
 import scip.util.treeutil.ListToTreeUtil;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
@@ -31,6 +38,7 @@ import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -86,6 +94,11 @@ public class AuthorizeController implements AuthorizeApi {
 
     @Autowired
     private ProjectMapper projectMapper;
+
+
+
+
+
     /**
      * 权限数据
      *
@@ -868,4 +881,5 @@ public class AuthorizeController implements AuthorizeApi {
     public List<ModuleFormModel> findFormsAdmin(Integer mark) {
         return authorizeService.findFormsAdmin(mark);
     }
+
 }

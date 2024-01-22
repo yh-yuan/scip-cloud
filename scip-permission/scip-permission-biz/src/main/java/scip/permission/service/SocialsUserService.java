@@ -23,6 +23,8 @@ public interface SocialsUserService extends IService<SocialsUserEntity> {
      */
     List<SocialsUserEntity> getListByUserId(String userId);
 
+    List<SocialsUserEntity> getListByUserId(String userId,String tenantId);
+
     /**
      * 查询用户授权列表
      * @param

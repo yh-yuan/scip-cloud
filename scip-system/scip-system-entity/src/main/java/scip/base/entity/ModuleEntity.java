@@ -161,11 +161,7 @@ public class ModuleEntity implements Serializable {
     @TableField("F_CATEGORY")
     private String category;
 
-    /**
-     *  单项目菜单还是多项目菜单 0：单，1:多
-     */
-    @TableField("F_IsMultiProject")
-    private Integer hasMultiProject;
+
 
     /**
      * 关联功能id
@@ -184,4 +180,10 @@ public class ModuleEntity implements Serializable {
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    /**
+     * 模板id
+     */
+    @TableField("F_TemplateId")
+    private String templateId;
 }

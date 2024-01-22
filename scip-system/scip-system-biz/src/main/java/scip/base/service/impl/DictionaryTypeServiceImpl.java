@@ -14,8 +14,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -39,11 +41,33 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().orderByAsc(DictionaryTypeEntity::getSortCode)
                 .orderByDesc(DictionaryTypeEntity::getCreatorTime);
+        List<DictionaryTypeEntity> list = this.list(queryWrapper);
+        list = Optional.ofNullable(list).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        return list;
+    }
+
+    @Override
+    public List<DictionaryTypeEntity> getAllList() {
+        QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().orderByAsc(DictionaryTypeEntity::getSortCode)
+                .orderByDesc(DictionaryTypeEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<DictionaryTypeEntity> getList(String tenantId) {
+        QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(DictionaryTypeEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().orderByAsc(DictionaryTypeEntity::getSortCode)
+                .orderByDesc(DictionaryTypeEntity::getCreatorTime);
         return this.list(queryWrapper);
     }
 
     @Override
     public DictionaryTypeEntity getInfoByEnCode(String enCode) {
+        System.out.println("enCode=============>"+enCode);
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(DictionaryTypeEntity::getEnCode, enCode);
         return this.getOne(queryWrapper);
@@ -156,5 +180,15 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
             isOk = true;
         }
         return isOk;
+    }
+
+    @Override
+    public DictionaryTypeEntity getInfoByEnCodeForTenant(String dictionaryTypeId, String tenantId) {
+        QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(DictionaryTypeEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(DictionaryTypeEntity::getEnCode, dictionaryTypeId);
+        return this.getOne(queryWrapper);
     }
 }

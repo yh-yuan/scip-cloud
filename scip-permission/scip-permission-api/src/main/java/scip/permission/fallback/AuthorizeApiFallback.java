@@ -50,7 +50,9 @@ public class AuthorizeApiFallback implements AuthorizeApi {
         List<ResourceModel> resourceList = new ArrayList<>();
         List<ModuleFormModel> formsList = new ArrayList<>();
         List<SystemBaeModel> systemBaeModels = new ArrayList<>();
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemBaeModels);
+//        List<SystemBaeModel> systemBaeModels = new ArrayList<>();
+
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemBaeModels,null);
     }
 
     @Override

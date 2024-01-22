@@ -62,8 +62,39 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
     }
 
     @Override
+    public List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable, String tenantId) {
+        QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(DictionaryDataEntity::getTenantId,tenantId);
+        }
+        if (StringUtil.isNotEmpty(dictionaryTypeId)) {
+            queryWrapper.lambda().eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId);
+        }
+        if (enable) {
+            queryWrapper.lambda().eq(DictionaryDataEntity::getEnabledMark, 1);
+        }
+        queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode).orderByDesc(DictionaryDataEntity::getCreatorTime).orderByDesc(DictionaryDataEntity::getLastModifyTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public List<DictionaryDataEntity> getList(String dictionaryTypeId) {
         QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().and(
+                t -> t.eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
+                        .or().eq(DictionaryDataEntity::getEnCode, dictionaryTypeId)
+        );
+        queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode)
+                .orderByDesc(DictionaryDataEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<DictionaryDataEntity> getListForTenant(String dictionaryTypeId, String tenantId) {
+        QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(DictionaryDataEntity::getTenantId,tenantId);
+        }
         queryWrapper.lambda().and(
                 t -> t.eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
                         .or().eq(DictionaryDataEntity::getEnCode, dictionaryTypeId)
@@ -314,6 +345,19 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             throw new DataException(e.getMessage());
         }
+    }
+
+    @Override
+    public DictionaryDataEntity getInfoForTenant(String id, String tenantId) {
+        if (id == null) {
+            return null;
+        }
+        QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(DictionaryDataEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(DictionaryDataEntity::getId, id).eq(DictionaryDataEntity::getTenantId,tenantId);
+        return this.getOne(queryWrapper);
     }
 
 }

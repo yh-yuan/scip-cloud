@@ -11,4 +11,6 @@ public class DictionaryTypeModel extends SumTree {
     private Integer isTree;
     private String enCode;
     private long sortCode;
+    private String NewFullName;
+    private String deleteMark;
 }

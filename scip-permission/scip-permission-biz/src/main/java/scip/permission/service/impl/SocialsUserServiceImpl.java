@@ -27,6 +27,16 @@ public class SocialsUserServiceImpl extends ServiceImpl<SocialsUserMapper, Socia
     }
 
     @Override
+    public List<SocialsUserEntity> getListByUserId(String userId, String tenantId) {
+        QueryWrapper<SocialsUserEntity> queryWrapper = new QueryWrapper<>();
+        if(tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(SocialsUserEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(SocialsUserEntity::getUserId,userId);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public List<SocialsUserEntity> getUserIfnoBySocialIdAndType(String socialId, String socialType) {
         QueryWrapper<SocialsUserEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(SocialsUserEntity::getSocialId,socialId);

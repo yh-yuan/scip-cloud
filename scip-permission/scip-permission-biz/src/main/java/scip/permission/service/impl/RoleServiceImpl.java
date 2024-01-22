@@ -155,6 +155,12 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
                 .filter(role-> organizeRelationService.existByRoleIdAndOrgId(role.getId(), orgId))
                 .collect(Collectors.toList());
     }
+    @Override
+    public List<RoleEntity> getListByUserIdAndOrgId(String userId, String orgId,String tenantId) {
+        return getListByUserId(userId).stream()
+                .filter(role-> organizeRelationService.existByRoleIdAndOrgId(role.getId(), orgId,tenantId))
+                .collect(Collectors.toList());
+    }
 
     @Override
     public List<String> getRoleIdsByCurrentUser() {
@@ -183,8 +189,32 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
     }
 
     @Override
+    public List<String> getAllRoleIdsByUserIdAndOrgId(String userId, String orgId, String tenantId) {
+        // 用户当前组织下的角色
+        List<String> roleIds = getListByUserIdAndOrgId(userId, orgId,tenantId).stream()
+                .map(RoleEntity::getId).collect(Collectors.toList());
+        // 用户绑定的全局角色
+        List<String> globalRoleIds = userRelationService.getListByUserIdAndObjType(userId, PermissionConst.ROLE).stream()
+                .map(UserRelationEntity::getObjectId).collect(Collectors.toList());
+        globalRoleIds = roleService.getListByIds(globalRoleIds).stream().filter(r -> "1".equals(String.valueOf(r.getGlobalMark())))
+                .map(RoleEntity::getId).collect(Collectors.toList());
+        roleIds.addAll(globalRoleIds);
+        return roleIds.stream().distinct().collect(Collectors.toList());
+    }
+
+    @Override
     public RoleEntity getInfo(String id) {
         QueryWrapper<RoleEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(RoleEntity::getId, id);
+        return this.getOne(queryWrapper);
+    }
+
+    @Override
+    public RoleEntity getInfo(String id, String tenantId) {
+        QueryWrapper<RoleEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(RoleEntity::getTenantId,tenantId);
+        }
         queryWrapper.lambda().eq(RoleEntity::getId, id);
         return this.getOne(queryWrapper);
     }
@@ -284,8 +314,28 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
     }
 
     @Override
+    public RoleEntity getInfoByFullName(String fullName, String tenantId) {
+        QueryWrapper<RoleEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(RoleEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(RoleEntity::getFullName, fullName);
+        return this.getOne(queryWrapper);
+    }
+
+    @Override
     public List<RoleEntity> getGlobalList() {
         QueryWrapper<RoleEntity> query = new QueryWrapper<>();
+        query.lambda().eq(RoleEntity::getGlobalMark, 1).eq(RoleEntity::getEnabledMark, 1);
+        return this.list(query);
+    }
+
+    @Override
+    public List<RoleEntity> getGlobalList(String tenantId) {
+        QueryWrapper<RoleEntity> query = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            query.lambda().eq(RoleEntity::getTenantId,tenantId);
+        }
         query.lambda().eq(RoleEntity::getGlobalMark, 1).eq(RoleEntity::getEnabledMark, 1);
         return this.list(query);
     }

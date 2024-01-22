@@ -49,7 +49,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Api(tags = "用户管理", value = "Users")
 @Slf4j
@@ -512,7 +511,7 @@ public class UserController implements UserApi {
         // 设置分组id
         List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.GROUP);
         StringBuilder groupId = new StringBuilder();
-        listByObjectType.stream().forEach(t->groupId.append("," + t.getObjectId()));
+        listByObjectType.stream().forEach(t -> groupId.append("," + t.getObjectId()));
         if (groupId.length() > 0) {
             vo.setGroupId(groupId.toString().replaceFirst(",", ""));
         }
@@ -604,7 +603,7 @@ public class UserController implements UserApi {
         if (id.equals(userUpForm.getManagerId())) {
             return ActionResult.fail("直属主管不能是自己");
         }
-        if(!originUser.getAccount().equals(entity.getAccount())){
+        if (!originUser.getAccount().equals(entity.getAccount())) {
             if (userService.isExistByAccount(entity.getAccount())) {
                 return ActionResult.fail("账户名称不能重复");
             }
@@ -940,7 +939,6 @@ public class UserController implements UserApi {
     }
 
 
-
     /**
      * 获取用户基本信息
      *
@@ -1055,7 +1053,7 @@ public class UserController implements UserApi {
                 if (lists.size() > 0) {
                     vo.setHasChildren(true);
                     vo.setIsLeaf(false);
-                    lists.stream().forEach(t->{
+                    lists.stream().forEach(t -> {
                         UserByRoleVO userByRoleVO = new UserByRoleVO();
                         userByRoleVO.setParentId(organizeEntity.getId());
                         userByRoleVO.setId(t.getId());
@@ -1128,7 +1126,7 @@ public class UserController implements UserApi {
                 List<OrganizeEntity> organizeEntities = new ArrayList<>();
                 for (OrganizeEntity entity : collect1) {
                     List<OrganizeRelationEntity> collect2 = relationListByRoleId.stream().filter(t -> entity.getId().equals(t.getOrganizeId())).collect(Collectors.toList());
-                    collect2.stream().forEach(t->{
+                    collect2.stream().forEach(t -> {
                         if (StringUtil.isNotEmpty(t.getOrganizeId())) {
                             organizeEntities.add(organizeService.getInfo(t.getOrganizeId()));
                         }
@@ -1244,7 +1242,7 @@ public class UserController implements UserApi {
         list = list1;
         // 纯断层的
         List<OrganizeEntity> list2 = new ArrayList<>(orgEntityList);
-        for (OrganizeEntity organizeEntity: orgEntityList){
+        for (OrganizeEntity organizeEntity : orgEntityList) {
             if (list.stream().filter(t -> organizeEntity.getOrganizeIdTree().contains(t.getId())).count() > 0) {
                 list2.remove(organizeEntity);
             }
@@ -1339,7 +1337,6 @@ public class UserController implements UserApi {
     }
 
 
-
     /**
      * 导入数据
      *
@@ -1423,13 +1420,13 @@ public class UserController implements UserApi {
      */
     @ApiOperation("根据角色ID获取所有成员")
     @GetMapping("/getUsersByRoleId")
-    public ActionResult getUsersByRoleId(PaginationUser pagination){
+    public ActionResult getUsersByRoleId(PaginationUser pagination) {
         List<UserEntity> userList = new ArrayList<>();
-        if(roleService.getInfo(pagination.getRoleId()).getGlobalMark() == 1){
+        if (roleService.getInfo(pagination.getRoleId()).getGlobalMark() == 1) {
             userList.addAll(userService.getList(pagination, null, false, false));
         } else {
             // 根据roleId获取所有组织
-            userService.getListByRoleId(pagination.getRoleId()).forEach(u->{
+            userService.getListByRoleId(pagination.getRoleId()).forEach(u -> {
                 userList.add(userService.getInfo(u.getId()));
             });
         }
@@ -1457,7 +1454,7 @@ public class UserController implements UserApi {
     @Override
     @PostMapping("/getUserNamePagination")
     public List<UserEntity> getUserNamePagination(@RequestBody UserModel userModel) {
-        return userService.getUserName(userModel.getId(),userModel.getPagination());
+        return userService.getUserName(userModel.getId(), userModel.getPagination());
     }
 
     @Override
@@ -1537,13 +1534,13 @@ public class UserController implements UserApi {
 
     @Override
     @GetMapping("/getByRealName/{fullName}")
-    public UserEntity getByRealName(@PathVariable("fullName") String fullName){
+    public UserEntity getByRealName(@PathVariable("fullName") String fullName) {
         return userService.getByRealName(fullName);
     }
 
     @Override
     @PostMapping("/updateUserById")
-    public Boolean updateUserById(@RequestBody UserEntity userEntity){
+    public Boolean updateUserById(@RequestBody UserEntity userEntity) {
         return userService.updateById(userEntity);
     }
 
@@ -1555,8 +1552,8 @@ public class UserController implements UserApi {
 
     @Override
     @GetMapping("/getUserMap")
-    public Map<String, Object> getUserMap(@RequestParam ("type") String type) {
-        return "id-fullName".equals(type) ?  userService.getUserMap() : userService.getUserNameAndIdMap();
+    public Map<String, Object> getUserMap(@RequestParam("type") String type) {
+        return "id-fullName".equals(type) ? userService.getUserMap() : userService.getUserNameAndIdMap();
     }
 
     @Override
@@ -1592,9 +1589,9 @@ public class UserController implements UserApi {
 
 
     @PostMapping("/autoLogin")
-    public UserEntity wxAutoLogin(@RequestParam(value = "fWxId")  String fWxId) {
+    public UserEntity wxAutoLogin(@RequestParam(value = "fWxId") String fWxId) {
         WxUserEntity wxUserEntity = wxUserService.findWxUserEntityByFWxId(fWxId);
-        if(wxUserEntity != null) {
+        if (wxUserEntity != null) {
             String fUserId = wxUserEntity.getFUserId();
             UserEntity userEntity = userService.getInfo(fUserId);
             userEntity.setPassword(wxUserEntity.getFCode());
@@ -1616,4 +1613,314 @@ public class UserController implements UserApi {
         boolean remove = wxUserService.remove(queryWrapper);
         return remove;
     }
+
+    /**
+     * 新增用户，添加租户id
+     *
+     * @param userCrForm
+     * @return
+     * @throws Exception
+     */
+    @Override
+    @PostMapping("/User")
+    public ActionResult<String> createByTenantId(@Valid UserCrForm userCrForm) throws Exception {
+        UserEntity entity = JsonUtil.getJsonToBean(userCrForm, UserEntity.class);
+        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+        String tenantId = userCrForm.getTenantId();
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+            entity.setTenantId(tenantId);
+        }
+        //获取头像
+        String oldHeadIcon = entity.getHeadIcon();
+        if (StringUtil.isEmpty(oldHeadIcon)) {
+            entity.setHeadIcon("001.png");
+        } else {
+            //获取头像
+            String[] headIcon = oldHeadIcon.split("/");
+            if (headIcon.length > 0) {
+                entity.setHeadIcon(headIcon[headIcon.length - 1]);
+            }
+        }
+        if (userService.isExistByAccount(userCrForm.getAccount())) {
+            return ActionResult.fail("账户名称不能重复");
+        }
+        // 如果账号被锁定
+        if ("2".equals(String.valueOf(entity.getEnabledMark()))) {
+            entity.setUnlockTime(null);
+            entity.setLogErrorCount(0);
+        }
+        userService.create(entity);
+        threadPoolExecutor.execute(() -> {
+            try {
+                //添加用户之后判断是否需要同步到企业微信
+                synThirdInfoApi.createUserSysToQy(new SynThirdQyModel(false, entity, ""));
+                //添加用户之后判断是否需要同步到钉钉
+                synThirdInfoApi.createUserSysToDing(new SynThirdQyModel(false, entity, ""));
+            } catch (Exception e) {
+                log.error("添加用户之后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
+            }
+        });
+        String catchKey = cacheKeyUtil.getAllUser();
+        if (redisUtil.exists(catchKey)) {
+            redisUtil.remove(catchKey);
+        }
+        entity.setPassword(Md5Util.getStringMd5("0000"));
+        PullUserUtil.syncUser(entity, "create", entity.getTenantId());
+        return ActionResult.success(MsgCode.SU001.get());
+    }
+
+    /**
+     * 获取用户列表,添加租户id
+     *
+     * @param pagination 分页参数
+     * @return ignore
+     */
+    @Override
+    @ApiOperation("获取用户列表")
+    @GetMapping("/User/{tenantId}")
+    public ActionResult<PageListVO<UserListVO>> getUserListForTenant(@PathVariable("tenantId")String tenantId,@RequestParam("pagination") PaginationUser pagination) {
+        List<UserEntity> userList=new ArrayList<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            userList = userService.getList(pagination, pagination.getOrganizeId(), false, true,tenantId);
+        }else{
+            userList = userService.getList(pagination, pagination.getOrganizeId(), false, true);
+
+        }
+            List<UserListVO> list = new ArrayList<>();
+            for (UserEntity userEntity : userList) {
+                UserListVO userVO = JsonUtil.getJsonToBean(userEntity, UserListVO.class);
+                // 时间小于当前时间则判断已解锁
+                /**
+                 * 添加非空检查
+                 */
+                if (userVO.getEnabledMark() != null && userVO.getEnabledMark() != 0) {
+                    if (Objects.nonNull(userEntity.getUnlockTime()) && userEntity.getUnlockTime().getTime() > System.currentTimeMillis()) {
+                        userVO.setEnabledMark(2);
+                    } else if (Objects.nonNull(userEntity.getUnlockTime()) && userEntity.getUnlockTime().getTime() < System.currentTimeMillis()) {
+                        userVO.setEnabledMark(1);
+                    }
+                }
+                List<UserRelationEntity> orgRelationByUserId = userRelationService.getAllOrgRelationByUserId(userEntity.getId(),tenantId);
+                // 储存组织id信息
+                StringBuilder organize = new StringBuilder();
+                for (UserRelationEntity userRelationEntity : orgRelationByUserId) {
+                    // 获取组织id详情
+                    OrganizeEntity entity = organizeService.getInfo(userRelationEntity.getObjectId(),tenantId);
+                    if (entity != null) {
+                        // 获取到组织树
+                        String organizeIdTree = entity.getOrganizeIdTree();
+                        if (StringUtil.isNotEmpty(organizeIdTree)) {
+                            // 获取到组织id集合
+                            String[] orgId = organizeIdTree.split(",");
+                            List<OrganizeEntity> organizeName = organizeService.getOrganizeNameSort(Arrays.asList(orgId));
+                            // 单个组织储存在这里
+                            StringBuilder orgName = new StringBuilder();
+                            for (OrganizeEntity organizeEntity : organizeName) {
+                                orgName.append("/" + organizeEntity.getFullName());
+                            }
+                            if (orgName.length() > 0) {
+                                organize.append(";" + orgName.toString().replaceFirst("/", ""));
+                            }
+                        }
+                    }
+                }
+                if (organize.length() > 0) {
+                    userVO.setOrganize(organize.toString().replaceFirst(";", ""));
+                }
+                list.add(userVO);
+            }
+            PaginationVO paginationVO = JsonUtil.getJsonToBean(pagination, PaginationVO.class);
+            return ActionResult.page(list, paginationVO);
+        }
+
+    @Override
+    public ActionResult<String> deleteForTenant(String id, String tenantId) {
+        UserEntity entity = userService.getInfoForTenantId(id,tenantId);
+        if (entity != null) {
+            if ("1".equals(String.valueOf(entity.getIsAdministrator()))) {
+                return ActionResult.fail("无法删除管理员账户");
+            }
+            //判断是否是部门主管
+            if (organizeService.getListForTenant(tenantId).stream().filter(t -> id.equals(t.getManager())).collect(Collectors.toList()).size() > 0) {
+                return ActionResult.fail("此用户为某部门主管，无法删除");
+            }
+            // 有下属不允许删除
+            if (userService.getListByManagerIdForTenant(id, null,tenantId).size() > 0) {
+                return ActionResult.fail("此用户有下属，无法删除");
+            }
+//            String tenantId = StringUtil.isEmpty(userProvider.get().getTenantId()) ? "" : userProvider.get().getTenantId();
+            String catchKey = tenantId + "allUser";
+            if (redisUtil.exists(catchKey)) {
+                redisUtil.remove(catchKey);
+            }
+            userService.delete(entity);
+            threadPoolExecutor.execute(() -> {
+                try {
+                    //删除用户之后判断是否需要同步到企业微信
+                    synThirdInfoApi.deleteUserSysToQy(new SysThirdDeleteModel(false, id, ""));
+                    //删除用户之后判断是否需要同步到钉钉
+                    synThirdInfoApi.deleteUserSysToDing(new SysThirdDeleteModel(false, id, ""));
+                } catch (Exception e) {
+                    log.error("删除用户之后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
+                }
+            });
+            userService.delCurUserForTenant(entity.getId(),entity.getTenantId());
+            PullUserUtil.syncUser(entity, "delete", entity.getTenantId());
+            return ActionResult.success(MsgCode.SU003.get());
+        }
+        return ActionResult.fail(MsgCode.FA003.get());
+
+    }
+
+    @Override
+    public ActionResult<String> updateForTenant(String id, String tenantId, @Valid UserUpForm userUpForm) throws Exception {
+        UserEntity entity = JsonUtil.getJsonToBean(userUpForm, UserEntity.class);
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            entity.setTenantId(tenantId);
+        }
+        //将禁用的id加进数据
+        UserEntity originUser = userService.getInfoForTenantId(id,entity.getTenantId());
+        // 如果是管理员的话
+        if ("1".equals(String.valueOf(originUser.getIsAdministrator()))) {
+            UserInfo operatorUser = userProvider.get();
+            log.info("进入token");
+            // 管理员可以修改自己，但是无法修改其他管理员
+            if (operatorUser.getIsAdministrator()) {
+                if (originUser.getEnabledMark() != 0 && entity.getEnabledMark() == 0) {
+                    return ActionResult.fail("无法禁用管理员用户");
+                }
+                //暂时解决token无法读取
+                /*
+                if (!"admin".equals(userService.getInfoForTenantId(operatorUser.getUserId(),tenantId).getAccount())) {
+                    if (operatorUser.getUserId()!=null&&!operatorUser.getUserId().equals(id)) {
+                        return ActionResult.fail("管理员只能修改自己，不能修改其他管理员");
+                    }
+                }
+                */
+            } else {
+                return ActionResult.fail("无法修改管理员账户");
+            }
+        }
+        //直属主管不能是自己
+        if (id.equals(userUpForm.getManagerId())) {
+            return ActionResult.fail("直属主管不能是自己");
+        }
+        if (!originUser.getAccount().equals(entity.getAccount())) {
+            if (userService.isExistByAccount(entity.getAccount())) {
+                return ActionResult.fail("账户名称不能重复");
+            }
+        }
+        // 验证是否有十级,验证是否是自己的下属
+        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId());
+        if (subordinate) {
+            return ActionResult.fail("直属主管不能是我的下属用户");
+        }
+        // 如果账号被锁定
+        if ("2".equals(String.valueOf(entity.getEnabledMark()))) {
+            entity.setUnlockTime(null);
+            entity.setLogErrorCount(0);
+        }
+        // 如果原来是锁定，现在不锁定，则置空错误次数
+        if (originUser.getEnabledMark() == 2 && entity.getEnabledMark() == 1) {
+            entity.setUnlockTime(null);
+            entity.setLogErrorCount(0);
+        }
+        boolean flag = userService.update(id, entity);
+        log.info("用户表成功，进入线程池");
+        threadPoolExecutor.execute(() -> {
+            try {
+                //修改用户之后判断是否需要同步到企业微信
+                synThirdInfoApi.updateUserSysToQy(new SynThirdQyModel(false, entity, ""));
+                //修改用户之后判断是否需要同步到钉钉
+                synThirdInfoApi.updateUserSysToDing(new SynThirdQyModel(false, entity, ""));
+            } catch (Exception e) {
+                log.error("修改用户之后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
+            }
+        });
+        log.info("线程池结束");
+        if (!flag) {
+            return ActionResult.fail(MsgCode.FA002.get());
+        }
+        // 删除在线的用户
+        userService.delCurUserForTenant(id,entity.getTenantId());
+        log.info("删除在线用户成功");
+        PullUserUtil.syncUser(entity, "update", entity.getTenantId());
+        return ActionResult.success(MsgCode.SU004.get());
+    }
+
+    @Override
+    public ActionResult<UserInfoVO> getInfoDetailForTenant(String id, String tenantId) throws DataException {
+
+        UserEntity entity = userService.getInfo(id);
+        if (entity == null) {
+            return ActionResult.fail("用户不存在");
+        }
+        tenantId= entity.getTenantId();
+        if (entity.getEnabledMark() != 0) {
+            if (Objects.nonNull(entity.getUnlockTime()) && entity.getUnlockTime().getTime() > System.currentTimeMillis()) {
+                entity.setEnabledMark(2);
+            } else if (Objects.nonNull(entity.getUnlockTime()) && entity.getUnlockTime().getTime() < System.currentTimeMillis()) {
+                entity.setEnabledMark(1);
+            }
+        }
+
+        QueryWrapper<UserRelationEntity> roleQuery = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            roleQuery.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        }
+        roleQuery.lambda().eq(UserRelationEntity::getUserId, id);
+        roleQuery.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.ROLE);
+        List<String> roleIdList = new ArrayList<>();
+        for (UserRelationEntity ure : userRelationService.list(roleQuery)) {
+            roleIdList.add(ure.getObjectId());
+        }
+
+        entity.setHeadIcon(UploaderUtil.uploaderImg(entity.getHeadIcon()));
+        // 得到组织树
+        UserInfoVO vo = JsonUtilEx.getJsonToBeanEx(entity, UserInfoVO.class);
+        vo.setRoleId(String.join(",", roleIdList));
+
+
+        // 获取组织id数组
+        QueryWrapper<UserRelationEntity> query = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        }
+        query.lambda().eq(UserRelationEntity::getUserId, id);
+        query.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.ORGANIZE);
+        List<String> organizeIds = new ArrayList<>();
+        userRelationService.list(query).forEach(u -> {
+            organizeIds.add(u.getObjectId());
+        });
+
+        // 岗位装配
+        QueryWrapper<UserRelationEntity> positionQuery = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        }
+        positionQuery.lambda().eq(UserRelationEntity::getUserId, id);
+        positionQuery.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.POSITION);
+        String positionIds = "";
+        for (UserRelationEntity ure : userRelationService.list(positionQuery)) {
+            PositionEntity info = positionService.getInfo(ure.getObjectId());
+            if (info != null) {
+                positionIds = positionIds + "," + ure.getObjectId();
+            }
+        }
+        if (positionIds.length() > 0) {
+            vo.setPositionId(positionIds.substring(1));
+        } else {
+            vo.setPositionId(null);
+        }
+        // 设置分组id
+        List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.GROUP,tenantId);
+        StringBuilder groupId = new StringBuilder();
+        listByObjectType.stream().forEach(t -> groupId.append("," + t.getObjectId()));
+        if (groupId.length() > 0) {
+            vo.setGroupId(groupId.toString().replaceFirst(",", ""));
+        }
+        vo.setOrganizeIdTree(PermissionUtil.getOrgIdsTree(organizeIds, 1, organizeService));
+        return ActionResult.success(vo);
+    }
+
 }

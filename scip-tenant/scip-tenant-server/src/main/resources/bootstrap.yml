@@ -1,7 +1,7 @@
 spring:
   application:
     # 应用名称
-    name: scip-tenant-server
+    name: scip-tenant
   mvc:
     servlet:
       #  启动之后立即加载servlet
@@ -26,7 +26,7 @@ spring:
         namespace: ${spring.cloud.nacos.discovery.namespace}
         extension-configs:
           - # 数据源及Redis配置
-            data-id: tenant.yaml
+            data-id: datasource.yaml
             group: DEFAULT_GROUP
             refresh: true
           - # 静态资源配置
@@ -45,3 +45,6 @@ spring:
             data-id: logger.yaml
             group: DEFAULT_GROUP
             refresh: true
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

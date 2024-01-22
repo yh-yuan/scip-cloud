@@ -1,16 +1,25 @@
 package scip.permission.fallback;
 
-import scip.exception.DataException;
-import scip.exception.LoginException;
-import scip.permission.UserApi;
-import scip.base.ActionResult;
-import scip.permission.entity.UserEntity;
-import scip.permission.entity.WxUserEntity;
-import scip.permission.model.user.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+import scip.base.ActionResult;
+import scip.base.vo.PageListVO;
+import scip.exception.DataException;
+import scip.permission.UserApi;
+import scip.permission.entity.UserEntity;
+import scip.permission.entity.WxUserEntity;
+import scip.permission.model.user.PaginationUser;
+import scip.permission.model.user.UserByRoleVO;
+import scip.permission.model.user.UserCrForm;
+import scip.permission.model.user.UserInfoModel;
+import scip.permission.model.user.UserInfoVO;
+import scip.permission.model.user.UserListVO;
+import scip.permission.model.user.UserModel;
+import scip.permission.model.user.UserUpForm;
+import scip.permission.model.user.UserUpdateModel;
 
+import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -134,10 +143,6 @@ public class UserApiFallback implements UserApi {
         return new ArrayList<>();
     }
 
-//    @Override
-//    public UserEntity isExistUser(String account, String password, String tenantId, String dbName) throws LoginException {
-//        return null;
-//    }
 
     @Override
     public UserEntity wxAutoLogin(String fWxId) {
@@ -155,5 +160,31 @@ public class UserApiFallback implements UserApi {
     public Boolean deleteWxUserId(WxUserEntity wxUserEntity) {
         log.error("删除错误");
         return false;
+    }
+
+    @Override
+    public ActionResult<String> createByTenantId(@Valid UserCrForm userCrForm) {
+        return null;
+    }
+
+    @Override
+    public ActionResult<PageListVO<UserListVO>> getUserListForTenant(@PathVariable("tenantId") String tenantId, PaginationUser pagination) {
+       String a="1";
+        return null;
+    }
+
+    @Override
+    public ActionResult<String> deleteForTenant(String id, String tenantId) {
+        return null;
+    }
+
+    @Override
+    public ActionResult<String> updateForTenant(String id, String tenantId, @Valid UserUpForm userUpForm) throws Exception {
+        return null;
+    }
+
+    @Override
+    public ActionResult<UserInfoVO> getInfoDetailForTenant(String id, String tenantId) throws DataException {
+        return null;
     }
 }

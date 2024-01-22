@@ -73,6 +73,23 @@ public class OrganizeAdministratorServiceImpl extends ServiceImpl<OrganizeAdminI
     }
 
     @Override
+    public List<OrganizeAdministratorEntity> getOrganizeAdministratorEntity(String userId,String tenantId) {
+        QueryWrapper<OrganizeAdministratorEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(OrganizeAdministratorEntity::getTenantId,tenantId);
+        }
+        if ("Oracle".equals(dataSourceUtil.getDbType()) || "DM".equals(dataSourceUtil.getDbType())) {
+            queryWrapper.eq("dbms_lob.substr(F_USERID)", userId);
+        } else {
+            queryWrapper.lambda().eq(OrganizeAdministratorEntity::getUserId, userId);
+        }
+        // 排序
+        queryWrapper.lambda().orderByAsc(OrganizeAdministratorEntity::getSortCode)
+                .orderByDesc(OrganizeAdministratorEntity::getCreatorTime);
+        List<OrganizeAdministratorEntity> list = this.list(queryWrapper);
+        return list;
+    }
+    @Override
     @Transactional
     public void create(OrganizeAdministratorEntity entity) {
         // 判断是新建还是删除
@@ -221,6 +238,29 @@ public class OrganizeAdministratorServiceImpl extends ServiceImpl<OrganizeAdminI
                 }
                 if (t.getSubLayerSelect() != null && t.getSubLayerSelect() == 1) {
                     List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId());
+                    orgIds.addAll(underOrganizations);
+                }
+            }
+        });
+        List<String> list1 = new ArrayList<>(orgIds);
+        // 得到所有有权限的组织
+        List<OrganizeEntity> organizeName = organizeService.getOrganizeName(list1);
+        return organizeName;
+    }
+
+    @Override
+    public List<OrganizeEntity> getListByAuthorizeForTenant(String tenantId) {
+        // 通过权限转树
+        List<OrganizeAdministratorEntity> listss = getOrganizeAdministratorEntity(UserProvider.getLoginUserId(),tenantId);
+        Set<String> orgIds = new HashSet<>(16);
+        // 判断自己是哪些组织的管理员
+        listss.stream().forEach(t-> {
+            if (t != null) {
+                if (t.getThisLayerSelect() != null && t.getThisLayerSelect() == 1) {
+                    orgIds.add(t.getOrganizeId());
+                }
+                if (t.getSubLayerSelect() != null && t.getSubLayerSelect() == 1) {
+                    List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId(),tenantId);
                     orgIds.addAll(underOrganizations);
                 }
             }

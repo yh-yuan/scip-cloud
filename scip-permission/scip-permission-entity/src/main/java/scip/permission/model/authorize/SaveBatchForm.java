@@ -14,4 +14,6 @@ public class SaveBatchForm {
     private String[] form;
     private String[] projectCodes;
     private String[] systemIds;
+    private String[] dictionary;
+    private String tenantId;
 }

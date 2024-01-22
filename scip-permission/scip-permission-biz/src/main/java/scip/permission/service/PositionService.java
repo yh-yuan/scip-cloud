@@ -78,6 +78,7 @@ public interface PositionService extends IService<PositionEntity> {
      */
     PositionEntity getInfo(String id);
 
+    PositionEntity getInfo(String id,String tenantId);
     /**
      * 通过名称查询id
      *
@@ -163,12 +164,21 @@ public interface PositionService extends IService<PositionEntity> {
     List<PositionEntity> getListByOrganizeId(String organizeId);
 
     /**
+     * 获取岗位列表
+     *
+     * @param organizeId 组织id
+     * @return
+     */
+    List<PositionEntity> getListByOrgIdAndTenantId(String organizeId,String tenantId);
+    /**
      * 获取用户组织底下所有的岗位
      * @param organizeId
      * @param userId
      * @return
      */
     List<PositionEntity> getListByOrgIdAndUserId(String organizeId, String userId);
+
+    List<PositionEntity> getListByOrgIdAndUserId(String organizeId, String userId,String tenantId);
 
     /**
      * 通过名称获取岗位列表
@@ -177,6 +187,8 @@ public interface PositionService extends IService<PositionEntity> {
      * @return
      */
     List<PositionEntity> getListByFullName(String fullName, String enCode);
+    List<PositionEntity> getListByFullName(String fullName, String enCode,String tenantId);
+
 
     List<PositionEntity> getCurPositionsByOrgId(String orgId);
 

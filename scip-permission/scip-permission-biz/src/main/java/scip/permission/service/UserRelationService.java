@@ -24,8 +24,13 @@ public interface UserRelationService extends IService<UserRelationEntity> {
      * @return
      */
     List<UserRelationEntity> getListByUserId(String userId);
+    List<UserRelationEntity> getListByUserIdForTenant(String userId,String tenantId);
+    List<UserRelationEntity> getListByUserIdAllForTenant(List<String> userId,String tenantId);
+
 
     List<UserRelationEntity> getListByUserIdAndObjType(String userId, String objectType);
+    List<UserRelationEntity> getListByUserIdAndObjType(String userId, String objectType,String tenantId);
+
     /**
      * 根据用户主键获取列表
      *
@@ -119,12 +124,29 @@ public interface UserRelationService extends IService<UserRelationEntity> {
     List<UserRelationEntity> getListByObjectType(String userId, String objectType);
 
     /**
+     * 获取用户组织/岗位/角色集合
+     * @param userId
+     * @param objectType
+     * @param tenantId
+     * @return
+     */
+    List<UserRelationEntity> getListByObjectType(String userId, String objectType,String tenantId);
+
+    /**
      * 获取用户所有组织关系
      *
      * @param userId 用户id
      * @return 组织关系集合
      */
     List<UserRelationEntity> getAllOrgRelationByUserId(String userId);
+
+    /**
+     * 获取用户所有组织关系
+     * @param userId
+     * @param tenantId
+     * @return
+     */
+    List<UserRelationEntity> getAllOrgRelationByUserId(String userId,String tenantId);
 
     /**
      * 获取个人信息页面用户组织/岗位/角色集合

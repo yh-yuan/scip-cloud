@@ -76,6 +76,8 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
 
     Boolean existByObjId(String objectId);
 
+    Boolean existByObjId(String objectId,String tenantId);
+
     /**
      * 根据对象Id获取列表
      *

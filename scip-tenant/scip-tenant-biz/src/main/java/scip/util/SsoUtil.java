@@ -19,16 +19,16 @@ import java.util.Map;
  */
 @Component
 public class SsoUtil {
-    @Value("${spring.sso.enabled:false}")
+//    @Value("${spring.sso.enabled:false}")
     private boolean enabled;
 
-    @Value("${spring.sso.url:}")
+//    @Value("${spring.sso.url:}")
     private String maxkeyUrl;
 
-    @Value("${spring.sso.appId:}")
+//    @Value("${spring.sso.appId:}")
     private String appId;
 
-    @Value("${spring.sso.secret:}")
+//    @Value("${spring.sso.secret:}")
     private String secret;
 
     public static final String BASIC = "Basic ";

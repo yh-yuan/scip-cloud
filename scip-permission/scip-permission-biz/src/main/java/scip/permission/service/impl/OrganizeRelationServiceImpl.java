@@ -106,6 +106,18 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
     }
 
     @Override
+    public Boolean existByRoleIdAndOrgId(String roleId, String organizeId, String tenantId) {
+        QueryWrapper<OrganizeRelationEntity> query = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            query.lambda().eq(OrganizeRelationEntity::getTenantId,tenantId);
+        }
+        query.lambda().eq(OrganizeRelationEntity::getObjectType, PermissionConst.ROLE);
+        query.lambda().in(OrganizeRelationEntity::getObjectId, roleId);
+        query.lambda().in(OrganizeRelationEntity::getOrganizeId, organizeId);
+        return count(query) > 0;
+    }
+
+    @Override
     public Boolean existByObjTypeAndOrgId(String objectType, String organizeId) {
         return existByObjAndOrgId(objectType, null, organizeId);
     }
@@ -139,6 +151,17 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
     }
 
     @Override
+    public List<OrganizeRelationEntity> getListByTypeAndOrgIdAndTenantId(String objectType, String orgId, String tenantId) {
+        QueryWrapper<OrganizeRelationEntity> query = new QueryWrapper<>();
+        // 查询组织关系表集合
+        if (tenantId!=null&&!"".equals(tenantId)){
+            query.lambda().eq(OrganizeRelationEntity::getTenantId,tenantId);
+        }
+        query.lambda().eq(OrganizeRelationEntity::getObjectType, objectType).eq(OrganizeRelationEntity::getOrganizeId, orgId);
+        return this.list(query);
+    }
+
+    @Override
     public Boolean deleteAllByRoleId(String roleId) {
         QueryWrapper<OrganizeRelationEntity> query = new QueryWrapper<>();
         query.lambda().eq(OrganizeRelationEntity::getObjectType, PermissionConst.ROLE);
@@ -167,6 +190,22 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
     }
 
     @Override
+    public String autoGetMajorPositionId(String userId, String currentMajorOrgId, String currentMajorPosId, String tenantId) {
+        // 属于该该组织底下的岗位
+        List<PositionEntity> positionList = positionService.getListByOrgIdAndUserId(currentMajorOrgId, userId,tenantId);
+        if(positionList.size() > 0){
+            // 默认岗位是否在此组织内，若存在不做切换
+            if(positionList.stream().anyMatch(p -> p.getId().equals(currentMajorPosId))){
+                return currentMajorPosId;
+            }else{
+                // 默认第一个岗位
+                return positionList.get(0).getId();
+            }
+        }
+        return "";
+    }
+
+    @Override
     public String autoGetMajorOrganizeId(String userId, List<String> userAllOrgIds, String currentMajorOrgId){
         if(userAllOrgIds.size() > 0){
             if (userAllOrgIds.contains(currentMajorOrgId) && checkBasePermission(userId, currentMajorOrgId)) {
@@ -178,6 +217,30 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
                 // 若不存在，强制切换有基本登录权限的角色
                 for (String orgId : selectOrgIds) {
                     if (this.checkBasePermission(userId, orgId)) {
+                        // 这个组织ID底下角色存在基础登录权限
+                        return orgId;
+                    }
+                }
+            }
+            // 随机赋值一个
+            return userAllOrgIds.get(0);
+        }else {
+            return "";
+        }
+    }
+
+    @Override
+    public String autoGetMajorOrganizeId(String userId, List<String> userAllOrgIds, String currentMajorOrgId, String tenantId) {
+        if(userAllOrgIds.size() > 0){
+            if (userAllOrgIds.contains(currentMajorOrgId) && checkBasePermission(userId, currentMajorOrgId,tenantId)) {
+                // 保持原默认组织不切换
+                return currentMajorOrgId;
+            }else{
+                // 去除原本默认组织ID
+                List<String> selectOrgIds = userAllOrgIds.stream().filter(usi-> !usi.equals(currentMajorOrgId)).collect(Collectors.toList());
+                // 若不存在，强制切换有基本登录权限的角色
+                for (String orgId : selectOrgIds) {
+                    if (this.checkBasePermission(userId, orgId,tenantId)) {
                         // 这个组织ID底下角色存在基础登录权限
                         return orgId;
                     }
@@ -240,6 +303,17 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
         List<String> roles = roleService.getAllRoleIdsByUserIdAndOrgId(userId, orgId);
         for (String roleId : roles) {
             if(authorizeService.existByObjId(roleId)){
+                return true;
+            }
+        }
+        return false;
+    }
+    @Override
+    public Boolean checkBasePermission(String userId, String orgId,String tenantId){
+        // 判断用户在某个组织下绑定的角色，是否有基本权限
+        List<String> roles = roleService.getAllRoleIdsByUserIdAndOrgId(userId, orgId,tenantId);
+        for (String roleId : roles) {
+            if(authorizeService.existByObjId(roleId,tenantId)){
                 return true;
             }
         }

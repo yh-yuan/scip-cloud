@@ -30,6 +30,6 @@ public class MenuListVO {
     private Integer isDataAuthorize;
     private Integer isFormAuthorize;
     private Long sortCode;
-    private Integer hasMultiProject;
+
 
 }

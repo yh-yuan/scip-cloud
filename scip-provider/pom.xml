@@ -17,6 +17,7 @@
         <module>scip-provider-system</module>
         <module>scip-provider-example</module>
         <module>scip-provider-file</module>
+        <module>scip-provider-oauth</module>
     </modules>
 
     <dependencies>

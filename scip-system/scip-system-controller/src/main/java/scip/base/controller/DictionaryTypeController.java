@@ -3,6 +3,8 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import scip.base.DictionaryTyepApi;
+import scip.base.ModuleApi;
 import scip.exception.DataException;
 import scip.util.JsonUtil;
 import scip.base.ActionResult;

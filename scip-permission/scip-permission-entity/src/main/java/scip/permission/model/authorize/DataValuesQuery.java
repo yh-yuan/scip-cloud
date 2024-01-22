@@ -9,4 +9,6 @@ public class DataValuesQuery {
     private String type;
     private String moduleIds;
     private String category;
+    private String tenantId;
+
 }

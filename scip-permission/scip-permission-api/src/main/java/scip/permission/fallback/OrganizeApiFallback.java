@@ -1,12 +1,11 @@
 package scip.permission.fallback;
 
+import org.springframework.stereotype.Component;
+import scip.base.vo.ListVO;
 import scip.permission.OrganizeApi;
 import scip.permission.entity.OrganizeEntity;
-import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import scip.permission.model.organize.OrganizeDepartSelectorListVO;
+import scip.permission.model.organize.OrganizeSelectorByAuthVO;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,6 +81,16 @@ public class OrganizeApiFallback implements OrganizeApi {
     @Override
     public List<String> upWardRecursion(String organizeId) {
         return new ArrayList();
+    }
+
+    @Override
+    public ListVO<OrganizeSelectorByAuthVO> getDepartmentSelectorByAuth(String id, String tenantId) {
+        return new ListVO<>();
+    }
+
+    @Override
+    public ListVO<OrganizeDepartSelectorListVO> getListDepartmentForTenant(String id, String tenantId) {
+        return new ListVO<>();
     }
 
     @Override

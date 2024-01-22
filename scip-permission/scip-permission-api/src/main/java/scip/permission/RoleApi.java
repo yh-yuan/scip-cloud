@@ -1,12 +1,20 @@
 package scip.permission;
 
+import io.swagger.annotations.ApiOperation;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import scip.base.vo.ListVO;
 import scip.permission.entity.RoleEntity;
 import scip.permission.fallback.RoleApiFallback;
 import scip.permission.model.role.RoleInfoModel;
+import scip.permission.model.role.RoleModel;
 import scip.utils.FeignName;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
@@ -64,4 +72,14 @@ public interface RoleApi {
 
     @GetMapping("/getRoleMap")
     Map<String, Object> getRoleMap(@RequestParam ("type")String type);
+
+    /**
+     * 通过组织id获取岗位列表
+     *
+     * @param organizeIds 组织id数组
+     * @return 角色列表
+     */
+    @ApiOperation("获取角色列表通过组织id数组")
+    @PostMapping("/getListByOrgIds/{tenantId}")
+     ListVO<RoleModel> getListByOrganizeIds(@PathVariable("tenantId") String tenantId,@RequestBody @Valid Map<String,List<String>> organizeIds);
 }

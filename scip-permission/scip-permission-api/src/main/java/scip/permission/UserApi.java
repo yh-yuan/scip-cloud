@@ -1,16 +1,32 @@
 package scip.permission;
 
+import io.swagger.annotations.ApiOperation;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import scip.base.ActionResult;
+import scip.base.vo.PageListVO;
 import scip.exception.DataException;
-import scip.exception.LoginException;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.fallback.UserApiFallback;
-import scip.permission.model.user.*;
+import scip.permission.model.user.PaginationUser;
+import scip.permission.model.user.UserByRoleVO;
+import scip.permission.model.user.UserCrForm;
+import scip.permission.model.user.UserInfoModel;
+import scip.permission.model.user.UserInfoVO;
+import scip.permission.model.user.UserListVO;
+import scip.permission.model.user.UserModel;
+import scip.permission.model.user.UserUpForm;
+import scip.permission.model.user.UserUpdateModel;
 import scip.utils.FeignName;
-import scip.base.ActionResult;
-import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
@@ -190,4 +206,38 @@ public interface UserApi {
 
     @GetMapping("/deleteWxUserId")
     Boolean deleteWxUserId(@RequestBody  WxUserEntity wxUserEntity);
-}
+
+    /**
+     * 新增用户,添加租户id
+     * @param userCrForm
+     * @return
+     */
+    @PostMapping("/User")
+    ActionResult<String> createByTenantId(@RequestBody @Valid UserCrForm userCrForm) throws Exception;
+
+
+    /**
+     * 获取用户列表
+     *
+     * @param pagination 分页参数
+     * @return ignore
+     */
+    @ApiOperation("获取用户列表")
+    @GetMapping("/User/{tenantId}")
+     ActionResult<PageListVO<UserListVO>> getUserListForTenant(@PathVariable("tenantId")String tenantId, @RequestParam("pagination") PaginationUser pagination) ;
+
+
+    @ApiOperation("删除用户")
+    @DeleteMapping("/User/{id}/{tenantId}")
+     ActionResult<String> deleteForTenant(@PathVariable("id") String id,@PathVariable("tenantId") String tenantId);
+
+    @ApiOperation("修改用户")
+    @PutMapping("/User/{id}/{tenantId}")
+     ActionResult<String> updateForTenant(@PathVariable("id") String id,@PathVariable("tenantId") String tenantId, @RequestBody @Valid UserUpForm userUpForm) throws Exception;
+
+    @ApiOperation("用户详情")
+    @GetMapping("/User/{id}/{tenantId}")
+     ActionResult<UserInfoVO> getInfoDetailForTenant(@PathVariable("id") String id,@PathVariable("tenantId")String tenantId) throws DataException ;
+
+
+    }

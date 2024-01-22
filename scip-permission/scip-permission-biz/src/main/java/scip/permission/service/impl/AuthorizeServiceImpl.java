@@ -8,31 +8,6 @@ import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import scip.base.SystemApi;
-import scip.base.UserInfo;
-import scip.base.model.advancedquery.OnlineDynamicSqlModel;
-import scip.base.model.base.SystemBaeModel;
-import scip.base.model.button.ButtonModel;
-import scip.base.model.column.ColumnModel;
-import scip.base.model.form.ModuleFormModel;
-import scip.base.model.module.ModuleModel;
-import scip.base.model.land.ProjectModel;
-import scip.base.model.resource.ResourceModel;
-import scip.config.ConfigValueUtil;
-import scip.database.model.dto.PrepSqlDTO;
-import scip.database.sql.util.SqlFrameFastUtil;
-import scip.database.util.DataSourceUtil;
-import scip.database.util.DbTypeUtil;
-import scip.database.util.JdbcUtil;
-import scip.database.util.TenantDataSourceUtil;
-import scip.emnus.SearchMethodEnum;
-import scip.permission.constant.AuthorizeConst;
-import scip.permission.entity.*;
-import scip.permission.mapper.AuthorizeMapper;
-import scip.permission.mapper.ProjectMapper;
-import scip.permission.model.authorize.*;
-import scip.permission.service.*;
-import scip.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.formula.functions.T;
 import org.mybatis.dynamic.sql.SqlBuilder;
@@ -43,9 +18,62 @@ import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import scip.base.SystemApi;
+import scip.base.UserInfo;
+import scip.base.model.advancedquery.OnlineDynamicSqlModel;
+import scip.base.model.base.SystemBaeModel;
+import scip.base.model.button.ButtonModel;
+import scip.base.model.column.ColumnModel;
+import scip.base.model.dictionarytype.DictionaryTypeVO;
+import scip.base.model.form.ModuleFormModel;
+import scip.base.model.module.ModuleModel;
+import scip.base.model.resource.ResourceModel;
+import scip.config.ConfigValueUtil;
+import scip.database.model.dto.PrepSqlDTO;
+import scip.database.sql.util.SqlFrameFastUtil;
+import scip.database.util.DataSourceUtil;
+import scip.database.util.DbTypeUtil;
+import scip.database.util.JdbcUtil;
+import scip.database.util.TenantDataSourceUtil;
+import scip.emnus.SearchMethodEnum;
+import scip.permission.constant.AuthorizeConst;
+import scip.permission.entity.AuthorizeEntity;
+import scip.permission.entity.OrganizeAdministratorEntity;
+import scip.permission.entity.RoleEntity;
+import scip.permission.entity.UserRelationEntity;
+import scip.permission.mapper.AuthorizeMapper;
+import scip.permission.mapper.ProjectMapper;
+import scip.permission.model.authorize.AuthorizeConditionEnum;
+import scip.permission.model.authorize.AuthorizeConditionModel;
+import scip.permission.model.authorize.AuthorizeDataUpForm;
+import scip.permission.model.authorize.AuthorizeVO;
+import scip.permission.model.authorize.ConditionModel;
+import scip.permission.model.authorize.SaveAuthForm;
+import scip.permission.model.authorize.SaveBatchForm;
+import scip.permission.service.AuthorizeService;
+import scip.permission.service.OrganizeAdministratorService;
+import scip.permission.service.OrganizeService;
+import scip.permission.service.ProjectOrganizeRelationService;
+import scip.permission.service.ProjectOrganizeService;
+import scip.permission.service.RoleService;
+import scip.permission.service.UserRelationService;
+import scip.permission.service.UserService;
+import scip.util.CacheKeyUtil;
+import scip.util.DateUtil;
+import scip.util.JsonUtil;
+import scip.util.RandomUtil;
+import scip.util.RedisUtil;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
+import scip.util.XSSEscape;
 
 import javax.sql.DataSource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.StringJoiner;
 import java.util.stream.Collectors;
 
 /**
@@ -130,6 +158,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         List<ResourceModel> resourceList = new ArrayList<>();
         List<ModuleFormModel> formsList = new ArrayList<>();
         List<SystemBaeModel> systemList = new ArrayList<>();
+        List<DictionaryTypeVO> dictionaryList = new ArrayList<>();
 
 //        List<ProjectModel> projectList = new ArrayList<>();
 
@@ -151,7 +180,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                 columnList = this.baseMapper.findColumn(roleIdsStr);
                 resourceList = this.baseMapper.findResource(roleIdsStr);
                 formsList = this.baseMapper.findForms(roleIdsStr);
-        //        projectList = this.baseMapper.findProject(roleIdsStr);
+                //        projectList = this.baseMapper.findProject(roleIdsStr);
             }
 
         } else {
@@ -163,7 +192,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             systemList = JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class);
             // projectList = this.baseMapper.findProjectAdmin(1);
         }
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList, null);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList, null,null);
     }
 
     @Override
@@ -184,7 +213,6 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             setEntity(saveBatchForm.getUserIds(), AuthorizeConst.USER, objectList, true);
             setEntity(saveBatchForm.getPositionIds(), AuthorizeConst.POSITION, objectList, true);
             setEntity(saveBatchForm.getRoleIds(), AuthorizeConst.ROLE, objectList, true);
-//            setEntity(saveBatchForm.getSystemIds(), AuthorizeConst.SYSTEM, objectList, true);
             // 设置权限模块
             setEntity(saveBatchForm.getButton(), AuthorizeConst.BUTTON, authorizeList, false);
             setEntity(saveBatchForm.getModule(), AuthorizeConst.MODULE, authorizeList, false);
@@ -233,51 +261,6 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                 }
             }
             JdbcUtil.creUpDeBatchOneSql(dto);
-            /**
-             * 项目权限
-             */
-            String[] roleIds = saveBatchForm.getRoleIds();
-            if(roleIds != null && roleIds.length > 0) {
-                projectOrganizeRelationService.deleteAllByRoleIdIn(Arrays.asList(roleIds));
-            }
-            if(saveBatchForm.getProjectCodes() != null && saveBatchForm.getProjectCodes().length > 0) {
-                String[] projectCodes = saveBatchForm.getProjectCodes();
-                List<ProjectOrganizeEntity> projectOrganizeEntities = new ArrayList<>();
-                List<ProjectOrganizeRelationEntity> projectOrganizeRelationEntities = new ArrayList<>();
-                for(String projectCode : projectCodes) {
-                    ProjectEntity projectEntity = projectMapper.selectOneByProjectCode(projectCode);
-                    ProjectOrganizeEntity projectOrganizeEntity
-                        = projectOrganizeService.getOneByFCategoryAndFEnCode("project", projectCode);
-                    if(projectOrganizeEntity == null) {
-                        projectOrganizeEntity = new ProjectOrganizeEntity();
-                        projectOrganizeEntity.setId(projectEntity.getId());
-                        projectOrganizeEntity.setParentId("-1");
-                        projectOrganizeEntity.setEnCode(projectEntity.getProjectCode());
-                        projectOrganizeEntity.setCategory("project");
-                        projectOrganizeEntity.setFullName(projectEntity.getProjectName());
-                        projectOrganizeEntity.setEnabledMark(1);
-                        projectOrganizeEntity.setCreatorUserId(userInfo.getUserId());
-                        projectOrganizeEntity.setCreatorTime(new Date());
-                        projectOrganizeEntity.setOrganizeIdTree(projectEntity.getId());
-                        projectOrganizeEntities.add(projectOrganizeEntity);
-                    }
-                    for(String roleId : saveBatchForm.getRoleIds()) {
-                        ProjectOrganizeRelationEntity projectOrganizeRelation = new ProjectOrganizeRelationEntity();
-                        projectOrganizeRelation.setId(snowflake.nextIdStr());
-                        projectOrganizeRelation.setOrganizeId(projectEntity.getId());
-                        projectOrganizeRelation.setObjectType("Role");
-                        projectOrganizeRelation.setObjectId(roleId);
-                        projectOrganizeRelation.setFSortCode(0L);
-                        projectOrganizeRelation.setCreatorUserId(userInfo.getUserId());
-                        projectOrganizeRelation.setCreatorTime(new Date());
-                        projectOrganizeRelationEntities.add(projectOrganizeRelation);
-                    }
-                }
-                if(projectOrganizeEntities.size() > 0) {
-                    projectOrganizeService.saveBatch(projectOrganizeEntities);
-                }
-                projectOrganizeRelationService.saveBatch(projectOrganizeRelationEntities);
-            }
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -330,6 +313,17 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Override
     public Boolean existByObjId(String objectId) {
         QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(AuthorizeEntity::getObjectId, objectId);
+        queryWrapper.lambda().eq(AuthorizeEntity::getItemType, "module");
+        return this.count(queryWrapper) > 0;
+    }
+
+    @Override
+    public Boolean existByObjId(String objectId, String tenantId) {
+        QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+            queryWrapper.lambda().eq(AuthorizeEntity::getTenantId,tenantId);
+        }
         queryWrapper.lambda().eq(AuthorizeEntity::getObjectId, objectId);
         queryWrapper.lambda().eq(AuthorizeEntity::getItemType, "module");
         return this.count(queryWrapper) > 0;
@@ -854,7 +848,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
 
 
     @Override
-    public void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType) {
+        public void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType) {
         this.baseMapper.deleteByItemIdAndObjectIdInAndObjectType(itemId,Arrays.asList(objectIds), objectType);
     }
 

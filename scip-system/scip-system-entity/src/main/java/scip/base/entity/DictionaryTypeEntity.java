@@ -1,6 +1,5 @@
 package scip.base.entity;
 
-import com.alibaba.fastjson.annotation.JSONField;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -118,5 +117,11 @@ public class DictionaryTypeEntity implements Serializable {
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    /**
+     * 模板id
+     */
+    @TableField("F_TEMPLATEID")
+    private String templateId;
 
 }

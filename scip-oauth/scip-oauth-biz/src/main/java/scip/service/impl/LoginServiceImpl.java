@@ -154,6 +154,8 @@ public class LoginServiceImpl implements LoginService {
             userInfo.setOverdueTime(DateUtil.dateAddMinutes(null, minu));
             userInfo.setTokenTimeout(minu);
         }
+        //添加租户id
+        userInfo.setTenantId(userEntity.getTenantId());
 
         userInfo.setLoginIpAddress(IpUtil.getIpAddr());
         userInfo.setLoginTime(DateUtil.getmmNow());
@@ -573,6 +575,7 @@ public class LoginServiceImpl implements LoginService {
             DataSourceContextHolder.setDatasource(tenantId, tenantDb, isAssignDataSource);
         }
         return sysconfigApi.getSysInfo(tenantId, tenantDb, isAssignDataSource);
+
     }
 
     private List<AllMenuSelectVO> buildModule(List<SystemBaeModel> systemList, List<ModuleModel> moduleList, String type) {

@@ -1,18 +1,15 @@
 package scip.util;
 
 import com.google.common.collect.ImmutableMap;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import scip.base.ActionResult;
 import scip.base.UserInfo;
 import scip.exception.LoginException;
 import scip.model.LoginVO;
 import scip.oauth.AuthApi;
-import scip.util.Constants;
-import scip.util.StringUtil;
-import scip.util.UserProvider;
 import scip.util.data.DataSourceContextHolder;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
@@ -25,6 +22,8 @@ import java.util.Optional;
 public class AuthUtil {
 
     public static AuthApi authApi;
+
+
 
     @Autowired
     public void setAuthApi(AuthApi authApi) {
@@ -83,6 +82,17 @@ public class AuthUtil {
             }
             tenantId = userInfo.getTenantId();
         }
+        authApi.kickoutByToken(null, userId, tenantId);
+    }
+
+    public static void kickoutByUserId(String userId,String tenantId){
+//        if(tenantId == null) {
+//            UserInfo userInfo = UserProvider.getUser();
+//            if (userInfo.getUserId() == null) {
+//                throw new RuntimeException("请设置UserInfo");
+//            }
+//            tenantId = userInfo.getTenantId();
+//        }
         authApi.kickoutByToken(null, userId, tenantId);
     }
 }

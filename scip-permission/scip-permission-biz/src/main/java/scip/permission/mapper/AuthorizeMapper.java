@@ -4,6 +4,7 @@ import java.util.Collection;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import scip.base.model.base.SystemBaeModel;
+import scip.base.model.dictionarytype.DictionaryTypeVO;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.land.ProjectModel;
 import scip.permission.entity.AuthorizeEntity;
@@ -59,4 +60,55 @@ public interface AuthorizeMapper extends BaseMapper<AuthorizeEntity> {
     int deleteByItemIdAndObjectIdInAndObjectType(@Param("itemId")String itemId,@Param("objectIdCollection")Collection<String> objectIdCollection,@Param("objectType")String objectType);
 
     void savaAuth(AuthorizeEntity authorizeEntity);
+
+    List<ModuleModel> findModuleByTenant(@Param("objectId") String objectId,@Param("tenantId") String tenantId);
+
+    List<ButtonModel> findButtonByTenant(@Param("objectId") String objectId,@Param("tenantId") String tenantId);
+
+    List<ColumnModel> findColumnByTenant(@Param("objectId") String objectId,@Param("tenantId") String tenantId);
+
+    List<ResourceModel> findResourceByTenant(@Param("objectId") String objectId,@Param("tenantId") String tenantId);
+
+    List<ModuleFormModel> findFormsByTenant(@Param("objectId") String objectId,@Param("tenantId") String tenantId);
+
+    List<SystemBaeModel> findSystemByTenant(@Param("objectId") String objectId,@Param("tenantId") String tenantId);
+
+    List<ModuleModel> findModuleAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<ButtonModel> findButtonAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<ColumnModel> findColumnAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<ResourceModel> findResourceAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<ModuleFormModel> findFormsAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<SystemBaeModel> findSystemAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<DictionaryTypeVO> findDictionarytypeByTenant(@Param("mark") String mark, @Param("tenantId") String tenantId);
+
+
+//    List<ProjectModel> findProjectAdminByTenant(@Param("mark") Integer mark);
+
+//    void updateModuleAdminByTenant(@Param("tenantId") String tenantId);
+//
+//    void updateButtonAdminByTenant(@Param("tenantId") String tenantId);
+//
+//    void updateColumnAdminByTenant(@Param("tenantId") String tenantId);
+//
+//    void updateResourceAdminByTenant(@Param("tenantId") String tenantId);
+//
+//    void updateFormsAdminByTenant(@Param("tenantId") String tenantId);
+//
+//    void updateSystemAdminByTenant(@Param("tenantId") String tenantId);
+//
+//    void updateDictionarytypeByTenant(@Param("tenantId") String tenantId);
+
+    void updateByTenant(@Param("tableName") String tableName,@Param("tenantId") String tenantId);
+
+    void updateDeleteMarkByTenant(@Param("tableName") String tableName,@Param("id") String id);
+
+    void insertBatch(@Param("tableName") String tableName,@Param("list") List list);
+
+
 }

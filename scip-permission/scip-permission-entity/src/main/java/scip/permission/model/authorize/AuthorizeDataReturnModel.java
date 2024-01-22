@@ -15,4 +15,10 @@ public class AuthorizeDataReturnModel {
     private Long sortCode;
     private String category;
     private List<AuthorizeDataReturnModel> children;
+    private String newFullName;
+    private String templateId;
+    private String deleteMark;
+//    private Integer isChecked;
+    private String itemId;
+
 }

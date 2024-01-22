@@ -139,4 +139,10 @@ public class ModuleFormEntity {
     @TableField("F_TENANTID")
     private String tenantId;
 
+    /**
+     * 模板id
+     */
+    @TableField("F_TemplateId")
+    private String templateId;
+
 }

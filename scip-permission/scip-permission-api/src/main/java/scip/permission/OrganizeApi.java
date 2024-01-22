@@ -1,10 +1,18 @@
 package scip.permission;
 
-import scip.permission.fallback.OrganizeApiFallback;
-import scip.permission.entity.OrganizeEntity;
-import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import scip.base.vo.ListVO;
+import scip.permission.entity.OrganizeEntity;
+import scip.permission.fallback.OrganizeApiFallback;
+import scip.permission.model.organize.OrganizeDepartSelectorListVO;
+import scip.permission.model.organize.OrganizeSelectorByAuthVO;
+import scip.utils.FeignName;
 
 import java.util.List;
 import java.util.Map;
@@ -73,7 +81,7 @@ public interface OrganizeApi {
     String getFullNameByOrgIdTree(@RequestParam("organizeIdTree") String organizeIdTree);
 
     @GetMapping("/getOrgMap")
-    Map<String,Object> getOrgMap(@RequestParam("type") String type,@RequestParam(value = "category",required = false) String category);
+    Map<String, Object> getOrgMap(@RequestParam("type") String type, @RequestParam(value = "category", required = false) String category);
 
     /**
      * 获取父级组织id
@@ -91,7 +99,7 @@ public interface OrganizeApi {
     List<OrganizeEntity> getOrganizeByParentId();
 
     @PutMapping("/updateOrganizeEntity/{organizeId}")
-    void updateOrganizeEntity(@PathVariable("organizeId") String organizeId,@RequestBody OrganizeEntity organizeEntity);
+    void updateOrganizeEntity(@PathVariable("organizeId") String organizeId, @RequestBody OrganizeEntity organizeEntity);
 
     @GetMapping("/getOrganizeDepartmentAll/{organize}")
     List<OrganizeEntity> getOrganizeDepartmentAll(@PathVariable("organize") String organize);
@@ -103,9 +111,21 @@ public interface OrganizeApi {
      * @return
      */
     @GetMapping("/getUnderOrganizations/{organizeId}")
-    List<String> getUnderOrganizations(@PathVariable("organizeId")String organizeId);
+    List<String> getUnderOrganizations(@PathVariable("organizeId") String organizeId);
 
     @GetMapping("/upWardRecursion")
-    List<String> upWardRecursion(@RequestParam("organizeId")String organizeId);
+    List<String> upWardRecursion(@RequestParam("organizeId") String organizeId);
 
+    @GetMapping("/getDepartmentSelectorByAuth/{id}")
+    ListVO<OrganizeSelectorByAuthVO> getDepartmentSelectorByAuth(@PathVariable("id") String id, @RequestParam("tenantId") String tenantId);
+
+
+    /**
+     * 获取部门下拉框
+     * @param id
+     * @param tenantId
+     * @return
+     */
+    @GetMapping("/Department/Selector/{id}/{tenantId}")
+    ListVO<OrganizeDepartSelectorListVO> getListDepartmentForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId);
 }

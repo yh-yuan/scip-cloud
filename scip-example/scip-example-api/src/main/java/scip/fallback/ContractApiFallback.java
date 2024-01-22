@@ -1,9 +1,9 @@
 package scip.fallback;
 
 
+import scip.ContractApi;
 import scip.base.ActionResult;
 import scip.model.ContractForm;
-import scip.ContractApi;
 import org.springframework.stereotype.Component;
 
 import javax.validation.Valid;

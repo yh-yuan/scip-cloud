@@ -81,5 +81,7 @@ public class UserExportVO implements Serializable {
     @Excel(name = "入职日期", isImportField = "true")
     private String entryDate;
 
+    private String tenantId;
+
     private List<UserExportVO> list;
 }

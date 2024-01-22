@@ -616,4 +616,47 @@ public class RoleController implements RoleApi {
             return roleService.getRoleNameAndIdMap();
         }
     }
+
+    @Override
+    @PostMapping("/getListByOrgIds/{tenantId}")
+    public ListVO<RoleModel> getListByOrganizeIds(@PathVariable("tenantId") String tenantId, @Valid Map<String, List<String>> organizeIds) {
+        List<RoleModel> modelAll = new ArrayList<>();
+
+        for(String organizeId : organizeIds.get("organizeIds")){
+            OrganizeEntity organizeEntity = organizeService.getInfo(organizeId,tenantId);
+            if(organizeEntity != null){
+                RoleModel organizeModel = JsonUtil.getJsonToBean(organizeEntity, RoleModel.class);
+                List<OrganizeRelationEntity> roleRelations = organizeRelationService.getListByTypeAndOrgIdAndTenantId(PermissionConst.ROLE, organizeId,tenantId);
+                List<SumTree<RoleModel>> roleList = new ArrayList<>();
+                for(OrganizeRelationEntity roleRelation : roleRelations){
+                    RoleEntity roleEntity = roleService.getInfo(roleRelation.getObjectId(),tenantId);
+                    // 非全局
+                    if(roleEntity.getGlobalMark() == 0){
+                        RoleModel roleModel = JsonUtil.getJsonToBean(roleService.getInfo(roleRelation.getObjectId(),tenantId), RoleModel.class);
+                        roleModel.setHasChildren(false);
+                        roleList.add(roleModel);
+                    }
+                }
+                organizeModel.setHasChildren(true);
+                organizeModel.setChildren(roleList);
+                modelAll.add(organizeModel);
+            }
+        }
+
+        // 获取全局角色
+        List<SumTree<RoleModel>> models = new ArrayList<>();
+        roleService.getGlobalList(tenantId).forEach(r->{
+            models.add(JsonUtil.getJsonToBean(r, RoleModel.class));
+        });
+        RoleModel modelGlobal = new RoleModel();
+        modelGlobal.setFullName("全局");
+        modelGlobal.setHasChildren(true);
+        modelGlobal.setId("0");
+        modelGlobal.setChildren(models);
+        modelAll.add(modelGlobal);
+
+        ListVO<RoleModel> vo = new ListVO<>();
+        vo.setList(modelAll);
+        return vo;
+    }
 }

@@ -17,4 +17,6 @@ public class PaginationUser extends Pagination {
 
     private String roleId;
 
+
+
 }

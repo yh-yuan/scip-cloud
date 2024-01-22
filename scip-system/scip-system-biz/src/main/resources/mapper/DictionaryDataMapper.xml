@@ -16,4 +16,6 @@
         where dt.F_EnCode=#{typeCode} and t.F_EnCode=#{dataCode}
     </select>
 
+
+
 </mapper>

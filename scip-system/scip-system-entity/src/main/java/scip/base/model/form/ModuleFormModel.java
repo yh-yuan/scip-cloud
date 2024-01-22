@@ -16,4 +16,7 @@ public class ModuleFormModel {
     private String parentId;
     private String enCode;
     private String moduleId;
+    private Integer deleteMark;
+    private String tenantId;
+    private String templateId;
 }

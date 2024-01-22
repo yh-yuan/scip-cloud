@@ -15,4 +15,10 @@ public class DictionaryTypeListVO {
     private String fullName;
     private String enCode;
     private long sortCode;
+    private String templateId;
+    private String deleteMark;
+//    private Integer isChecked;
+    private String itemId;
+    private String newFullName;
+
 }

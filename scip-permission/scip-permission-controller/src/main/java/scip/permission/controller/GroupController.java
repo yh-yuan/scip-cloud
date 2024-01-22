@@ -198,4 +198,45 @@ public class GroupController implements GroupApi {
     public Map<String, Object> getGroupMap(@RequestParam("type") String type) {
         return "id-fullName".equals(type) ? userGroupService.getGroupMap() : userGroupService.getGroupEncodeMap();
     }
+
+    /**
+     * 获取分组管理下拉框
+     * @param tenantId
+     * @return
+     */
+    @ApiOperation("获取分组管理下拉框")
+    @Override
+    @GetMapping("/selector")
+    public List<GroupSelectorVO> selector(@RequestParam("tenantId") String tenantId) {
+        List<GroupTreeModel> tree = new ArrayList<>();
+        List<GroupEntity> data = userGroupService.listForTenant(tenantId);
+        List<DictionaryDataEntity> dataEntityList = dictionaryDataApi.getListByTypeDataCodeForTenant(DictionaryDataEnum.PERMISSION_GROUP.getDictionaryTypeId(),tenantId);
+        // 获取分组管理外层菜单
+        for (DictionaryDataEntity dictionaryDataEntity : dataEntityList) {
+            GroupTreeModel firstModel = JsonUtil.getJsonToBean(dictionaryDataEntity, GroupTreeModel.class);
+            firstModel.setId(dictionaryDataEntity.getId());
+            firstModel.setType("0");
+            long num = data.stream().filter(t -> t.getType().equals(dictionaryDataEntity.getId())).count();
+            firstModel.setNum(num);
+            if (num > 0) {
+                tree.add(firstModel);
+            }
+        }
+        for (GroupEntity entity : data) {
+            GroupTreeModel treeModel = JsonUtil.getJsonToBean(entity, GroupTreeModel.class);
+            treeModel.setType("group");
+            treeModel.setParentId(entity.getType());
+            treeModel.setIcon("icon-jk icon-jk-generator-group1");
+            treeModel.setId(entity.getId());
+            DictionaryDataEntity dataEntity = dictionaryDataApi.getInfo(entity.getType(),tenantId);
+            if (dataEntity != null) {
+                tree.add(treeModel);
+            }
+        }
+        List<SumTree<GroupTreeModel>> sumTrees = TreeDotUtils.convertListToTreeDot(tree);
+        List<GroupSelectorVO> list = JsonUtil.getJsonToList(sumTrees, GroupSelectorVO.class);
+        ListVO<GroupSelectorVO> vo = new ListVO<>();
+        vo.setList(list);
+        return list;
+    }
 }

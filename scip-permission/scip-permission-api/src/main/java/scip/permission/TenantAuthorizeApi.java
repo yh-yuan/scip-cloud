@@ -1,0 +1,114 @@
+package scip.permission;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.*;
+import scip.base.model.base.SystemBaeModel;
+import scip.base.model.button.ButtonModel;
+import scip.base.model.column.ColumnModel;
+import scip.base.model.form.ModuleFormModel;
+import scip.base.model.module.ModuleModel;
+import scip.base.model.resource.ResourceModel;
+import scip.permission.entity.AuthorizeEntity;
+import scip.permission.fallback.AuthorizeApiFallback;
+import scip.permission.fallback.TenantAuthorizeApiFallback;
+import scip.permission.model.authorize.AuthorizeConditionModel;
+import scip.permission.model.authorize.AuthorizeVO;
+import scip.utils.FeignName;
+
+import java.util.List;
+
+/**
+ * 获取权限信息Api
+ *
+ * @author scip
+ * @version V1.0.0
+ * @copyright scip
+ *
+ */
+@FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = TenantAuthorizeApiFallback.class, path = "/TenantAuthority")
+public interface TenantAuthorizeApi {
+
+    /**
+     * 根据对象Id获取列表
+     *
+     * @param objectId 对象主键
+     * @return
+     */
+    @GetMapping("/GetListByObjectId/{objectId}")
+    List<AuthorizeEntity> getListByObjectId(@PathVariable("objectId") String objectId);
+
+    /**
+     * 根据对象Id获取列表
+     *
+     * @param objectId 对象主键
+     * @return
+     */
+    @GetMapping("/GetListByObjectId/{objectId}/{type}")
+    List<AuthorizeEntity> getListByObjectId(@PathVariable("objectId") String objectId,@PathVariable("type") String type);
+
+    /**
+     * 将查出来的某个对象删除
+     * @param queryWrapper
+     * @return
+     */
+    @DeleteMapping("/remove")
+    void remove(QueryWrapper<AuthorizeEntity> queryWrapper);
+
+    /**
+     * 获取权限集合
+     *
+     * @param isCache
+     * @return
+     */
+    @GetMapping("/getAuthorize")
+    AuthorizeVO getAuthorize(@RequestParam("isCache") boolean isCache,String tenantId);
+
+    @PostMapping("/getConditionSql")
+    byte[] getConditionSql(@RequestBody AuthorizeConditionModel conditionModel);
+
+    @PostMapping("/getCondition")
+    byte[] getCondition(@RequestBody AuthorizeConditionModel conditionModel);
+
+    /**
+     * 通过角色获取系统模型
+     *
+     * @param roleIds
+     * @return
+     */
+    @PostMapping("/systemListByRoleIds")
+    List<SystemBaeModel> systemListByRoleIds(@RequestBody List<String> roleIds);
+
+    /**
+     * 通过角色集合查询系统信息
+     *
+     * @param roleIds
+     * @return
+     */
+    @PostMapping("/findSystem")
+    List<SystemBaeModel> findSystem(@RequestBody List<String> roleIds);
+
+
+    @GetMapping("/findModule")
+    List<ModuleModel> findModule(@RequestParam("objectId") String objectId);
+    @GetMapping("/findButton")
+    List<ButtonModel> findButton(@RequestParam("objectId") String objectId);
+    @GetMapping("/findColumn")
+    List<ColumnModel> findColumn(@RequestParam("objectId") String objectId);
+    @GetMapping("/findResource")
+    List<ResourceModel> findResource(@RequestParam("objectId") String objectId);
+    @GetMapping("/findForms")
+    List<ModuleFormModel> findForms(@RequestParam("objectId") String objectId);
+    @GetMapping("/findSystem")
+    List<SystemBaeModel> findSystem(@RequestParam("objectId") String objectId);
+    @GetMapping("/findModuleAdmin")
+    List<ModuleModel> findModuleAdmin(@RequestParam("mark") Integer mark);
+    @GetMapping("/findButtonAdmin")
+    List<ButtonModel> findButtonAdmin(@RequestParam("mark") Integer mark);
+    @GetMapping("/findColumnAdmin")
+    List<ColumnModel> findColumnAdmin(@RequestParam("mark") Integer mark);
+    @GetMapping("/findResourceAdmin")
+    List<ResourceModel> findResourceAdmin(@RequestParam("mark") Integer mark);
+    @GetMapping("/findFormsAdmin")
+    List<ModuleFormModel> findFormsAdmin(@RequestParam("mark") Integer mark);
+}

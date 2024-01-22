@@ -27,13 +27,20 @@ public interface RoleService extends IService<RoleEntity> {
      */
     List<RoleEntity> getList();
 
-    /**
-     * 获取全局角色集合
-     *
-     * @return 角色对象集合
-     */
+
+        /**
+         * 获取全局角色集合
+         *
+         * @return 角色对象集合
+         */
     List<RoleEntity> getGlobalList();
 
+    /**
+     * 获取全局角色集合
+     * @param tenantId 租户id
+     * @return 角色对象集合
+     */
+    List<RoleEntity> getGlobalList(String tenantId);
     /**
      * 列表
      *
@@ -49,9 +56,11 @@ public interface RoleService extends IService<RoleEntity> {
      */
     List<RoleEntity> getListByUserIdAndOrgId(String userId, String orgId);
 
-    /**
-     * 当前用户拥有的所有角色集合
-     */
+    List<RoleEntity> getListByUserIdAndOrgId(String userId, String orgId,String tenantId);
+
+        /**
+         * 当前用户拥有的所有角色集合
+         */
     List<String> getRoleIdsByCurrentUser();
 
     /**
@@ -67,6 +76,8 @@ public interface RoleService extends IService<RoleEntity> {
      */
     List<String> getAllRoleIdsByUserIdAndOrgId(String userId, String orgId);
 
+    List<String> getAllRoleIdsByUserIdAndOrgId(String userId, String orgId,String tenantId);
+
     /**
      * 信息
      *
@@ -74,6 +85,15 @@ public interface RoleService extends IService<RoleEntity> {
      * @return 角色对象
      */
     RoleEntity getInfo(String roleId);
+
+    /**
+     * 信息
+     *
+     * @param roleId 角色ID
+     *               @param tenantId 租户ID
+     * @return 角色对象
+     */
+    RoleEntity getInfo(String roleId,String tenantId);
 
     /**
      * 根据id集合返回角色对象集合
@@ -105,6 +125,8 @@ public interface RoleService extends IService<RoleEntity> {
      * @return 角色对象
      */
     RoleEntity getInfoByFullName(String fullName);
+    RoleEntity getInfoByFullName(String fullName,String tenantId);
+
 
     /**
      * 获取当前用户的默认组织下的所有角色集合
