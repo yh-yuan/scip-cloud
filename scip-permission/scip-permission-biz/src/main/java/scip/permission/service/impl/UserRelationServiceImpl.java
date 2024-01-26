@@ -257,7 +257,7 @@ public class UserRelationServiceImpl extends ServiceImpl<UserRelationMapper, Use
     @Override
     public List<UserRelationEntity> getListByObjectType(String userId, String objectType,String tenantId) {
         QueryWrapper<UserRelationEntity> query = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
             query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
         }
         query.lambda().eq(UserRelationEntity::getUserId, userId).eq(UserRelationEntity::getObjectType, objectType);

@@ -2,15 +2,9 @@ package scip.service.impl;
 
 import cn.hutool.core.util.BooleanUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import scip.base.entity.ModuleEntity;
-import scip.base.model.land.ProjectModel;
-import scip.database.util.TenantDataSourceUtil;
-import scip.granter.UserDetailsServiceBuilder;
-import scip.permission.constant.PermissionConst;
-import scip.permission.service.SignService;
-import scip.permissions.PermissionInterfaceImpl;
-import scip.service.LoginService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import scip.base.SysConfigApi;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
@@ -23,32 +17,72 @@ import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
-import scip.database.model.TenantLinkModel;
 import scip.database.model.TenantVO;
+import scip.database.util.TenantDataSourceUtil;
 import scip.exception.LoginException;
+import scip.granter.UserDetailsServiceBuilder;
 import scip.model.BaseSystemInfo;
-import scip.model.login.*;
 import scip.model.UserMenuModel;
-import scip.permission.*;
-import scip.permission.entity.*;
+import scip.model.login.AllMenuSelectVO;
+import scip.model.login.AllUserMenuModel;
+import scip.model.login.MenuTreeVO;
+import scip.model.login.PcUserVO;
+import scip.model.login.PermissionModel;
+import scip.model.login.PermissionVO;
+import scip.model.login.SystemInfo;
+import scip.model.login.UserCommonInfoVO;
+import scip.model.login.UserPositionVO;
+import scip.model.login.UserSystemVO;
+import scip.permission.AuthorizeApi;
+import scip.permission.OrganizeApi;
+import scip.permission.OrganizeRelationApi;
+import scip.permission.PositionApi;
+import scip.permission.RoleApi;
+import scip.permission.UserApi;
+import scip.permission.UserRelationApi;
+import scip.permission.constant.PermissionConst;
+import scip.permission.entity.OrganizeEntity;
+import scip.permission.entity.PositionEntity;
+import scip.permission.entity.RoleEntity;
+import scip.permission.entity.SignEntity;
+import scip.permission.entity.UserEntity;
+import scip.permission.entity.UserRelationEntity;
 import scip.permission.model.authorize.AuthorizeVO;
 import scip.permission.model.organizerelation.AutoGetMajorOrgIdModel;
 import scip.permission.model.role.RoleInfoModel;
 import scip.permission.model.user.UserUpdateModel;
+import scip.permission.service.SignService;
+import scip.permissions.PermissionInterfaceImpl;
 import scip.portal.PortalApi;
 import scip.portal.model.PortalSelectModel;
-import scip.util.*;
+import scip.service.LoginService;
+import scip.util.CacheKeyUtil;
+import scip.util.DateUtil;
+import scip.util.IpUtil;
+import scip.util.JsonUtil;
+import scip.util.RandomUtil;
+import scip.util.RedisUtil;
+import scip.util.ServletUtil;
+import scip.util.StringUtil;
+import scip.util.UploaderUtil;
+import scip.util.UserProvider;
 import scip.util.data.DataSourceContextHolder;
 import scip.util.treeutil.ListToTreeUtil;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
-import scip.util.wxutil.HttpUtil;
 import scip.utils.LoginHolder;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -96,6 +130,7 @@ public class LoginServiceImpl implements LoginService {
     public UserInfo getTenantAccount(UserInfo userInfo) throws LoginException {
         String tenantId = "";
         if (configValueUtil.isMultiTenancy()) {
+
             String[] tenantAccount = userInfo.getUserAccount().split("\\@");
             tenantId = tenantAccount.length == 1 ? userInfo.getUserAccount() : tenantAccount[0];
             userInfo.setUserAccount(tenantAccount.length == 1 ? "admin" : tenantAccount[1]);
@@ -436,10 +471,13 @@ public class LoginServiceImpl implements LoginService {
      */
     @Override
     public PcUserVO getCurrentUser(String type) {
+        //多租户平台类型
+        String platformType = configValueUtil.getPlatformType();
         UserInfo userInfo = userProvider.get();
         UserCommonInfoVO infoVO = this.data(userInfo);
         AuthorizeVO authorizeModel = authorizeApi.getAuthorize(false);
         BaseSystemInfo sysInfo = sysconfigApi.getSysConfigInfo();
+        sysInfo.setPlatformType(platformType);
         // 获取菜单权限
         List<ModuleModel> moduleList = authorizeModel.getModuleList();
         // 判断是否为Web

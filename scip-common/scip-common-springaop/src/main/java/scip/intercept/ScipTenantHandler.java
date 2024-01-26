@@ -22,7 +22,7 @@ import java.util.List;
 @Slf4j
 public class ScipTenantHandler implements TenantLineHandler {
 
-    private List<String> ignoreTables = Arrays.asList(new String[]{"base_syslog","TABLES","COLUMNS"});
+    private List<String> ignoreTables = Arrays.asList(new String[]{"base_syslog","TABLES","COLUMNS","base_tenant"});
 
     @SneakyThrows
     @Override

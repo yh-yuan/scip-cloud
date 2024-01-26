@@ -124,6 +124,21 @@
         <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
+
+    <resultMap id="DictionaryDataVO" type="scip.base.model.dictionarydata.DictionaryDataInfoVO">
+        <id column="F_Id" property="id"/>
+        <result column="F_ParentId" property="parentId"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_Description" property="description"/>
+        <result column="F_SortCode" property="sortCode"/>
+        <result column="F_DeleteMark" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
+        <result column="F_DictionaryTypeId" property="dictionaryTypeId"/>
+
+    </resultMap>
+
     <resultMap id="ProjectVO" type="scip.base.model.land.ProjectModel">
         <result column="F_EnCode" property="projectCode"/>
         <result column="F_FullName" property="projectName"/>
@@ -274,6 +289,11 @@
 
     <select id="findDictionarytypeByTenant" parameterType="String" resultMap="DictionaryVO">
         SELECT * FROM base_dictionarytype where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode desc
+    </select>
+
+
+    <select id="findDictionarydataByTenant" parameterType="String" resultMap="DictionaryDataVO">
+        SELECT * FROM base_dictionarydata where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode desc
     </select>
 
     <update id="updateButtonAdminByTenant" parameterType="String">

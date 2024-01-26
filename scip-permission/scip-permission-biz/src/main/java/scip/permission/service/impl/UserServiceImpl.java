@@ -6,6 +6,8 @@ import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import cn.scip.spring.file.storage.FileInfo;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import cn.scip.spring.file.storage.FileStorageService;
+
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -58,6 +60,7 @@ import scip.util.AuthUtil;
 import scip.util.CacheKeyUtil;
 import scip.util.DateUtil;
 import scip.util.ExcelUtil;
+import scip.util.FilePathUtil;
 import scip.util.JsonUtil;
 import scip.util.Md5Util;
 import scip.util.PinYinUtil;
@@ -88,7 +91,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Service
 @DSTransactional
@@ -97,6 +99,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
 
     @Autowired
     private UserProvider userProvider;
+    private static FileStorageService fileStorageService;
     @Autowired
     private UserRelationService userRelationService;
     @Autowired
@@ -131,7 +134,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     @Override
     public List<UserEntity> getList() {
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().orderByAsc(UserEntity::getSortCode).orderByDesc(UserEntity::getCreatorTime);;
+        queryWrapper.lambda().orderByAsc(UserEntity::getSortCode).orderByDesc(UserEntity::getCreatorTime);
+        ;
         return this.list(queryWrapper);
     }
 
@@ -158,18 +162,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     @Override
     public Map<String, Object> getUserMap() {
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().select(UserEntity::getId, UserEntity::getRealName,UserEntity::getAccount);
+        queryWrapper.lambda().select(UserEntity::getId, UserEntity::getRealName, UserEntity::getAccount);
         Map<String, Object> userMap = new HashMap<>();
-        this.list(queryWrapper).stream().forEach(user->userMap.put(user.getId(),user.getRealName()+"/"+user.getAccount()));
+        this.list(queryWrapper).stream().forEach(user -> userMap.put(user.getId(), user.getRealName() + "/" + user.getAccount()));
         return userMap;
     }
 
     @Override
     public Map<String, Object> getUserNameAndIdMap() {
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().select(UserEntity::getId, UserEntity::getRealName,UserEntity::getAccount);
+        queryWrapper.lambda().select(UserEntity::getId, UserEntity::getRealName, UserEntity::getAccount);
         Map<String, Object> userMap = new HashMap<>();
-        this.list(queryWrapper).stream().forEach(user->userMap.put(user.getRealName()+"/"+user.getAccount(), user.getId()));
+        this.list(queryWrapper).stream().forEach(user -> userMap.put(user.getRealName() + "/" + user.getAccount(), user.getId()));
         return userMap;
     }
 
@@ -253,7 +257,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             List<OrganizeAdministratorEntity> listss = organizeAdministratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId());
             Set<String> orgIds = new HashSet<>(16);
             // 判断自己是哪些组织的管理员
-            listss.stream().forEach(t-> {
+            listss.stream().forEach(t -> {
                 if (t != null) {
                     if (t.getThisLayerSelect() != null && t.getThisLayerSelect() == 1) {
                         orgIds.add(t.getOrganizeId());
@@ -292,6 +296,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return pagination.setData(iPage.getRecords(), iPage.getTotal());
     }
 
+
+
+
     @Override
     public List<UserEntity> getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter, String tenantId) {
         // 定义变量判断是否需要使用修改时间倒序
@@ -300,12 +307,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(UserEntity::getTenantId,tenantId);
         if (flag) {
-            queryWrapper.lambda().ne(UserEntity::getAccount, userId);
+            queryWrapper.lambda().ne(UserEntity::getId, userId);
         }
         if (filter) {
-            queryWrapper.lambda().ne(UserEntity::getId, "admin");
+            queryWrapper.lambda().ne(UserEntity::getAccount, "admin");
         }
-        //组织机构
+        //组织机构,上下级组织
         if (!StringUtil.isEmpty(organizeId)) {
             List<String> orgIdList = organizeService.getUnderOrganizationss(organizeId,tenantId);
             PageHelper.startPage((int) pagination.getCurrentPage(), (int) pagination.getPageSize());
@@ -325,16 +332,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             if (StringUtil.isNotEmpty(pagination.getKeyword())) {
                 keyword = "%" + pagination.getKeyword() + "%";
             }
+            String roleId="513981912872651013";
             if (DbBase.KINGBASE_ES.equalsIgnoreCase(dataSourceUtil.getDbType())) {
-                query = userMapper.queryKingbase(organizeId, orgIdList, keyword, dbSchema);
+                query = userMapper.queryKingbaseForRole(organizeId, orgIdList, keyword, dbSchema,roleId,PermissionConst.ROLE);
             } else if (DbBase.ORACLE.equalsIgnoreCase(dataSourceUtil.getDbType())) {
-                query = userMapper.queryOracle(organizeId, orgIdList, keyword);
+                query = userMapper.queryOracleForRole(organizeId, orgIdList, keyword,roleId,PermissionConst.ROLE);
             } else if (DbBase.DM.equalsIgnoreCase(dataSourceUtil.getDbType())) {
-                query = userMapper.queryDm(organizeId, orgIdList, keyword, dbSchema);
+                query = userMapper.queryDmForRole(organizeId, orgIdList, keyword, dbSchema,roleId,PermissionConst.ROLE);
             } else if (DbBase.POSTGRE_SQL.equalsIgnoreCase(dataSourceUtil.getDbType())) {
-                query = userMapper.queryPostgre(organizeId, orgIdList, keyword);
+                query=userMapper.queryPostgreForRole(organizeId,orgIdList,keyword,roleId,PermissionConst.ROLE);
             } else {
-                query = userMapper.query(organizeId, orgIdList, keyword);
+                query = userMapper.queryForRole(organizeId, orgIdList, keyword,roleId,PermissionConst.ROLE,tenantId);
             }
             PageInfo pageInfo = new PageInfo(query);
             // 赋值分页参数
@@ -346,7 +354,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 List<UserEntity> entityList = new ArrayList<>(16);
                 for (Object userIds : pageInfo.getList()) {
                     QueryWrapper<UserEntity> queryWrapper1 = new QueryWrapper<>();
-                    if (tenantId!=null&&!"".equals(tenantId)){
+                    if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
                         queryWrapper1.lambda().eq(UserEntity::getTenantId,tenantId);
                     }
                     queryWrapper1.lambda().eq(UserEntity::getId, userIds);
@@ -401,6 +409,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return pagination.setData(iPage.getRecords(), iPage.getTotal());
     }
 
+
     @Override
     public List<UserEntity> getList(Pagination pagination) {
         // 定义变量判断是否需要使用修改时间倒序
@@ -451,7 +460,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         List<String> userIds = userRelationService.getListByObjectId(organizeId, PermissionConst.ORGANIZE).stream()
                 .map(UserRelationEntity::getUserId).collect(Collectors.toList());
         QueryWrapper<UserEntity> query = new QueryWrapper<>();
-        if(userIds.size() > 0){
+        if (userIds.size() > 0) {
             query.lambda().in(UserEntity::getId, userIds);
             // 通过关键字查询
             if (StringUtil.isNotEmpty(keyword)) {
@@ -488,8 +497,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     @Override
     public List<UserEntity> getListByManagerIdForTenant(String managerId, String keyword, String tenantId) {
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
-            queryWrapper.lambda().eq(UserEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+            queryWrapper.lambda().eq(UserEntity::getTenantId, tenantId);
         }
         queryWrapper.lambda().eq(UserEntity::getManagerId, managerId);
         // 通过关键字查询
@@ -515,13 +524,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     @Override
     public UserEntity getInfoForTenantId(String id, String tenantId) {
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
-            queryWrapper.lambda().eq(UserEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+            queryWrapper.lambda().eq(UserEntity::getTenantId, tenantId);
         }
-        //解决token不能解析
-        if (id!=null){
-            queryWrapper.lambda().eq(UserEntity::getId, String.valueOf(id));
-        }
+        //若传入id为token解析，则token获取不到时，会爆出空指针
+        queryWrapper.lambda().eq(UserEntity::getId, String.valueOf(id));
+
         return this.getOne(queryWrapper);
     }
 
@@ -585,7 +593,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return true;
     }
 
-    private Boolean saveOrUpdateCommon(String userId, UserEntity entity){
+    private Boolean saveOrUpdateCommon(String userId, UserEntity entity) {
         List<String> userAllOrgIds = Arrays.asList(entity.getOrganizeId().split(","));
         List<String> userAllPosIds = StringUtil.isNotEmpty(entity.getPositionId()) ? Arrays.asList(entity.getPositionId().split(",")) : new ArrayList<>();
         List<String> userAllRoleIds = StringUtil.isNotEmpty(entity.getRoleId()) ? Arrays.asList(entity.getRoleId().split(",")) : new ArrayList<>();
@@ -595,7 +603,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         setUserRelation(relationList, PermissionConst.ORGANIZE, userAllOrgIds, entity);
         setUserRelation(relationList, PermissionConst.POSITION, userAllPosIds, entity);
         setUserRelation(relationList, PermissionConst.ROLE, userAllRoleIds, entity);
-        if(userId != null) {
+        if (userId != null) {
             // 删除用户关联
             userRelationService.deleteAllByUserId(userId);
             log.info("删除用户关联成功");
@@ -606,20 +614,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
 
         }
 
-        /*========== 自动设置带有权限的默认组织、自动设置默认岗位 ==========*/
+        /*========== 自动设置登陆权限的默认组织、自动设置默认岗位 ==========*/
         String majorOrgId = "";
         String majorPosId = "0";
-        UserEntity userEntity = this.getInfoForTenantId(userId,entity.getTenantId());
-        if(userEntity != null){
+        UserEntity userEntity = this.getInfoForTenantId(userId, entity.getTenantId());
+        if (userEntity != null) {
             // 原本的主岗、主组织
             majorOrgId = userEntity.getOrganizeId();
-            majorPosId = userEntity.getOrganizeId();
+            majorPosId = userEntity.getPositionId();
         }
-        majorOrgId = organizeRelationService.autoGetMajorOrganizeId(userId, userAllOrgIds, majorOrgId,entity.getTenantId());
+        majorOrgId = organizeRelationService.autoGetMajorOrganizeId(userId, userAllOrgIds, majorOrgId, entity.getTenantId());
         entity.setOrganizeId(majorOrgId);
-        if(userAllPosIds.size() > 0){
-            entity.setPositionId(organizeRelationService.autoGetMajorPositionId(userId, majorOrgId, majorPosId,entity.getTenantId()));
-        }else {
+
+        if (userAllPosIds.size() > 0) {
+            entity.setPositionId(organizeRelationService.autoGetMajorPositionId(userId, majorOrgId, majorPosId, entity.getTenantId()));
+        } else {
             entity.setPositionId("");
         }
         entity.setQuickQuery(PinYinUtil.getFirstSpell(entity.getRealName()));
@@ -631,7 +640,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     /**
      * 设置用户关联对象
      */
-    private void setUserRelation(List<UserRelationEntity> relationList, String objectType, List<String> ids, UserEntity userEntity){
+    private void setUserRelation(List<UserRelationEntity> relationList, String objectType, List<String> ids, UserEntity userEntity) {
         for (String id : ids) {
             UserRelationEntity relationEntity = new UserRelationEntity();
             relationEntity.setId(RandomUtil.uuId());
@@ -644,7 +653,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             relationList.add(relationEntity);
         }
     }
-
 
 
     @Override
@@ -954,6 +962,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return recursionSubordinates(id, managerId, num);
     }
 
+    @Override
+    public boolean isSubordinate(String id, String managerId, String tenantId) {
+        int num = 0;
+        return recursionSubordinates(id, managerId, num, tenantId);
+    }
 
 
     @Override
@@ -1211,7 +1224,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return vo;
     }
 
-    private DownloadVO exportUtil(String selectKey, String explain, List<UserExportVO> modeList,String tenantId) {
+    private DownloadVO exportUtil(String selectKey, String explain, List<UserExportVO> modeList, String tenantId) {
         List<UserExportVO> list = JsonUtil.listToJsonField(JsonUtil.getJsonToList(modeList, UserExportVO.class));
         List<ExcelExportEntity> entitys = new ArrayList<>();
         String[] splitData = selectKey.split(",");
@@ -1303,7 +1316,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             String name = explain + DateUtil.dateNow("yyyyMMdd") + "_" + RandomUtil.uuId() + ".xlsx";
             //上传文件
             MultipartFile multipartFile = ExcelUtil.workbookToCommonsMultipartFile(workbook, name);
-            FileInfo fileInfo = fileUploadApi.uploadFile(multipartFile, fileApi.getPath(FileTypeConstant.TEMPORARY), name);
+            //根据文件保存类型选择对应的方法
+//            String path = fileApi.getPath(FileTypeConstant.TEMPORARY);
+            String path =  FilePathUtil.getFilePath(FileTypeConstant.TEMPORARY);
+            FileInfo fileInfo = fileUploadApi.uploadFile(multipartFile, path, name);
             vo.setName(fileInfo.getFilename());
             vo.setUrl(UploaderUtil.uploaderFile(fileInfo.getFilename() + "#" + "Temporary") + "&name=" + name);
         } catch (Exception e) {
@@ -1625,11 +1641,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         List<UserImportModel> importModels = new ArrayList<>(16);
         List<UserExportVO> exceptionList = new ArrayList<>(16);
         // 得到民族集合
-        List<DictionaryDataEntity> dataServiceList = dictionaryDataApi.getList("b6cd65a763fa45eb9fe98e5057693e40",tenantId);
+        List<DictionaryDataEntity> dataServiceList = dictionaryDataApi.getList("b6cd65a763fa45eb9fe98e5057693e40", tenantId);
         // 得到证件类型
-        List<DictionaryDataEntity> dataServiceList1 = dictionaryDataApi.getList("7866376d5f694d4d851c7164bd00ebfc",tenantId);
+        List<DictionaryDataEntity> dataServiceList1 = dictionaryDataApi.getList("7866376d5f694d4d851c7164bd00ebfc", tenantId);
         // 得到文化程度
-        List<DictionaryDataEntity> dataServiceList2 = dictionaryDataApi.getList("6a6d6fb541b742fbae7e8888528baa16",tenantId);
+        List<DictionaryDataEntity> dataServiceList2 = dictionaryDataApi.getList("6a6d6fb541b742fbae7e8888528baa16", tenantId);
         // 去除重复的account
         Map<String, Long> collect = dataList.stream().filter(t -> StringUtil.isNotBlank(t.getAccount())).collect(Collectors.groupingBy(t -> t.getAccount(), Collectors.counting()));
         List<String> collect1 = collect.entrySet().stream().filter(entry -> entry.getValue() > 1).map(entry -> entry.getKey()).collect(Collectors.toList());
@@ -1687,7 +1703,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 if (split.length > 0) {
                     // 从父级一级一级取
                     OrganizeEntity organizeEntity = null;
-                    List<OrganizeEntity> infoByFullName = organizeService.getListByFullName(split[0],tenantId);
+                    List<OrganizeEntity> infoByFullName = organizeService.getListByFullName(split[0], tenantId);
                     for (OrganizeEntity entity : infoByFullName) {
                         if ("-1".equals(entity.getParentId())) {
                             organizeEntity = entity;
@@ -1697,7 +1713,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                     // 从第2个开始遍历
                     if (split.length > 1) {
                         for (int i = 1; i < split.length; i++) {
-                            List<OrganizeEntity> infoByFullName1 = organizeService.getListByFullName(split[i],tenantId);
+                            List<OrganizeEntity> infoByFullName1 = organizeService.getListByFullName(split[i], tenantId);
                             // 如果部门不存在则无法导入成功
                             if (infoByFullName1.size() < 1) {
                                 isOk = true;
@@ -1750,7 +1766,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                     // 无编码无名称代表是无用数据，不予保存
                     if (positionName != null && positionName.length > 1) {
                         // 通过名称和编码获取岗位信息
-                        List<PositionEntity> positionEntityList = positionService.getListByFullName(positionName[0], positionName[1],tenantId);
+                        List<PositionEntity> positionEntityList = positionService.getListByFullName(positionName[0], positionName[1], tenantId);
                         if (positionEntityList != null && positionEntityList.size() > 0) {
                             PositionEntity positionEntity = positionEntityList.get(0);
                             positionIdBuffer.append("," + positionEntity.getId());
@@ -1766,7 +1782,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 String[] roleNames = exportVO.getRoleId().split(",");
                 StringBuffer roleId = new StringBuffer();
                 for (String roleName : roleNames) {
-                    RoleEntity roleEntity = roleService.getInfoByFullName(roleName,tenantId);
+                    RoleEntity roleEntity = roleService.getInfoByFullName(roleName, tenantId);
                     if (Objects.nonNull(roleEntity)) {
                         roleId.append("," + roleEntity.getId());
                     }
@@ -1883,7 +1899,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     @Override
     public DownloadVO exportExceptionData(List<UserExportVO> dataList, String tenantId) {
         DownloadVO vo = exportUtil("account,realName,gender,email,organizeId,managerId,positionId,roleId,sortCode,enabledMark,description,nation,nativePlace,entryDate,certificatesType,certificatesNumber,education,birthday,telePhone,landline,mobilePhone,urgentContacts,urgentTelePhone,postalAddress"
-                , "错误报告", dataList,tenantId);
+                , "错误报告", dataList, tenantId);
         return vo;
     }
 
@@ -1914,7 +1930,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     public List<UserEntity> getListByRoleId(String roleId) {
         List<UserEntity> list = new ArrayList<>();
         // 根据roleId获取，用户与组织的关联对象集合
-        userRelationService.getListByRoleId(roleId).forEach(u->{
+        userRelationService.getListByRoleId(roleId).forEach(u -> {
             list.add(this.getInfo(u.getUserId()));
         });
         return list;
@@ -1935,9 +1951,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         }
         return true;
     }
+
     @Override
-    public Boolean delCurUserForTenant(String userId,String tenantId){
-        AuthUtil.kickoutByUserId(userId,tenantId);
+    public Boolean delCurUserForTenant(String userId, String tenantId) {
+        AuthUtil.kickoutByUserId(userId);
         return true;
     }
 
@@ -2028,7 +2045,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         //判断是否搜索关键字
         if (StringUtil.isNotEmpty(page.getKeyword())) {
             //通过关键字查询
-            List<UserEntity> list =  getList(orgEntityList.stream().map(OrganizeEntity::getId).collect(Collectors.toList()), page.getKeyword());
+            List<UserEntity> list = getList(orgEntityList.stream().map(OrganizeEntity::getId).collect(Collectors.toList()), page.getKeyword());
             //遍历用户给要返回的值插入值
             for (UserEntity entity : list) {
                 UserByRoleVO vo = new UserByRoleVO();
@@ -2193,11 +2210,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         List<UserByRoleVO> jsonToList = new ArrayList<>(16);
         List<String> collect0 = organizeAdministratorService.getListByAuthorizeForTenant(tenantId).stream().map(OrganizeEntity::getId).collect(Collectors.toList());
         // 有权限的组织
-        List<OrganizeEntity> orgEntityList = organizeService.getOrganizeNameForTenant(collect0,tenantId);
+        List<OrganizeEntity> orgEntityList = organizeService.getOrganizeNameForTenant(collect0, tenantId);
         //判断是否搜索关键字
         if (StringUtil.isNotEmpty(page.getKeyword())) {
             //通过关键字查询
-            List<UserEntity> list =  getList(orgEntityList.stream().map(OrganizeEntity::getId).collect(Collectors.toList()), page.getKeyword());
+            List<UserEntity> list = getList(orgEntityList.stream().map(OrganizeEntity::getId).collect(Collectors.toList()), page.getKeyword());
             //遍历用户给要返回的值插入值
             for (UserEntity entity : list) {
                 UserByRoleVO vo = new UserByRoleVO();
@@ -2210,12 +2227,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 vo.setIcon("icon-jk icon-jk-tree-user2");
                 vo.setType("user");
                 vo.setGender(entity.getGender());
-                List<UserRelationEntity> listByUserId = userRelationService.getListByUserIdForTenant(entity.getId(),tenantId).stream().filter(t -> t != null && PermissionConst.ORGANIZE.equals(t.getObjectType())).collect(Collectors.toList());
+                List<UserRelationEntity> listByUserId = userRelationService.getListByUserIdForTenant(entity.getId(), tenantId).stream().filter(t -> t != null && PermissionConst.ORGANIZE.equals(t.getObjectType())).collect(Collectors.toList());
                 StringBuilder stringBuilder = new StringBuilder();
                 listByUserId.forEach(t -> {
-                    OrganizeEntity organizeEntity = organizeService.getInfo(t.getObjectId(),tenantId);
+                    OrganizeEntity organizeEntity = organizeService.getInfo(t.getObjectId(), tenantId);
                     if (organizeEntity != null) {
-                        String fullNameByOrgIdTree = organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/",tenantId);
+                        String fullNameByOrgIdTree = organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/", tenantId);
                         if (StringUtil.isNotEmpty(fullNameByOrgIdTree)) {
                             stringBuilder.append("," + fullNameByOrgIdTree);
                         }
@@ -2275,12 +2292,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                     vo.setIcon("icon-jk icon-jk-tree-user2");
                     vo.setType("user");
                     vo.setGender(entity.getGender());
-                    List<UserRelationEntity> listByUserId = userRelationService.getListByUserIdForTenant(entity.getId(),tenantId).stream().filter(t -> t != null && PermissionConst.ORGANIZE.equals(t.getObjectType())).collect(Collectors.toList());
+                    List<UserRelationEntity> listByUserId = userRelationService.getListByUserIdForTenant(entity.getId(), tenantId).stream().filter(t -> t != null && PermissionConst.ORGANIZE.equals(t.getObjectType())).collect(Collectors.toList());
                     StringBuilder stringBuilder = new StringBuilder();
                     listByUserId.forEach(t -> {
-                        OrganizeEntity organizeEntity1 = organizeService.getInfo(t.getObjectId(),tenantId);
+                        OrganizeEntity organizeEntity1 = organizeService.getInfo(t.getObjectId(), tenantId);
                         if (organizeEntity1 != null) {
-                            String fullNameByOrgIdTree = organizeService.getFullNameByOrgIdTree(organizeEntity1.getOrganizeIdTree(), "/",tenantId);
+                            String fullNameByOrgIdTree = organizeService.getFullNameByOrgIdTree(organizeEntity1.getOrganizeIdTree(), "/", tenantId);
                             if (StringUtil.isNotEmpty(fullNameByOrgIdTree)) {
                                 stringBuilder.append("," + fullNameByOrgIdTree);
                             }
@@ -2307,7 +2324,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                     if (StringUtil.isNotEmpty(entitys.getOrganizeIdTree())) {
                         String[] split = entitys.getOrganizeIdTree().split(organizeEntity.getId());
                         if (split.length > 1) {
-                            vo.setFullName(organizeService.getFullNameByOrgIdTree(split[1], "/",tenantId));
+                            vo.setFullName(organizeService.getFullNameByOrgIdTree(split[1], "/", tenantId));
                         }
                     }
                     jsonToList.add(vo);
@@ -2350,8 +2367,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             }
         }
         jsonToList.forEach(t -> {
-            OrganizeEntity entity = organizeService.getInfo(t.getId(),tenantId);
-            t.setFullName(organizeService.getFullNameByOrgIdTree(entity.getOrganizeIdTree(), "/",tenantId));
+            OrganizeEntity entity = organizeService.getInfo(t.getId(), tenantId);
+            t.setFullName(organizeService.getFullNameByOrgIdTree(entity.getOrganizeIdTree(), "/", tenantId));
             t.setParentId(entity.getParentId());
         });
         return jsonToList;
@@ -2387,10 +2404,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
 
     @Override
     public void delResourceByRole(SaveBatchForm saveBatchForm) {
-       List<String> moduleIds = Arrays.asList(saveBatchForm.getModule());
+        List<String> moduleIds = Arrays.asList(saveBatchForm.getModule());
         String[] roleIds = saveBatchForm.getRoleIds();
         List<String> resourceIds = this.baseMapper.selectResourseIdsByModuleIdIn(moduleIds);
-        for(String resourceId : resourceIds) {
+        for (String resourceId : resourceIds) {
             authorizeService.removeByItemIdAndObjectIdInAndObjectType(resourceId, roleIds, "Role");
         }
     }
@@ -2410,7 +2427,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             // 大约100则直接初始化给100
             organizeList = new ArrayList<>(100);
             List<String> organizeId = entityList.stream().map(t -> t.getOrganizeId()).collect(Collectors.toList());
-            organizeList = organizeService.getOrganizeName(organizeId,tenantId);
+            organizeList = organizeService.getOrganizeNameForTenant(organizeId, tenantId);
         }
         for (UserEntity entity : entityList) {
             UserExportVO model = new UserExportVO();
@@ -2420,7 +2437,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             // 定义多组织集合
             StringBuffer stringBuffer = new StringBuffer();
             // 获取该用户的所有组织关系
-            List<UserRelationEntity> allOrgRelationByUserId = userRelationService.getAllOrgRelationByUserId(entity.getId(),tenantId);
+            List<UserRelationEntity> allOrgRelationByUserId = userRelationService.getAllOrgRelationByUserId(entity.getId(), tenantId);
             for (UserRelationEntity userRelationEntity : allOrgRelationByUserId) {
                 String id = userRelationEntity.getObjectId();
                 OrganizeEntity organize = null;
@@ -2428,7 +2445,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 if (organizeList != null) {
                     organize = organizeList.stream().filter(t -> id.equals(t.getId())).findFirst().orElse(null);
                 } else {
-                    organize = organizeService.getInfo(id,tenantId);
+                    organize = organizeService.getInfo(id, tenantId);
                 }
                 // 得到父级id树
                 if (organize != null && StringUtil.isNotEmpty(organize.getOrganizeIdTree())) {
@@ -2439,7 +2456,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                         if (organizeList != null) {
                             organizes = organizeList.stream().filter(t -> parentId.equals(t.getId())).findFirst().orElse(null);
                         } else {
-                            organizes = organizeService.getInfo(parentId,tenantId);
+                            organizes = organizeService.getInfo(parentId, tenantId);
                         }
                         if (Objects.nonNull(organizes) && StringUtil.isNotEmpty(organizes.getFullName())) {
                             organizeIdTree.append("/" + organizes.getFullName());
@@ -2459,11 +2476,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 model.setManagerId(info.getRealName() + "/" + info.getAccount());
             }
             // 岗位
-            List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.POSITION,tenantId);
+            List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.POSITION, tenantId);
             StringBuffer positionName = new StringBuffer();
             for (UserRelationEntity userRelationEntity : listByObjectType) {
                 if (StringUtil.isNotEmpty(userRelationEntity.getObjectId())) {
-                    PositionEntity positionEntity = positionService.getInfo(userRelationEntity.getObjectId(),tenantId);
+                    PositionEntity positionEntity = positionService.getInfo(userRelationEntity.getObjectId(), tenantId);
                     if (Objects.nonNull(positionEntity)) {
                         positionName.append("," + positionEntity.getFullName() + "/" + positionEntity.getEnCode());
                     }
@@ -2475,11 +2492,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             }
 
             // 角色
-            List<UserRelationEntity> listByObjectType1 = userRelationService.getListByObjectType(entity.getId(), PermissionConst.ROLE,tenantId);
+            List<UserRelationEntity> listByObjectType1 = userRelationService.getListByObjectType(entity.getId(), PermissionConst.ROLE, tenantId);
             StringBuffer roleName = new StringBuffer();
             for (UserRelationEntity userRelationEntity : listByObjectType1) {
                 if (StringUtil.isNotEmpty(userRelationEntity.getObjectId())) {
-                    RoleEntity roleEntity = roleService.getInfo(userRelationEntity.getObjectId(),tenantId);
+                    RoleEntity roleEntity = roleService.getInfo(userRelationEntity.getObjectId(), tenantId);
                     if (Objects.nonNull(roleEntity)) {
                         roleName.append("," + roleEntity.getFullName());
                     }
@@ -2501,19 +2518,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
                 }
             }
             // 民族
-            DictionaryDataEntity dictionaryDataEntity = dictionaryDataApi.getInfo(entity.getNation(),tenantId);
+            DictionaryDataEntity dictionaryDataEntity = dictionaryDataApi.getInfo(entity.getNation(), tenantId);
             if (Objects.nonNull(dictionaryDataEntity)) {
                 model.setNation(dictionaryDataEntity.getFullName());
             }
             model.setNativePlace(entity.getNativePlace());
             // 证件类型
-            DictionaryDataEntity dictionaryDataEntity1 = dictionaryDataApi.getInfo(entity.getCertificatesType(),tenantId);
+            DictionaryDataEntity dictionaryDataEntity1 = dictionaryDataApi.getInfo(entity.getCertificatesType(), tenantId);
             if (Objects.nonNull(dictionaryDataEntity1)) {
                 model.setCertificatesType(dictionaryDataEntity1.getFullName());
             }
             model.setCertificatesNumber(entity.getCertificatesNumber());
             // 文化程度
-            DictionaryDataEntity dictionaryDataEntity2 = dictionaryDataApi.getInfo(entity.getEducation(),tenantId);
+            DictionaryDataEntity dictionaryDataEntity2 = dictionaryDataApi.getInfo(entity.getEducation(), tenantId);
             if (Objects.nonNull(dictionaryDataEntity2)) {
                 model.setEducation(dictionaryDataEntity2.getFullName());
             }
@@ -2546,7 +2563,145 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
             }
             modeList.add(model);
         }
-        return exportUtil(selectKey, "用户信息", modeList);
+        return exportUtil(selectKey, "用户信息", modeList,tenantId);
+    }
+
+    @Override
+    public List<UserEntity> getListForTenant(PaginationUser pagination, String organizeId, boolean flag, boolean filter, String tenantId) {
+        // 列表是否需要修改时间倒序
+        boolean filterLastTime = false;
+        String userId = UserProvider.getLoginUserId();
+        log.info("获取token成功");
+        //默认查的是该组织下的租户管理员
+        if (StringUtil.isEmpty(organizeId)) {
+            return new ArrayList<>();
+        }
+        //获取上级组织树
+
+        QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(UserEntity::getTenantId, tenantId);
+        if (flag) {
+            queryWrapper.lambda().ne(UserEntity::getId, userId);
+        }
+        //排除超级管理员admin
+        if (filter) {
+            queryWrapper.lambda().ne(UserEntity::getAccount, "admin");
+        }
+        //获取下级组织
+        if (!StringUtil.isEmpty(organizeId)) {
+            List<String> orgIdList = organizeService.getUnderOrganizationss(organizeId, tenantId);
+            PageHelper.startPage((int) pagination.getCurrentPage(), (int) pagination.getPageSize());
+            // 用户id
+            List<String> query = new ArrayList<>(16);
+            String dbSchema = "";
+            String dbName = "";
+            // 判断是否为多租户
+            if (configValueUtil.isMultiTenancy()) {
+                dbSchema = DataSourceContextHolder.getDatasourceName();
+                dbName = DataSourceContextHolder.getDatasourceName();
+            } else {
+                dbSchema = dataSourceUtil.getDbSchema();
+                dbName = dataSourceUtil.getDbName();
+            }
+            String keyword = null;
+            if (StringUtil.isNotEmpty(pagination.getKeyword())) {
+                keyword = "%" + pagination.getKeyword() + "%";
+            }
+            String roleId = "513981912872651013";
+            //TODO DM，人大金仓， 加tenantID
+            if (DbBase.KINGBASE_ES.equalsIgnoreCase(dataSourceUtil.getDbType())) {
+                query = userMapper.queryKingbaseForRole(organizeId, orgIdList, keyword, dbSchema, roleId, PermissionConst.ROLE);
+            } else if (DbBase.ORACLE.equalsIgnoreCase(dataSourceUtil.getDbType())) {
+                query = userMapper.queryOracleForRole(organizeId, orgIdList, keyword, roleId, PermissionConst.ROLE);
+            } else if (DbBase.DM.equalsIgnoreCase(dataSourceUtil.getDbType())) {
+                query = userMapper.queryDmForRole(organizeId, orgIdList, keyword, dbSchema, roleId, PermissionConst.ROLE);
+            } else if (DbBase.POSTGRE_SQL.equalsIgnoreCase(dataSourceUtil.getDbType())) {
+                query = userMapper.queryPostgreForRole(organizeId, orgIdList, keyword, roleId, PermissionConst.ROLE);
+            } else {
+                query = userMapper.queryForRole(organizeId, orgIdList, keyword, roleId, PermissionConst.ROLE, tenantId);
+            }
+            PageInfo pageInfo = new PageInfo(query);
+            // 赋值分页参数
+            pagination.setTotal(pageInfo.getTotal());
+            pagination.setCurrentPage(pageInfo.getPageNum());
+            pagination.setPageSize(pageInfo.getPageSize());
+            if (pageInfo.getList().size() > 0) {
+                // 存放返回结果
+                List<UserEntity> entityList = new ArrayList<>(16);
+                for (Object userIds : pageInfo.getList()) {
+                    QueryWrapper<UserEntity> queryWrapper1 = new QueryWrapper<>();
+                    if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+                        queryWrapper1.lambda().eq(UserEntity::getTenantId, tenantId);
+                    }
+                    queryWrapper1.lambda().eq(UserEntity::getId, userIds);
+                    UserEntity userEntity = this.getOne(queryWrapper1);
+                    //获取上级
+                    String organizeId1 = userEntity.getOrganizeId();
+                    List<String> upOrgIdList = new ArrayList<>();
+                    Set<String> set = new HashSet<>();
+                    if (!organizeId1.contains(",")) {
+                        upOrgIdList = organizeService.upWardRecursion(upOrgIdList, organizeId1);
+                    } else {
+                        List<String> list = Arrays.asList(organizeId1.split(","));
+                        for (String orgId2 : list) {
+                            List<String> upOrgIdList1 = organizeService.upWardRecursion(upOrgIdList, orgId2);
+                            upOrgIdList.addAll(upOrgIdList1);
+                        }
+                    }
+
+                    set = new HashSet(upOrgIdList);
+                    if (set.contains(organizeId)) {//解决不在上级列表的公司，看不到该用户
+                        entityList.add(userEntity);
+                    }
+                }
+                return entityList;
+            } else {
+                return new ArrayList<>();
+            }
+        }
+        if (!userProvider.get().getIsAdministrator()) {
+            // 通过权限转树
+            List<OrganizeAdministratorEntity> listss = organizeAdministratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId(), tenantId);
+            Set<String> orgIds = new HashSet<>(16);
+            // 判断自己是哪些组织的管理员
+            listss.stream().forEach(t -> {
+                if (t != null) {
+                    if (t.getThisLayerSelect() != null && t.getThisLayerSelect() == 1) {
+                        orgIds.add(t.getOrganizeId());
+                    }
+                    if (t.getSubLayerSelect() != null && t.getSubLayerSelect() == 1) {
+                        List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId(), tenantId);
+                        orgIds.addAll(underOrganizations);
+                    }
+                }
+            });
+            List<String> list1 = new ArrayList<>(orgIds);
+            // 得到所有有权限的组织
+            List<OrganizeEntity> organizeName = organizeService.getOrganizeName(list1, tenantId);
+            // 用户关系表得到所有的人
+            List<String> collect = organizeName.stream().map(OrganizeEntity::getId).collect(Collectors.toList());
+            List<UserRelationEntity> listByObjectIdAll = userRelationService.getListByOrgId(collect);
+            List<String> collect1 = listByObjectIdAll.stream().map(UserRelationEntity::getUserId).distinct().collect(Collectors.toList());
+            return getUserNames(collect1, pagination, false, false);
+        }
+        //关键字（账户、姓名、手机）
+        if (!StringUtil.isEmpty(pagination.getKeyword())) {
+            filterLastTime = true;
+            queryWrapper.lambda().and(
+                    t -> t.like(UserEntity::getAccount, pagination.getKeyword())
+                            .or().like(UserEntity::getRealName, pagination.getKeyword())
+                            .or().like(UserEntity::getMobilePhone, pagination.getKeyword())
+            );
+        }
+        //排序
+        queryWrapper.lambda().orderByAsc(UserEntity::getSortCode).orderByDesc(UserEntity::getCreatorTime);
+        if (filterLastTime) {
+            queryWrapper.lambda().orderByDesc(UserEntity::getLastModifyTime);
+        }
+        Page<UserEntity> page = new Page<>(pagination.getCurrentPage(), pagination.getPageSize());
+        IPage<UserEntity> iPage = this.page(page, queryWrapper);
+        return pagination.setData(iPage.getRecords(), iPage.getTotal());
+
     }
 
     private String getColumns(Integer key) {
@@ -2581,6 +2736,31 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         if (num < 10) {
             if (entity != null) {
                 return recursionSubordinates(id, entity.getManagerId(), num);
+            }
+            return false;
+        } else {
+            return false;
+        }
+    }
+
+    /**
+     * 判断上级是否直属主管的值是否为我的下属
+     *
+     * @param id
+     * @param managerId
+     * @param num
+     * @param tenantId  租户id
+     * @return
+     */
+    private boolean recursionSubordinates(String id, String managerId, int num, String tenantId) {
+        UserEntity entity = getInfoForTenantId(managerId, tenantId);
+        num++;
+        if (entity != null && entity.getId().equals(id)) {
+            return true;
+        }
+        if (num < 10) {
+            if (entity != null) {
+                return recursionSubordinates(id, entity.getManagerId(), num, tenantId);
             }
             return false;
         } else {

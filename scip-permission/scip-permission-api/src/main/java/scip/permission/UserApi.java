@@ -10,17 +10,14 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import scip.base.ActionResult;
-import scip.base.vo.PageListVO;
 import scip.exception.DataException;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.fallback.UserApiFallback;
-import scip.permission.model.user.PaginationUser;
 import scip.permission.model.user.UserByRoleVO;
 import scip.permission.model.user.UserCrForm;
 import scip.permission.model.user.UserInfoModel;
 import scip.permission.model.user.UserInfoVO;
-import scip.permission.model.user.UserListVO;
 import scip.permission.model.user.UserModel;
 import scip.permission.model.user.UserUpForm;
 import scip.permission.model.user.UserUpdateModel;
@@ -219,13 +216,13 @@ public interface UserApi {
     /**
      * 获取用户列表
      *
-     * @param pagination 分页参数
      * @return ignore
      */
+    /*
     @ApiOperation("获取用户列表")
     @GetMapping("/User/{tenantId}")
      ActionResult<PageListVO<UserListVO>> getUserListForTenant(@PathVariable("tenantId")String tenantId, @RequestParam("pagination") PaginationUser pagination) ;
-
+*/
 
     @ApiOperation("删除用户")
     @DeleteMapping("/User/{id}/{tenantId}")

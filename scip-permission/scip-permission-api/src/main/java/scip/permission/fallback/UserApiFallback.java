@@ -2,19 +2,15 @@ package scip.permission.fallback;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.PathVariable;
 import scip.base.ActionResult;
-import scip.base.vo.PageListVO;
 import scip.exception.DataException;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.WxUserEntity;
-import scip.permission.model.user.PaginationUser;
 import scip.permission.model.user.UserByRoleVO;
 import scip.permission.model.user.UserCrForm;
 import scip.permission.model.user.UserInfoModel;
 import scip.permission.model.user.UserInfoVO;
-import scip.permission.model.user.UserListVO;
 import scip.permission.model.user.UserModel;
 import scip.permission.model.user.UserUpForm;
 import scip.permission.model.user.UserUpdateModel;
@@ -167,11 +163,13 @@ public class UserApiFallback implements UserApi {
         return null;
     }
 
+    /*
     @Override
     public ActionResult<PageListVO<UserListVO>> getUserListForTenant(@PathVariable("tenantId") String tenantId, PaginationUser pagination) {
        String a="1";
         return null;
     }
+    */
 
     @Override
     public ActionResult<String> deleteForTenant(String id, String tenantId) {

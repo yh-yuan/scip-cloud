@@ -148,6 +148,18 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
             return new ArrayList<>();
         }
     }
+    @Override
+    public List<RoleEntity> getListByUserId(String userId,String tenantId) {
+        QueryWrapper<RoleEntity> query = new QueryWrapper<>();
+        List<String> roleRelations = userRelationService.getListByObjectType(userId, PermissionConst.ROLE,tenantId).stream()
+                .map(UserRelationEntity::getObjectId).collect(Collectors.toList());
+        if(roleRelations.size() > 0){
+            query.lambda().in(RoleEntity::getId, roleRelations);
+            return this.list(query);
+        }else {
+            return new ArrayList<>();
+        }
+    }
 
     @Override
     public List<RoleEntity> getListByUserIdAndOrgId(String userId, String orgId) {
@@ -157,7 +169,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
     }
     @Override
     public List<RoleEntity> getListByUserIdAndOrgId(String userId, String orgId,String tenantId) {
-        return getListByUserId(userId).stream()
+        return getListByUserId(userId,tenantId).stream()
                 .filter(role-> organizeRelationService.existByRoleIdAndOrgId(role.getId(), orgId,tenantId))
                 .collect(Collectors.toList());
     }
@@ -190,11 +202,11 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
 
     @Override
     public List<String> getAllRoleIdsByUserIdAndOrgId(String userId, String orgId, String tenantId) {
-        // 用户当前组织下的角色
+        // 用户当前组织下的角色 组织角色关联表
         List<String> roleIds = getListByUserIdAndOrgId(userId, orgId,tenantId).stream()
                 .map(RoleEntity::getId).collect(Collectors.toList());
         // 用户绑定的全局角色
-        List<String> globalRoleIds = userRelationService.getListByUserIdAndObjType(userId, PermissionConst.ROLE).stream()
+        List<String> globalRoleIds = userRelationService.getListByUserIdAndObjType(userId, PermissionConst.ROLE,tenantId).stream()
                 .map(UserRelationEntity::getObjectId).collect(Collectors.toList());
         globalRoleIds = roleService.getListByIds(globalRoleIds).stream().filter(r -> "1".equals(String.valueOf(r.getGlobalMark())))
                 .map(RoleEntity::getId).collect(Collectors.toList());

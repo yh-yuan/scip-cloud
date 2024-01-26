@@ -191,7 +191,7 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
 
     @Override
     public String autoGetMajorPositionId(String userId, String currentMajorOrgId, String currentMajorPosId, String tenantId) {
-        // 属于该该组织底下的岗位
+        // 属于该组织底下的岗位
         List<PositionEntity> positionList = positionService.getListByOrgIdAndUserId(currentMajorOrgId, userId,tenantId);
         if(positionList.size() > 0){
             // 默认岗位是否在此组织内，若存在不做切换
@@ -310,7 +310,7 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
     }
     @Override
     public Boolean checkBasePermission(String userId, String orgId,String tenantId){
-        // 判断用户在某个组织下绑定的角色，是否有基本权限
+        // 判断用户在某个组织下绑定的角色，是否有基础登录权限
         List<String> roles = roleService.getAllRoleIdsByUserIdAndOrgId(userId, orgId,tenantId);
         for (String roleId : roles) {
             if(authorizeService.existByObjId(roleId,tenantId)){

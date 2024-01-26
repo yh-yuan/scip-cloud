@@ -25,6 +25,12 @@ public class LoginModel implements Serializable {
      */
     private Integer verificationCodeNumber;
 
+    /**
+     * 登陆图标
+     * @return
+     */
+    private String loginIcon;
+
     public Integer getEnableVerificationCode() {
         return enableVerificationCode;
     }
@@ -40,4 +46,6 @@ public class LoginModel implements Serializable {
     public void setVerificationCodeNumber(Integer verificationCodeNumber) {
         this.verificationCodeNumber = verificationCodeNumber;
     }
+
+
 }

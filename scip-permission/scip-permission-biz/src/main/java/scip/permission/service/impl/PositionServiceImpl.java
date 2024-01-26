@@ -410,7 +410,7 @@ public class PositionServiceImpl extends ServiceImpl<PositionMapper, PositionEnt
                 .map(UserRelationEntity::getObjectId).collect(Collectors.toList());
         if (positionIds.size() > 0) {
             List<PositionEntity> positionEntities = this.listByIds(positionIds);
-            return positionEntities.stream().filter(p -> p.getOrganizeId().equals(organizeId)).collect(Collectors.toList());
+            return positionEntities.stream().filter(p -> p.getOrganizeId().equals(organizeId)&&tenantId.equals(p.getTenantId())).collect(Collectors.toList());
         } else {
             return new ArrayList<>();
         }

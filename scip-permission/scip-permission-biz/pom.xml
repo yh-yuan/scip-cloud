@@ -77,6 +77,17 @@
             <version>3.4.5-RELEASE</version>
             <scope>compile</scope>
         </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-system-biz</artifactId>
+            <version>3.4.5-RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-file-core</artifactId>
+            <version>3.4.5-RELEASE</version>
+        </dependency>
     </dependencies>
 
 

@@ -84,15 +84,4 @@ public class AuthUtil {
         }
         authApi.kickoutByToken(null, userId, tenantId);
     }
-
-    public static void kickoutByUserId(String userId,String tenantId){
-//        if(tenantId == null) {
-//            UserInfo userInfo = UserProvider.getUser();
-//            if (userInfo.getUserId() == null) {
-//                throw new RuntimeException("请设置UserInfo");
-//            }
-//            tenantId = userInfo.getTenantId();
-//        }
-        authApi.kickoutByToken(null, userId, tenantId);
-    }
 }

@@ -588,7 +588,7 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     @Override
     public List<String> getUnderOrganizations(String organizeId, String tenantId) {
         List<String> totalIds = new ArrayList<>();
-        this.getOrganizations(organizeId, this.getList(), totalIds,tenantId);
+        this.getOrganizations(organizeId, this.getListForTenant(tenantId), totalIds,tenantId);
         return totalIds;
     }
 
@@ -604,10 +604,17 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
         return totalIds;
     }
 
+    /**
+     *
+     * @param organizeId 组织id
+     * @param tenantId 租户id
+     * @return
+     */
     @Override
     public List<String> getUnderOrganizationss(String organizeId, String tenantId) {
         List<String> totalIds = new ArrayList<>();
-        this.getOrganizations(organizeId, this.getListForTenant(tenantId), totalIds);
+        List<OrganizeEntity> listForTenant = this.getListForTenant(tenantId);
+        this.getOrganizations(organizeId, listForTenant, totalIds);
         if (!userProvider.get().getIsAdministrator()) {
             // 得到有权限的组织
             List<String> collect = organizeAdministratorService.getListByAuthorizeForTenant(tenantId).stream().map(OrganizeEntity::getId).collect(Collectors.toList());
@@ -650,7 +657,7 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
      * @param totalIds
      */
     private void getOrganizations(String organizeId, List<OrganizeEntity> allIdList, List<String> totalIds) {
-        List<String> organizations = allIdList.stream().filter(org -> org.getParentId().equals(organizeId)).map(organize -> organize.getId()).collect(Collectors.toList());
+        List<String> organizations = allIdList.stream().filter(org -> org.getParentId().equals(organizeId)).map(OrganizeEntity::getId).collect(Collectors.toList());
         if (organizations.size() > 0) {
             totalIds.addAll(organizations);
             for (String id : organizations) {
@@ -666,7 +673,7 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
      * @param totalIds
      */
     private void getOrganizations(String organizeId, List<OrganizeEntity> allIdList, List<String> totalIds,String tenantId) {
-        List<String> organizations = allIdList.stream().filter(org -> org.getParentId().equals(organizeId)&&tenantId!=null&&!"".equals(tenantId)&&org.getTenantId().equals(tenantId)).map(OrganizeEntity::getId).collect(Collectors.toList());
+        List<String> organizations = allIdList.stream().filter(org -> org.getParentId().equals(organizeId)&&tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)&&org.getTenantId().equals(tenantId)).map(OrganizeEntity::getId).collect(Collectors.toList());
 
         if (organizations.size() > 0) {
             totalIds.addAll(organizations);

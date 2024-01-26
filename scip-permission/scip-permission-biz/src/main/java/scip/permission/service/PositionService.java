@@ -178,6 +178,13 @@ public interface PositionService extends IService<PositionEntity> {
      */
     List<PositionEntity> getListByOrgIdAndUserId(String organizeId, String userId);
 
+    /**
+     * 获取用户组织下的所有岗位
+     * @param organizeId 组织id
+     * @param userId 用户id
+     * @param tenantId 租户id
+     * @return
+     */
     List<PositionEntity> getListByOrgIdAndUserId(String organizeId, String userId,String tenantId);
 
     /**

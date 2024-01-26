@@ -3,7 +3,9 @@ package scip.permission.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectModel;
+import scip.base.ActionResult;
 import scip.base.UserInfo;
+import scip.base.entity.DictionaryTypeEntity;
 import scip.base.model.advancedquery.OnlineDynamicSqlModel;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
@@ -11,6 +13,7 @@ import scip.base.model.column.ColumnModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
+import scip.entity.TenantEntity;
 import scip.permission.entity.AuthorizeEntity;
 import scip.permission.model.authorize.*;
 
@@ -133,4 +136,14 @@ public interface TenantAuthorizeService extends IService<AuthorizeEntity> {
     List<ModuleFormModel> findFormsAdmin(Integer mark);
 
     void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType);
+
+    ActionResult treeView(List<DictionaryTypeEntity> data, String id);
+
+
+    /**
+     * 创建组织
+     *
+     * @param
+     */
+    void saveByTenant(TenantEntity tenantEntity);
 }

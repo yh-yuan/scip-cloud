@@ -7,6 +7,7 @@ import cn.hutool.core.text.StrPool;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -20,18 +21,26 @@ import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import scip.base.ActionResult;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
+import scip.base.entity.*;
 import scip.base.model.advancedquery.OnlineDynamicSqlModel;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
+import scip.base.model.dictionarydata.DictionaryDataInfoVO;
+import scip.base.model.dictionarytype.DictionaryTypeListVO;
+import scip.base.model.dictionarytype.DictionaryTypeModel;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
+import scip.base.model.dictionarytype.DictonaryTypeReturnVO;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.monitor.SystemModel;
 import scip.base.model.resource.ResourceModel;
+import scip.base.service.*;
 import scip.config.ConfigValueUtil;
+import scip.database.model.TenantVO;
 import scip.database.model.dto.PrepSqlDTO;
 import scip.database.sql.util.SqlFrameFastUtil;
 import scip.database.util.DataSourceUtil;
@@ -39,16 +48,16 @@ import scip.database.util.DbTypeUtil;
 import scip.database.util.JdbcUtil;
 import scip.database.util.TenantDataSourceUtil;
 import scip.emnus.SearchMethodEnum;
+import scip.entity.TenantEntity;
+import scip.permission.OrganizeApi;
 import scip.permission.constant.AuthorizeConst;
-import scip.permission.entity.AuthorizeEntity;
-import scip.permission.entity.OrganizeAdministratorEntity;
-import scip.permission.entity.RoleEntity;
-import scip.permission.entity.UserRelationEntity;
+import scip.permission.entity.*;
 import scip.permission.mapper.AuthorizeMapper;
 import scip.permission.mapper.ProjectMapper;
 import scip.permission.model.authorize.*;
 import scip.permission.service.*;
 import scip.util.*;
+import scip.util.treeutil.SumTree;
 
 import javax.sql.DataSource;
 import java.util.*;
@@ -105,6 +114,33 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
 
     @Autowired
     TenantAuthorizeService authorizeService;
+
+    @Autowired
+    private ModuleService moduleService;
+
+    @Autowired
+    private ModuleButtonService moduleButtonService;
+
+    @Autowired
+    private ModuleColumnService moduleColumnService;
+
+    @Autowired
+    private ModuleFormService moduleFormService;
+
+    @Autowired
+    private SystemService systemService;
+
+    @Autowired
+    private ModuleDataAuthorizeSchemeService moduleDataAuthorizeSchemeService;
+
+    @Autowired
+    private DictionaryTypeService dictionaryTypeService;
+
+    @Autowired
+    private DictionaryDataService dictionaryDataService;
+
+    @Autowired
+    private SysconfigService sysconfigService;
     @Override
     public AuthorizeVO getAuthorize(boolean isCache,String tenantId) {
         // 是否从缓冲里面获取权限
@@ -139,7 +175,7 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         List<ModuleFormModel> formsList = new ArrayList<>();
         List<SystemBaeModel> systemList = new ArrayList<>();
         List<DictionaryTypeVO> dictionaryTypeList = new ArrayList<>();
-
+        List<DictionaryDataInfoVO> dictionaryDataInfoVOs = new ArrayList<>();
 
 
         Boolean isAdmin = userInfo.getIsAdministrator();
@@ -190,21 +226,24 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
             //todo 批量插入
 //            AuthorizeVO authorizeModel = authorizeService.getAuthorize(true,saveBatchForm.getTenantId());
 
-            List<ModuleModel> moduleList = this.baseMapper.findModuleAdminByTenant("1",saveBatchForm.getTenantId());
-            List<ButtonModel> buttonList = this.baseMapper.findButtonAdminByTenant("1",saveBatchForm.getTenantId());
-            List<ColumnModel> columnList = this.baseMapper.findColumnAdminByTenant("1",saveBatchForm.getTenantId());
-            List<ResourceModel> resourceList = this.baseMapper.findResourceAdminByTenant("1",saveBatchForm.getTenantId());
-            List<ModuleFormModel> formsList = this.baseMapper.findFormsAdminByTenant("1",saveBatchForm.getTenantId());
-            List<SystemBaeModel> systemList = this.baseMapper.findSystemAdminByTenant("1",saveBatchForm.getTenantId());
-            List<DictionaryTypeVO> dictionaryTypeList = this.baseMapper.findDictionarytypeByTenant("1",saveBatchForm.getTenantId());
-            updateButton(buttonList,saveBatchForm.getButton(),saveBatchForm.getTenantId());
-            updateColumn(columnList,saveBatchForm.getColumn(),saveBatchForm.getTenantId());
-            updateForm(formsList,saveBatchForm.getForm(),saveBatchForm.getTenantId());
-            updateModule(moduleList,saveBatchForm.getModule(),saveBatchForm.getTenantId());
-            updateResource(resourceList,saveBatchForm.getResource(),saveBatchForm.getTenantId());
-            updateSystemIds(systemList,saveBatchForm.getSystemIds(),saveBatchForm.getTenantId());
-            updateDictionary(dictionaryTypeList,saveBatchForm.getDictionary(),saveBatchForm.getTenantId());
 
+//            List<ModuleModel> moduleList = this.baseMapper.findModuleAdminByTenant("1",saveBatchForm.getTenantId());
+//            List<ButtonModel> buttonList = this.baseMapper.findButtonAdminByTenant("1",saveBatchForm.getTenantId());
+//            List<ColumnModel> columnList = this.baseMapper.findColumnAdminByTenant("1",saveBatchForm.getTenantId());
+//            List<ResourceModel> resourceList = this.baseMapper.findResourceAdminByTenant("1",saveBatchForm.getTenantId());
+//            List<ModuleFormModel> formsList = this.baseMapper.findFormsAdminByTenant("1",saveBatchForm.getTenantId());
+//            List<SystemBaeModel> systemList = this.baseMapper.findSystemAdminByTenant("1",saveBatchForm.getTenantId());
+//            List<DictionaryTypeVO> dictionaryTypeList = this.baseMapper.findDictionarytypeByTenant("1",saveBatchForm.getTenantId());
+//            List<DictionaryDataInfoVO> dictionaryDataList = this.baseMapper.findDictionarydataByTenant("1",saveBatchForm.getTenantId());
+
+            updateButton(saveBatchForm.getButton(),saveBatchForm.getTenantId());
+            updateColumn(saveBatchForm.getColumn(),saveBatchForm.getTenantId());
+            updateForm(saveBatchForm.getForm(),saveBatchForm.getTenantId());
+            updateModule(saveBatchForm.getModule(),saveBatchForm.getTenantId());
+            updateResource(saveBatchForm.getResource(),saveBatchForm.getTenantId());
+            updateSystemIds(saveBatchForm.getSystemIds(),saveBatchForm.getTenantId());
+            updateDictionary(saveBatchForm.getDictionary(),saveBatchForm.getTenantId());
+            updateDictionarydata(saveBatchForm.getDictionarDatay(),saveBatchForm.getTenantId());
 //            UserInfo userInfo = userProvider.get();
 //            List<AuthorizeEntity> objectList = new ArrayList<>();
 //            List<AuthorizeEntity> authorizeList = new ArrayList<>();
@@ -268,230 +307,282 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         }
     }
 
-    public void updateButton(List<ButtonModel> buttonModels,String[] strings,String tenantId) {
-        List<ButtonModel> templateList = Optional.ofNullable(buttonModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ButtonModel> tenantList = Optional.ofNullable(buttonModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ButtonModel> modelMap = tenantList.stream().collect(Collectors.toMap(ButtonModel::getTemplateId,ButtonModel->ButtonModel));
-        Map<String,ButtonModel> templatelMap = templateList.stream().collect(Collectors.toMap(ButtonModel::getId,ButtonModel->ButtonModel));
+    public void updateButton(String[] strings,String tenantId) {
+        LambdaQueryWrapper<ModuleButtonEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<ModuleButtonEntity> moduleButtons = moduleButtonService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<ModuleButtonEntity> templateList = Optional.ofNullable(moduleButtons).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
+        List<ModuleButtonEntity> tenantList = Optional.ofNullable(moduleButtons).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,ModuleButtonEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleButtonEntity::getTemplateId,ModuleButtonEntity->ModuleButtonEntity));
+        Map<String,ModuleButtonEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleButtonEntity::getId,ModuleButtonEntity->ModuleButtonEntity));
         baseMapper.updateByTenant("base_modulebutton",tenantId);
-        List<ButtonModel> newButtonModels = new ArrayList<>();
-        List<ButtonModel> updateButtonModels = new ArrayList<>();
+        List<ModuleButtonEntity> saveOrUpdates = new ArrayList<>();
+//        List<ModuleButtonEntity> updateButtonModels = new ArrayList<>();
         for (String id : strings) {
-            ButtonModel buttonModelTenant = modelMap.get(id);
+            ModuleButtonEntity buttonModelTenant = modelMap.get(id);
             if (buttonModelTenant==null){
-                ButtonModel buttonModeltemplate = templatelMap.get(id);
+                ModuleButtonEntity buttonModeltemplate = templatelMap.get(id);
                 if (buttonModeltemplate!=null){
-                    ButtonModel buttonModel = new ButtonModel();
+                    ModuleButtonEntity buttonModel = new ModuleButtonEntity();
                     BeanUtils.copyProperties(buttonModeltemplate,buttonModel);
                     buttonModel.setId(RandomUtil.uuId());
                     buttonModel.setTenantId(tenantId);
                     buttonModel.setTemplateId(buttonModeltemplate.getId());
                     buttonModel.setDeleteMark(0);
-                    newButtonModels.add(buttonModel);
+                    saveOrUpdates.add(buttonModel);
                 }
             }else {
                 buttonModelTenant.setDeleteMark(0);
                 baseMapper.updateDeleteMarkByTenant("base_modulebutton",buttonModelTenant.getId());
-                updateButtonModels.add(buttonModelTenant);
+                saveOrUpdates.add(buttonModelTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(newButtonModels)){
-            baseMapper.insertBatch("base_modulebutton",newButtonModels);
-
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            moduleButtonService.saveOrUpdateBatch(saveOrUpdates);
         }
 
     }
-    public void updateModule(List<ModuleModel> moduleModels,String[] strings,String tenantId) {
-        List<ModuleModel> templateList = Optional.ofNullable(moduleModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ModuleModel> tenantList = Optional.ofNullable(moduleModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ModuleModel> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleModel::getTemplateId,ModuleModel->ModuleModel));
-        Map<String,ModuleModel> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleModel::getId,ModuleModel->ModuleModel));
+    public void updateModule(String[] strings,String tenantId) {
+        LambdaQueryWrapper<ModuleEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<ModuleEntity> moduleEntities = moduleService.getBaseMapper().selectList(lambdaQueryWrapper);
+
+        List<ModuleEntity> templateList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
+        List<ModuleEntity> tenantList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,ModuleEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleEntity::getTemplateId,ModuleEntity->ModuleEntity));
+        Map<String,ModuleEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleEntity::getId,ModuleEntity->ModuleEntity));
         baseMapper.updateByTenant("base_module",tenantId);
-        List<ModuleModel> newModuleModels = new ArrayList<>();
-        List<ModuleModel> updateModuleModels = new ArrayList<>();
+        List<ModuleEntity> saveOrUpdates = new ArrayList<>();
+//        List<ModuleEntity> updateModuleModels = new ArrayList<>();
         for (String id : strings) {
-            ModuleModel moduleModelTenant = modelMap.get(id);
+            ModuleEntity moduleModelTenant = modelMap.get(id);
             if (moduleModelTenant==null){
-                ModuleModel ModuleModeltemplate = templatelMap.get(id);
+                ModuleEntity ModuleModeltemplate = templatelMap.get(id);
                 if (ModuleModeltemplate!=null){
-                    ModuleModel moduleModel = new ModuleModel();
+                    ModuleEntity moduleModel = new ModuleEntity();
                     BeanUtils.copyProperties(ModuleModeltemplate,moduleModel);
                     moduleModel.setId(RandomUtil.uuId());
                     moduleModel.setTenantId(tenantId);
                     moduleModel.setTemplateId(ModuleModeltemplate.getId());
                     moduleModel.setDeleteMark(0);
-                    newModuleModels.add(moduleModel);
+                    saveOrUpdates.add(moduleModel);
                 }
             }else {
                 moduleModelTenant.setDeleteMark(0);
-                baseMapper.updateDeleteMarkByTenant("base_module",moduleModelTenant.getId());
-                updateModuleModels.add(moduleModelTenant);
+//                baseMapper.updateDeleteMarkByTenant("base_module",moduleModelTenant.getId());
+                saveOrUpdates.add(moduleModelTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(newModuleModels)){
-            baseMapper.insertBatch("base_module",newModuleModels);
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            moduleService.saveOrUpdateBatch(saveOrUpdates);
         }
 
     }
-    public void updateColumn(List<ColumnModel> columnModelc,String[] strings,String tenantId) {
-        List<ColumnModel> templateList = Optional.ofNullable(columnModelc).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ColumnModel> tenantList = Optional.ofNullable(columnModelc).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ColumnModel> modelMap = tenantList.stream().collect(Collectors.toMap(ColumnModel::getTemplateId,ModuleModel->ModuleModel));
-        Map<String,ColumnModel> templatelMap = templateList.stream().collect(Collectors.toMap(ColumnModel::getId,ModuleModel->ModuleModel));
+    public void updateColumn(String[] strings,String tenantId) {
+        LambdaQueryWrapper<ModuleColumnEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<ModuleColumnEntity> moduleColumns = moduleColumnService.getBaseMapper().selectList(lambdaQueryWrapper);
+
+        List<ModuleColumnEntity> templateList = Optional.ofNullable(moduleColumns).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
+        List<ModuleColumnEntity> tenantList = Optional.ofNullable(moduleColumns).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,ModuleColumnEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleColumnEntity::getTemplateId,ModuleColumnEntity->ModuleColumnEntity));
+        Map<String,ModuleColumnEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleColumnEntity::getId,ModuleColumnEntity->ModuleColumnEntity));
         baseMapper.updateByTenant("base_modulecolumn",tenantId);
-        List<ColumnModel> newModuleModels = new ArrayList<>();
-        List<ColumnModel> updateModuleModels = new ArrayList<>();
+//        List<ModuleColumnEntity> newModuleModels = new ArrayList<>();
+        List<ModuleColumnEntity> saveOrUpdates = new ArrayList<>();
         for (String id : strings) {
-            ColumnModel columnModellTenant = modelMap.get(id);
-            if (columnModellTenant==null){
-                ColumnModel columnModeltemplate = templatelMap.get(id);
-                if (columnModeltemplate!=null){
-                    ColumnModel columnModel = new ColumnModel();
-                    BeanUtils.copyProperties(columnModeltemplate,columnModel);
+            ModuleColumnEntity modellTenant = modelMap.get(id);
+            if (modellTenant==null){
+                ModuleColumnEntity modeltemplate = templatelMap.get(id);
+                if (modeltemplate!=null){
+                    ModuleColumnEntity columnModel = new ModuleColumnEntity();
+                    BeanUtils.copyProperties(modeltemplate,columnModel);
                     columnModel.setId(RandomUtil.uuId());
                     columnModel.setTenantId(tenantId);
-                    columnModel.setTemplateId(columnModeltemplate.getId());
+                    columnModel.setTemplateId(modeltemplate.getId());
                     columnModel.setDeleteMark(0);
-                    newModuleModels.add(columnModel);
+                    saveOrUpdates.add(columnModel);
                 }
             }else {
-                columnModellTenant.setDeleteMark(0);
-                baseMapper.updateDeleteMarkByTenant("base_modulecolumn",columnModellTenant.getId());
-                updateModuleModels.add(columnModellTenant);
+                modellTenant.setDeleteMark(0);
+//                baseMapper.updateDeleteMarkByTenant("base_modulecolumn",columnModellTenant.getId());
+                saveOrUpdates.add(modellTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(newModuleModels)){
-            baseMapper.insertBatch("base_modulecolumn",newModuleModels);
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+//            baseMapper.insertBatch("base_modulecolumn",newModuleModels);
+            moduleColumnService.saveOrUpdateBatch(saveOrUpdates);
         }
     }
-    public void updateResource(List<ResourceModel> resourceModels,String[] strings,String tenantId) {
-        List<ResourceModel> templateList = Optional.ofNullable(resourceModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ResourceModel> tenantList = Optional.ofNullable(resourceModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ResourceModel> modelMap = tenantList.stream().collect(Collectors.toMap(ResourceModel::getTemplateId,ResourceModel->ResourceModel));
-        Map<String,ResourceModel> templatelMap = templateList.stream().collect(Collectors.toMap(ResourceModel::getId,ResourceModel->ResourceModel));
+    public void updateResource(String[] strings,String tenantId) {
+        LambdaQueryWrapper<ModuleDataAuthorizeSchemeEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<ModuleDataAuthorizeSchemeEntity> modules = moduleDataAuthorizeSchemeService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<ModuleDataAuthorizeSchemeEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
+        List<ModuleDataAuthorizeSchemeEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,ModuleDataAuthorizeSchemeEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleDataAuthorizeSchemeEntity::getTemplateId,ModuleDataAuthorizeSchemeEntity->ModuleDataAuthorizeSchemeEntity));
+        Map<String,ModuleDataAuthorizeSchemeEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleDataAuthorizeSchemeEntity::getId,ModuleDataAuthorizeSchemeEntity->ModuleDataAuthorizeSchemeEntity));
+
         baseMapper.updateByTenant("base_moduledataauthorizescheme",tenantId);
-        List<ResourceModel> newResourceModels = new ArrayList<>();
-        List<ResourceModel> updateResourceModels = new ArrayList<>();
+        List<ModuleDataAuthorizeSchemeEntity> saveOrUpdates = new ArrayList<>();
+//        List<ModuleDataAuthorizeSchemeEntity> updateResourceModels = new ArrayList<>();
         for (String id : strings) {
-            ResourceModel resourceModelTenant = modelMap.get(id);
+            ModuleDataAuthorizeSchemeEntity resourceModelTenant = modelMap.get(id);
             if (resourceModelTenant==null){
-                ResourceModel resourceModeltemplate = templatelMap.get(id);
+                ModuleDataAuthorizeSchemeEntity resourceModeltemplate = templatelMap.get(id);
                 if (resourceModeltemplate!=null){
-                    ResourceModel resourceModel = new ResourceModel();
+                    ModuleDataAuthorizeSchemeEntity resourceModel = new ModuleDataAuthorizeSchemeEntity();
                     BeanUtils.copyProperties(resourceModeltemplate,resourceModel);
                     resourceModel.setId(RandomUtil.uuId());
                     resourceModel.setTenantId(tenantId);
                     resourceModel.setTemplateId(resourceModeltemplate.getId());
                     resourceModel.setDeleteMark(0);
-                    newResourceModels.add(resourceModel);
+                    saveOrUpdates.add(resourceModel);
                 }
             }else {
                 resourceModelTenant.setDeleteMark(0);
-                baseMapper.updateDeleteMarkByTenant("base_moduledataauthorizescheme",resourceModelTenant.getId());
-                updateResourceModels.add(resourceModelTenant);
+//                baseMapper.updateDeleteMarkByTenant("base_moduledataauthorizescheme",resourceModelTenant.getId());
+                saveOrUpdates.add(resourceModelTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(newResourceModels)){
-            baseMapper.insertBatch("base_moduledataauthorizescheme",newResourceModels);
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            moduleDataAuthorizeSchemeService.saveOrUpdateBatch(saveOrUpdates);
+//            baseMapper.insertBatch("base_moduledataauthorizescheme",newResourceModels);
         }
 
     }
-    public void updateForm(List<ModuleFormModel> moduleFormModels,String[] strings,String tenantId) {
-        List<ModuleFormModel> templateList = Optional.ofNullable(moduleFormModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ModuleFormModel> tenantList = Optional.ofNullable(moduleFormModels).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ModuleFormModel> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleFormModel::getTemplateId,ModuleFormModel->ModuleFormModel));
-        Map<String,ModuleFormModel> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleFormModel::getId,ModuleFormModel->ModuleFormModel));
+    public void updateForm(String[] strings,String tenantId) {
+        LambdaQueryWrapper<ModuleFormEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<ModuleFormEntity> moduleForms = moduleFormService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<ModuleFormEntity> templateList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
+        List<ModuleFormEntity> tenantList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,ModuleFormEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleFormEntity::getTemplateId,ModuleFormEntity->ModuleFormEntity));
+        Map<String,ModuleFormEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleFormEntity::getId,ModuleFormEntity->ModuleFormEntity));
         baseMapper.updateByTenant("base_moduleform",tenantId);
-        List<ModuleFormModel> newModuleFormModels = new ArrayList<>();
-        List<ModuleFormModel> updateModuleFormModels = new ArrayList<>();
+        List<ModuleFormEntity> saveOrUpdates = new ArrayList<>();
+//        List<ModuleFormModel> updateModuleFormModels = new ArrayList<>();
         for (String id : strings) {
-            ModuleFormModel moduleFormModelTenant = modelMap.get(id);
-            if (moduleFormModelTenant==null){
-                ModuleFormModel moduleFormModeltemplate = templatelMap.get(id);
-                if (moduleFormModeltemplate!=null){
-                    ModuleFormModel moduleFormModel = new ModuleFormModel();
-                    BeanUtils.copyProperties(moduleFormModeltemplate,moduleFormModel);
-                    moduleFormModel.setId(RandomUtil.uuId());
-                    moduleFormModel.setTenantId(tenantId);
-                    moduleFormModel.setTemplateId(moduleFormModeltemplate.getId());
-                    moduleFormModel.setDeleteMark(0);
-                    newModuleFormModels.add(moduleFormModel);
+            ModuleFormEntity moduleTenant = modelMap.get(id);
+            if (moduleTenant==null){
+                ModuleFormEntity moduletemplate = templatelMap.get(id);
+                if (moduletemplate!=null){
+                    ModuleFormEntity moduleModel = new ModuleFormEntity();
+                    BeanUtils.copyProperties(moduletemplate,moduleModel);
+                    moduleModel.setId(RandomUtil.uuId());
+                    moduleModel.setTenantId(tenantId);
+                    moduleModel.setTemplateId(moduletemplate.getId());
+                    moduleModel.setDeleteMark(0);
+                    saveOrUpdates.add(moduleModel);
                 }
             }else {
-                moduleFormModelTenant.setDeleteMark(0);
-                baseMapper.updateDeleteMarkByTenant("base_moduleform",moduleFormModelTenant.getId());
-                updateModuleFormModels.add(moduleFormModelTenant);
+                moduleTenant.setDeleteMark(0);
+                saveOrUpdates.add(moduleTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(newModuleFormModels)){
-            baseMapper.insertBatch("base_moduleform",newModuleFormModels);
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            moduleFormService.saveOrUpdateBatch(saveOrUpdates);
         }
 
     }
-    public void updateSystemIds(List<SystemBaeModel> systemId, String[] strings, String tenantId) {
+    public void updateSystemIds( String[] strings, String tenantId) {
+        LambdaQueryWrapper<SystemEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<SystemEntity> moduleForms = systemService.getBaseMapper().selectList(lambdaQueryWrapper);
 
-        List<SystemBaeModel> templateList = Optional.ofNullable(systemId).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<SystemBaeModel> tenantList = Optional.ofNullable(systemId).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,SystemBaeModel> modelMap = tenantList.stream().collect(Collectors.toMap(SystemBaeModel::getTemplateId,SystemBaeModel->SystemBaeModel));
-        Map<String,SystemBaeModel> templatelMap = templateList.stream().collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
+        List<SystemEntity> templateList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
+        List<SystemEntity> tenantList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,SystemEntity> modelMap = tenantList.stream().collect(Collectors.toMap(SystemEntity::getTemplateId,SystemEntity->SystemEntity));
+        Map<String,SystemEntity> templatelMap = templateList.stream().collect(Collectors.toMap(SystemEntity::getId,SystemEntity->SystemEntity));
         baseMapper.updateByTenant("base_system",tenantId);
-        List<SystemBaeModel> newSystemBaeModels = new ArrayList<>();
-        List<SystemBaeModel> updateSystemBaeModels = new ArrayList<>();
+//        List<SystemEntity> newSystemBaeModels = new ArrayList<>();
+        List<SystemEntity> saveOrUpdates = new ArrayList<>();
         for (String id : strings) {
-            SystemBaeModel systemBaeModelTenant = modelMap.get(id);
+            SystemEntity systemBaeModelTenant = modelMap.get(id);
             if (systemBaeModelTenant==null){
-                SystemBaeModel systemBaeModelTemplate = templatelMap.get(id);
+                SystemEntity systemBaeModelTemplate = templatelMap.get(id);
                 if (systemBaeModelTemplate!=null){
-                    SystemBaeModel systemModel = new SystemBaeModel();
+                    SystemEntity systemModel = new SystemEntity();
                     BeanUtils.copyProperties(systemBaeModelTemplate,systemModel);
                     systemModel.setId(RandomUtil.uuId());
                     systemModel.setTenantId(tenantId);
                     systemModel.setTemplateId(systemBaeModelTemplate.getId());
                     systemModel.setDeleteMark(0);
                     systemModel.setEnabledMark(1);
-                    newSystemBaeModels.add(systemModel);
+                    saveOrUpdates.add(systemModel);
                 }
             }else {
                 systemBaeModelTenant.setDeleteMark(0);
-                baseMapper.updateDeleteMarkByTenant("base_system",systemBaeModelTenant.getId());
-                updateSystemBaeModels.add(systemBaeModelTenant);
+//                baseMapper.updateDeleteMarkByTenant("base_system",systemBaeModelTenant.getId());
+                saveOrUpdates.add(systemBaeModelTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(newSystemBaeModels)){
-            baseMapper.insertBatch("base_system",newSystemBaeModels);
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            systemService.saveOrUpdateBatch(saveOrUpdates);
+//            baseMapper.insertBatch("base_system",newSystemBaeModels);
         }
 
     }
-    public void updateDictionary(List<DictionaryTypeVO> dictionaryTypes, String[] strings, String tenantId) {
-
-        List<DictionaryTypeVO> templateList = Optional.ofNullable(dictionaryTypes).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<DictionaryTypeVO> tenantList = Optional.ofNullable(dictionaryTypes).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,DictionaryTypeVO> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryTypeVO::getTemplateId,DictionaryTypeVO->DictionaryTypeVO));
-        Map<String,DictionaryTypeVO> templatelMap = templateList.stream().collect(Collectors.toMap(DictionaryTypeVO::getId,DictionaryTypeVO->DictionaryTypeVO));
+    public void updateDictionary( String[] strings, String tenantId) {
+        LambdaQueryWrapper<DictionaryTypeEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<DictionaryTypeEntity> modules = dictionaryTypeService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<DictionaryTypeEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        List<DictionaryTypeEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && tenantId.equals(a.getTenantId())).collect(Collectors.toList());
+        Map<String,DictionaryTypeEntity> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryTypeEntity::getTemplateId,DictionaryTypeEntity->DictionaryTypeEntity));
+        Map<String,DictionaryTypeEntity> templatelMap = templateList.stream().collect(Collectors.toMap(DictionaryTypeEntity::getId,DictionaryTypeEntity->DictionaryTypeEntity));
         baseMapper.updateByTenant("base_dictionarytype",tenantId);
-        List<DictionaryTypeVO> news = new ArrayList<>();
-        List<DictionaryTypeVO> updates = new ArrayList<>();
+        List<DictionaryTypeEntity> saveOrUpdates = new ArrayList<>();
         for (String id : strings) {
-            DictionaryTypeVO dictionaryTypeVOTenant = modelMap.get(id);
+            DictionaryTypeEntity dictionaryTypeVOTenant = modelMap.get(id);
             if (dictionaryTypeVOTenant==null){
-                DictionaryTypeVO dictionaryTypeVOTemplate = templatelMap.get(id);
+                DictionaryTypeEntity dictionaryTypeVOTemplate = templatelMap.get(id);
                 if (dictionaryTypeVOTemplate!=null){
-                    DictionaryTypeVO dictionaryType = new DictionaryTypeVO();
+                    DictionaryTypeEntity dictionaryType = new DictionaryTypeEntity();
                     BeanUtils.copyProperties(dictionaryTypeVOTemplate,dictionaryType);
                     dictionaryType.setId(RandomUtil.uuId());
                     dictionaryType.setTenantId(tenantId);
                     dictionaryType.setTemplateId(dictionaryTypeVOTemplate.getId());
                     dictionaryType.setDeleteMark(0);
-                    news.add(dictionaryType);
+                    saveOrUpdates.add(dictionaryType);
                 }
             }else {
                 dictionaryTypeVOTenant.setDeleteMark(0);
-                baseMapper.updateDeleteMarkByTenant("base_dictionarytype",dictionaryTypeVOTenant.getId());
-                updates.add(dictionaryTypeVOTenant);
+//                baseMapper.updateDeleteMarkByTenant("base_dictionarytype",dictionaryTypeVOTenant.getId());
+                saveOrUpdates.add(dictionaryTypeVOTenant);
             }
         }
-        if (CollectionUtil.isNotEmpty(news)){
-            baseMapper.insertBatch("base_dictionarytype",news);
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            dictionaryTypeService.saveOrUpdateBatch(saveOrUpdates);
+//            baseMapper.insertBatch("base_dictionarytype",news);
+        }
+    }
+
+    public void updateDictionarydata(String[] strings, String tenantId) {
+        LambdaQueryWrapper<DictionaryDataEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<DictionaryDataEntity> modules = dictionaryDataService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<DictionaryDataEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        List<DictionaryDataEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        Map<String,DictionaryDataEntity> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryDataEntity::getTemplateId,DictionaryDataEntity->DictionaryDataEntity));
+        Map<String,DictionaryDataEntity> templatelMap = templateList.stream().collect(Collectors.toMap(DictionaryDataEntity::getId,DictionaryDataEntity->DictionaryDataEntity));
+        baseMapper.updateByTenant("base_dictionarydata",tenantId);
+        List<DictionaryDataEntity> saveOrUpdates = new ArrayList<>();
+//        List<DictionaryDataEntity> updates = new ArrayList<>();
+        for (String id : strings) {
+            DictionaryDataEntity dictionaryVOTenant = modelMap.get(id);
+            if (dictionaryVOTenant==null){
+                DictionaryDataEntity dictionaryVOTemplate = templatelMap.get(id);
+                if (dictionaryVOTemplate!=null){
+                    DictionaryDataEntity dictionaryData = new DictionaryDataEntity();
+                    BeanUtils.copyProperties(dictionaryVOTemplate,dictionaryData);
+                    dictionaryData.setId(RandomUtil.uuId());
+                    dictionaryData.setTenantId(tenantId);
+                    dictionaryData.setTemplateId(dictionaryVOTemplate.getId());
+                    dictionaryData.setDeleteMark(0);
+                    saveOrUpdates.add(dictionaryData);
+                }
+            }else {
+                dictionaryVOTenant.setDeleteMark(0);
+//                baseMapper.updateDeleteMarkByTenant("base_dictionarydata",dictionaryVOTenant.getId());
+                saveOrUpdates.add(dictionaryVOTenant);
+            }
+        }
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            dictionaryDataService.saveOrUpdateBatch(saveOrUpdates);
+//            baseMapper.insertBatch("base_dictionarydata",news);
         }
     }
 
@@ -1122,6 +1213,105 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
     @Override
     public List<ModuleFormModel> findFormsAdmin(Integer mark) {
         return this.baseMapper.findFormsAdmin(mark);
+    }
+
+
+    public ActionResult treeView(List<DictionaryTypeEntity> data, String id) {
+        List<String> idDatas = new ArrayList<>();
+        List<String> idAlls = new ArrayList<>();
+
+        List<DictionaryDataInfoVO> dictionaryDataInfoList = this.baseMapper.findDictionarydataByTenant("1",id);
+        List<DictionaryDataInfoVO> templateDataList = Optional.ofNullable(dictionaryDataInfoList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        List<DictionaryDataInfoVO> tenantLDataist = Optional.ofNullable(dictionaryDataInfoList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && id.equals(a.getTenantId())).collect(Collectors.toList());
+        Map<String,DictionaryDataInfoVO> modelDataMap = tenantLDataist.stream().collect(Collectors.toMap(DictionaryDataInfoVO::getTemplateId, DictionaryTypeEntity->DictionaryTypeEntity));
+
+        for (DictionaryDataInfoVO dictionaryTypeModel:templateDataList) {
+            idAlls.add(dictionaryTypeModel.getId());
+            DictionaryDataInfoVO model = modelDataMap.get(dictionaryTypeModel.getId());
+            dictionaryTypeModel.setFullName(dictionaryTypeModel.getFullName());
+            dictionaryTypeModel.setNewFullName((model!=null?model.getFullName():null));
+            dictionaryTypeModel.setDeleteMark(model!=null?String.valueOf(model.getDeleteMark()):null);
+            if (model!=null && model.getDeleteMark().equals("0")){
+                idDatas.add(dictionaryTypeModel.getId());
+            }
+        }
+        Map<String,List<DictionaryDataInfoVO>> dataMap = Optional.ofNullable(templateDataList).orElse(new ArrayList<>()).stream().filter(a->a.getDictionaryTypeId()!=null).collect(Collectors.groupingBy(DictionaryDataInfoVO::getDictionaryTypeId));
+        List<DictionaryTypeEntity> templateList = Optional.ofNullable(data).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        List<DictionaryTypeEntity> tenantList = Optional.ofNullable(data).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && id.equals(a.getTenantId())).collect(Collectors.toList());
+        Map<String,DictionaryTypeEntity> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryTypeEntity::getTemplateId, DictionaryTypeEntity->DictionaryTypeEntity));
+        List<String> ids = new ArrayList<>();
+        List<DictionaryTypeModel> voListVO = JsonUtil.getJsonToList(templateList, DictionaryTypeModel.class);
+        for (DictionaryTypeModel dictionaryTypeModel:voListVO) {
+            DictionaryTypeEntity model = modelMap.get(dictionaryTypeModel.getId());
+            dictionaryTypeModel.setFullName(dictionaryTypeModel.getFullName());
+            dictionaryTypeModel.setNewFullName((model!=null?model.getFullName():null));
+            dictionaryTypeModel.setDeleteMark(model!=null?String.valueOf(model.getDeleteMark()):null);
+            dictionaryTypeModel.setDataList(dataMap.get(dictionaryTypeModel.getId()));
+            if (model!=null && model.getDeleteMark().equals(0)){
+                ids.add(dictionaryTypeModel.getId());
+            }
+        }
+        List<SumTree<DictionaryTypeModel>> sumTrees = scip.util.treeutil.TreeDotUtils.convertListToTreeDot(voListVO);
+        List<DictionaryTypeListVO> list = JsonUtil.getJsonToList(sumTrees, DictionaryTypeListVO.class);
+        List<DictionaryTypeListVO> listVo = new LinkedList<>();
+        for (DictionaryTypeListVO dictionaryTypeListVO : list) {
+
+            if ("-1".equals(dictionaryTypeListVO.getParentId())) {
+                listVo.add(dictionaryTypeListVO);
+            }
+        }
+        List<String> moduleModeId = listVo.stream().map(t -> t.getId()).collect(Collectors.toList());
+//        ListVO<DictionaryTypeListVO> vo = new ListVO<>();
+        DictonaryTypeReturnVO dictonaryTypeReturnVO = new DictonaryTypeReturnVO();
+        dictonaryTypeReturnVO.setList(listVo);
+        dictonaryTypeReturnVO.setIds(ids);
+        dictonaryTypeReturnVO.setAll(moduleModeId);
+
+        dictonaryTypeReturnVO.setDataAll(idAlls);
+        dictonaryTypeReturnVO.setDataIds(idDatas);
+        dictonaryTypeReturnVO.setDataIds(idDatas);
+
+
+        return ActionResult.success(dictonaryTypeReturnVO);
+    }
+
+    public void saveByTenant(TenantEntity tenantEntity){
+        saveOrganizationByTenant(tenantEntity);
+        saveSystemConfigByTenant(tenantEntity.getId());
+    }
+    public void saveOrganizationByTenant(TenantEntity tenantEntity){
+        OrganizeEntity organizeEntity = new OrganizeEntity();
+        organizeEntity.setCategory("company");
+        organizeEntity.setId(RandomUtil.uuId());
+        organizeEntity.setEnCode(tenantEntity.getEnCode());
+        organizeEntity.setCreatorUserId(userProvider.get().getUserId());
+        organizeEntity.setCreatorTime(new Date());
+        organizeEntity.setEnabledMark(1);
+        organizeEntity.setParentId("-1");
+        organizeEntity.setFullName("顶级组织");
+        organizeEntity.setOrganizeIdTree(organizeEntity.getId());
+        organizeEntity.setTenantId(tenantEntity.getId());
+        organizeService.getBaseMapper().insert(organizeEntity);
+
+    }
+
+
+    public void saveSystemConfigByTenant(String id){
+        LambdaQueryWrapper<SysConfigEntity> lambdaQueryWrapper =new LambdaQueryWrapper<>();
+        List<SysConfigEntity> modules = sysconfigService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<SysConfigEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        List<SysConfigEntity> saveOrUpdates = new ArrayList<>();
+        for (SysConfigEntity sysConfigEntity : templateList) {
+            SysConfigEntity newSysConfigEntity = new SysConfigEntity();
+            BeanUtils.copyProperties(sysConfigEntity,newSysConfigEntity);
+            newSysConfigEntity.setId(RandomUtil.uuId());
+            newSysConfigEntity.setTenantId(id);
+            newSysConfigEntity.setTemplateId(sysConfigEntity.getId());
+            saveOrUpdates.add(newSysConfigEntity);
+        }
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            sysconfigService.saveOrUpdateBatch(saveOrUpdates);
+        }
     }
 
 }

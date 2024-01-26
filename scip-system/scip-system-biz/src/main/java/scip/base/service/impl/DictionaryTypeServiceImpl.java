@@ -41,9 +41,7 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().orderByAsc(DictionaryTypeEntity::getSortCode)
                 .orderByDesc(DictionaryTypeEntity::getCreatorTime);
-        List<DictionaryTypeEntity> list = this.list(queryWrapper);
-        list = Optional.ofNullable(list).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        return list;
+        return this.list(queryWrapper);
     }
 
     @Override

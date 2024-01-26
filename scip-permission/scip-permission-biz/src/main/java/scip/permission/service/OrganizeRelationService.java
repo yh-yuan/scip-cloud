@@ -61,6 +61,13 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      */
     Boolean existByRoleIdAndOrgId(String roleId, String organizeId);
 
+    /**
+     * 是否存在组织角色关联关系
+     * @param roleId 角色id
+     * @param organizeId 组织id
+     * @param tenantId 租户id
+     * @return
+     */
     Boolean existByRoleIdAndOrgId(String roleId, String organizeId,String tenantId);
 
     Boolean existByObjTypeAndOrgId(String objectType, String organizeId);
@@ -92,6 +99,14 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      */
     String autoGetMajorPositionId(String userId, String changeToMajorOrgId, String currentMajorPosId);
 
+    /**
+     * 自动获取当前组织下的默认岗位
+     * @param userId 用户id
+     * @param changeToMajorOrgId 切换组织id
+     * @param currentMajorPosId 原本的岗位id
+     * @param tenantId 租户ID
+     * @return
+     */
     String autoGetMajorPositionId(String userId, String changeToMajorOrgId, String currentMajorPosId,String tenantId);
 
     /**
@@ -103,6 +118,14 @@ public interface OrganizeRelationService extends IService<OrganizeRelationEntity
      */
     String autoGetMajorOrganizeId(String userId, List<String> orgIds, String currentMajorOrgId);
 
+    /**
+     * 自动获取有登陆权限的组织ID
+     * @param userId 用户id
+     * @param orgIds 组织id集合
+     * @param currentMajorOrgId 当前默认组织id
+     * @param tenantId 租户id
+     * @return
+     */
     String autoGetMajorOrganizeId(String userId, List<String> orgIds, String currentMajorOrgId,String tenantId);
 
     /**

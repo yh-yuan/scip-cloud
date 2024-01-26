@@ -261,8 +261,8 @@ public interface OrganizeService extends IService<OrganizeEntity> {
     /**
      * 获取所有当前用户的组织及子组织
      *
-     * @param organizeId
-     * @param tenantId
+     * @param organizeId 组织id
+     * @param tenantId 租户id
      * @return
      */
     List<String> getUnderOrganizations(String organizeId,String tenantId);

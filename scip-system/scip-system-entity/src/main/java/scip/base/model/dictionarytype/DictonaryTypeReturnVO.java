@@ -10,4 +10,8 @@ public class DictonaryTypeReturnVO {
     List<String> ids;
     //all字段里面不包括菜单id
     List<String> all;
+
+    List<String> dataIds;
+    //all字段里面不包括菜单id
+    List<String> dataAll;
 }

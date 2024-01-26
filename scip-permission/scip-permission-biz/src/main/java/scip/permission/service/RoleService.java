@@ -49,6 +49,8 @@ public interface RoleService extends IService<RoleEntity> {
      */
     List<RoleEntity> getListByUserId(String userId);
 
+    List<RoleEntity> getListByUserId(String userId,String tenantId);
+
     /**
      * 组织底下所有角色
      * @param userId
@@ -76,6 +78,13 @@ public interface RoleService extends IService<RoleEntity> {
      */
     List<String> getAllRoleIdsByUserIdAndOrgId(String userId, String orgId);
 
+    /**
+     * 获取用户组织底下，及全局的角色
+     * @param userId 用户id
+     * @param orgId 组织id
+     * @param tenantId 租户id
+     * @return
+     */
     List<String> getAllRoleIdsByUserIdAndOrgId(String userId, String orgId,String tenantId);
 
     /**
@@ -210,4 +219,5 @@ public interface RoleService extends IService<RoleEntity> {
 
 
 
-}
+
+    }

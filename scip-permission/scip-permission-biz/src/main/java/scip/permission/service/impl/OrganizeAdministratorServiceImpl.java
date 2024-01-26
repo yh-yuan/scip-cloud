@@ -75,7 +75,7 @@ public class OrganizeAdministratorServiceImpl extends ServiceImpl<OrganizeAdminI
     @Override
     public List<OrganizeAdministratorEntity> getOrganizeAdministratorEntity(String userId,String tenantId) {
         QueryWrapper<OrganizeAdministratorEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
             queryWrapper.lambda().eq(OrganizeAdministratorEntity::getTenantId,tenantId);
         }
         if ("Oracle".equals(dataSourceUtil.getDbType()) || "DM".equals(dataSourceUtil.getDbType())) {
@@ -248,6 +248,11 @@ public class OrganizeAdministratorServiceImpl extends ServiceImpl<OrganizeAdminI
         return organizeName;
     }
 
+    /**
+     * 获取当前用户的机构分级管理员
+     * @param tenantId 租户id
+     * @return
+     */
     @Override
     public List<OrganizeEntity> getListByAuthorizeForTenant(String tenantId) {
         // 通过权限转树

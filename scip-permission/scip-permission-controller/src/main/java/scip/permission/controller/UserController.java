@@ -1630,6 +1630,8 @@ public class UserController implements UserApi {
         if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
             entity.setTenantId(tenantId);
         }
+        //设置租户管理员
+        entity.setRoleId("513981912872651013");
         //获取头像
         String oldHeadIcon = entity.getHeadIcon();
         if (StringUtil.isEmpty(oldHeadIcon)) {
@@ -1672,9 +1674,8 @@ public class UserController implements UserApi {
     /**
      * 获取用户列表,添加租户id
      *
-     * @param pagination 分页参数
-     * @return ignore
      */
+    /*
     @Override
     @ApiOperation("获取用户列表")
     @GetMapping("/User/{tenantId}")
@@ -1690,9 +1691,7 @@ public class UserController implements UserApi {
             for (UserEntity userEntity : userList) {
                 UserListVO userVO = JsonUtil.getJsonToBean(userEntity, UserListVO.class);
                 // 时间小于当前时间则判断已解锁
-                /**
-                 * 添加非空检查
-                 */
+
                 if (userVO.getEnabledMark() != null && userVO.getEnabledMark() != 0) {
                     if (Objects.nonNull(userEntity.getUnlockTime()) && userEntity.getUnlockTime().getTime() > System.currentTimeMillis()) {
                         userVO.setEnabledMark(2);
@@ -1732,6 +1731,7 @@ public class UserController implements UserApi {
             PaginationVO paginationVO = JsonUtil.getJsonToBean(pagination, PaginationVO.class);
             return ActionResult.page(list, paginationVO);
         }
+        */
 
     @Override
     public ActionResult<String> deleteForTenant(String id, String tenantId) {
@@ -1783,20 +1783,18 @@ public class UserController implements UserApi {
         // 如果是管理员的话
         if ("1".equals(String.valueOf(originUser.getIsAdministrator()))) {
             UserInfo operatorUser = userProvider.get();
-            log.info("进入token");
+            log.info("获取token");
             // 管理员可以修改自己，但是无法修改其他管理员
             if (operatorUser.getIsAdministrator()) {
                 if (originUser.getEnabledMark() != 0 && entity.getEnabledMark() == 0) {
                     return ActionResult.fail("无法禁用管理员用户");
                 }
-                //暂时解决token无法读取
-                /*
+                log.info("准备获取token的userId");
                 if (!"admin".equals(userService.getInfoForTenantId(operatorUser.getUserId(),tenantId).getAccount())) {
                     if (operatorUser.getUserId()!=null&&!operatorUser.getUserId().equals(id)) {
                         return ActionResult.fail("管理员只能修改自己，不能修改其他管理员");
                     }
                 }
-                */
             } else {
                 return ActionResult.fail("无法修改管理员账户");
             }
@@ -1810,8 +1808,8 @@ public class UserController implements UserApi {
                 return ActionResult.fail("账户名称不能重复");
             }
         }
-        // 验证是否有十级,验证是否是自己的下属
-        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId());
+        // 验证是否有十级的上下级,验证直属主管是否是自己的下属
+        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId(),tenantId);
         if (subordinate) {
             return ActionResult.fail("直属主管不能是我的下属用户");
         }

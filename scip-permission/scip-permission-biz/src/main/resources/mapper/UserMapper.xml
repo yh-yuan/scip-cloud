@@ -1,37 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="scip.permission.mapper.UserMapper">
-
     <select id="getListId" resultType="java.lang.String">
-        SELECT F_Id from base_user WHERE F_EnabledMark = 1
+        SELECT F_Id
+        from base_user
+        WHERE F_EnabledMark = 1
     </select>
 
     <select id="query" resultType="java.lang.String">
         select DISTINCT F_Id FROM (
-        (SELECT
-        u.*
-        FROM
-        base_userrelation ul1,base_user u WHERE u.F_Id = ul1.F_UserId
-        AND u.F_Account != 'admin'
-        AND ul1.F_ObjectId in (#{orgId})
+        (SELECT u.*
+         FROM base_userrelation ul1,
+              base_user u WHERE u.F_Id = ul1.F_UserId
+                            AND u.F_Account != 'admin'
+                            AND ul1.F_ObjectId in (#{orgId})
         <if test="account != null and account != ''">
             and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-            #{account})
+                                                                                #{account})
         </if>
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
             union
-            (SELECT
-            u.*
-            FROM base_userrelation ul1,base_user u WHERE u.F_Id = ul1.F_UserId
-            AND u.F_Account != 'admin'
-            AND ul1.F_ObjectId in
+            (SELECT u.*
+             FROM base_userrelation ul1,
+                  base_user u WHERE u.F_Id = ul1.F_UserId
+                                AND u.F_Account != 'admin'
+                                AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}
             </foreach>
             <if test="account != null and account != ''">
                 and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-                #{account})
+                                                                                    #{account})
             </if>
             )
         </if>
@@ -40,30 +40,29 @@
 
     <select id="queryPostgre" resultType="java.lang.String">
         select DISTINCT F_Id FROM (
-        (SELECT
-        u.*
-        FROM
-        base_userrelation ul1,base_user u WHERE u.F_Id = ul1.F_UserId
-        AND u.F_Account != 'admin'
-        AND ul1.F_ObjectId in (#{orgId})
+        (SELECT u.*
+         FROM base_userrelation ul1,
+              base_user u WHERE u.F_Id = ul1.F_UserId
+                            AND u.F_Account != 'admin'
+                            AND ul1.F_ObjectId in (#{orgId})
         <if test="account != null and account != ''">
             and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-            #{account})
+                                                                                #{account})
         </if>
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
             union
-            (SELECT
-            u.*
-            FROM base_userrelation ul1,base_user u WHERE u.F_Id = ul1.F_UserId
-            AND u.F_Account != 'admin'
-            AND ul1.F_ObjectId in
+            (SELECT u.*
+             FROM base_userrelation ul1,
+                  base_user u WHERE u.F_Id = ul1.F_UserId
+                                AND u.F_Account != 'admin'
+                                AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}
             </foreach>
             <if test="account != null and account != ''">
                 and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-                #{account})
+                                                                                    #{account})
             </if>
             )
         </if>
@@ -72,8 +71,7 @@
 
     <select id="queryKingbase" resultType="java.lang.String">
         select DISTINCT F_Id FROM (
-        (SELECT
-        u.*
+        (SELECT u.*
         FROM
         <!--
          <if test="dbSchema!=null">
@@ -83,19 +81,19 @@
         <if test="dbSchema==null">
         </if>
          -->
-        base_userrelation ul1,base_user u
+        base_userrelation ul1,
+        base_user u
         WHERE u.F_Id = ul1.F_UserId
-        AND u.F_Account != 'admin'
-        AND ul1.F_ObjectId in (#{orgId})
+          AND u.F_Account != 'admin'
+          AND ul1.F_ObjectId in (#{orgId})
         <if test="account != null and account != ''">
             and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-            #{account})
+                                                                                #{account})
         </if>
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
             union
-            (SELECT
-            u.*
+            (SELECT u.*
             FROM
             <!-- <if test="dbSchema!=null">
             #{dbSchema}.base_userrelation ul1,#{dbSchema}.base_user u
@@ -104,16 +102,17 @@
                     <if test="dbSchema==null">
                     </if>
                  -->
-            base_userrelation ul1,base_user u
+            base_userrelation ul1,
+            base_user u
             WHERE u.F_Id = ul1.F_UserId
-            AND u.F_Account != 'admin'
-            AND ul1.F_ObjectId in
+              AND u.F_Account != 'admin'
+              AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}
             </foreach>
             <if test="account != null and account != ''">
                 and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-                #{account})
+                                                                                    #{account})
             </if>
             )
         </if>
@@ -122,21 +121,196 @@
 
     <select id="queryOracle" resultType="java.lang.String">
         select DISTINCT F_Id FROM (
-        SELECT
-        u.F_Id
-        FROM
-        base_userrelation ul1,base_user u WHERE u.F_Id = ul1.F_UserId
-        AND u.F_Account != 'admin'
-        AND ul1.F_ObjectId in (#{orgId})
+        SELECT u.F_Id
+        FROM base_userrelation ul1,
+             base_user u WHERE u.F_Id = ul1.F_UserId
+                           AND u.F_Account != 'admin'
+                           AND ul1.F_ObjectId in (#{orgId})
         <if test="account != null and account != ''">
             and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-            #{account})
+                                                                                #{account})
         </if>
         <if test="orgIdList != null and orgIdList.size() != 0">
             UNION ALL
-            SELECT
-            u.F_Id
-            FROM base_userrelation ul1,base_user u WHERE u.F_Id = ul1.F_UserId
+            SELECT u.F_Id
+            FROM base_userrelation ul1,
+                 base_user u WHERE u.F_Id = ul1.F_UserId
+                               AND u.F_Account != 'admin'
+                               AND ul1.F_ObjectId in
+            <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
+                #{orgIds}
+            </foreach>
+            <if test="account != null and account != ''">
+                and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
+                                                                                    #{account})
+            </if>
+        </if>
+        ) uu
+    </select>
+
+    <select id="queryDm" resultType="java.lang.String">
+        select DISTINCT F_Id FROM (
+        (SELECT u.*
+        FROM
+        <if test="dbSchema != null">
+            #{dbSchema}.base_userrelation ul1
+               , #{dbSchema}.base_user u
+        </if>
+        <if test="dbSchema == null">base_userrelation ul1
+                                       , base_user u</if>
+        WHERE u.F_Id = ul1.F_UserId
+            AND u.F_Account != 'admin'
+            AND ul1.F_ObjectId in (#{orgId})
+        <if test="account != null and account != ''">
+            and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like #{account})
+        </if>
+        )
+        <if test="orgIdList != null and orgIdList.size() != 0">
+            UNION ALL
+            (SELECT u.*
+            FROM
+            <if test="dbSchema != null">
+                #{dbSchema}.base_userrelation ul1
+                   , #{dbSchema}.base_user u
+            </if>
+            <if test="dbSchema == null">base_userrelation ul1
+                                           , base_user u</if>
+            WHERE u.F_Id = ul1.F_UserId
+                AND u.F_Account != 'admin'
+                AND ul1.F_ObjectId in
+            <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
+                #{orgIds}
+            </foreach>
+            <if test="account != null and account != ''">
+                and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like #{account})
+            </if>
+            )
+        </if>
+        ) uu
+    </select>
+
+    <select id="selectResourseIdsByModuleIdIn" resultType="java.lang.String">
+        select F_Id
+        from base_moduledataauthorizescheme where F_ModuleId in
+        <foreach collection="moduleIds" item="moduleId" index="index" separator="," open="(" close=")">
+            #{moduleId}
+        </foreach>
+    </select>
+
+    <select id="queryForRole" resultType="java.lang.String">
+        select DISTINCT F_Id FROM (
+        (SELECT u.*
+         FROM base_userrelation ul1,
+              base_user u WHERE u.F_Id = ul1.F_UserId
+                            and u.F_TenantId = ul1.F_TenantId
+                            AND u.F_Account != 'admin'
+                            AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId} and ul1.F_TenantId=#{tenantId})
+
+        <if test="account != null and account != ''">
+            and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
+                                                                                #{account})
+        </if>
+        )
+        <if test="orgIdList != null and orgIdList.size() != 0">
+            union
+            (SELECT u.*
+             FROM base_userrelation ul1,
+                  base_user u WHERE u.F_Id = ul1.F_UserId
+                                and u.F_TenantId = ul1.F_TenantId and ul1.F_TenantId=#{tenantId}
+                                AND u.F_Account != 'admin'
+                                AND ul1.F_ObjectId in
+            <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
+                #{orgIds}
+            </foreach>
+            <if test="account != null and account != ''">
+                and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
+                                                                                    #{account})
+            </if>
+            )
+        </if>
+        ) uu
+    </select>
+
+    <select id="queryPostgreForRole" resultType="java.lang.String">
+        select DISTINCT F_Id FROM (
+        (SELECT u.*
+         FROM base_userrelation ul1,
+              base_user u
+         WHERE u.F_Id = ul1.F_UserId
+           and u.F_TenantId = ul1.F_TenantId
+           AND u.F_Account != 'admin'
+           AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
+        )
+        <if test="orgIdList != null and orgIdList.size() != 0">
+            union
+            (SELECT u.*
+             FROM base_userrelation ul1,
+                  base_user u WHERE u.F_Id = ul1.F_UserId
+                                and u.F_TenantId = ul1.F_TenantId
+                                AND u.F_Account != 'admin'
+                                AND ul1.F_ObjectId in
+            <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
+                #{orgIds}
+            </foreach>
+            <if test="account != null and account != ''">
+                and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
+                                                                                    #{account})
+            </if>
+            )
+        </if>
+        ) uu
+    </select>
+
+    <select id="queryDmForRole" resultType="java.lang.String">
+        select DISTINCT F_Id FROM (
+        (SELECT u.*
+        FROM
+        <if test="dbSchema != null">
+            #{dbSchema}.base_userrelation ul1
+               , #{dbSchema}.base_user u
+        </if>
+        <if test="dbSchema == null">base_userrelation ul1
+                                       , base_user u</if>
+        WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
+            AND u.F_Account != 'admin'
+            AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
+        )
+        <if test="orgIdList != null and orgIdList.size() != 0">
+            UNION ALL
+            (SELECT u.*
+            FROM
+            <if test="dbSchema != null">
+                #{dbSchema}.base_userrelation ul1
+                   , #{dbSchema}.base_user u
+            </if>
+            <if test="dbSchema == null">base_userrelation ul1
+                                           , base_user u</if>
+            WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
+                AND u.F_Account != 'admin'
+                AND ul1.F_ObjectId in
+            <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
+                #{orgIds}
+            </foreach>
+            <if test="account != null and account != ''">
+                and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like #{account})
+            </if>
+            )
+        </if>
+        ) uu
+    </select>
+
+    <select id="queryOracleForRole" resultType="java.lang.String">
+        select DISTINCT F_Id FROM (
+        SELECT u.F_Id
+        FROM base_userrelation ul1,
+        base_user u WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
+        AND u.F_Account != 'admin'
+        AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
+        <if test="orgIdList != null and orgIdList.size() != 0">
+            UNION ALL
+            SELECT u.F_Id
+            FROM base_userrelation ul1,
+            base_user u WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
             AND u.F_Account != 'admin'
             AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
@@ -150,37 +324,38 @@
         ) uu
     </select>
 
-    <select id="queryDm" resultType="java.lang.String">
+    <select id="queryKingbaseForRole" resultType="java.lang.String">
         select DISTINCT F_Id FROM (
-        (SELECT
-        u.*
+        (SELECT u.*
         FROM
-        <if test="dbSchema!=null">
+        <!--
+         <if test="dbSchema!=null">
             #{dbSchema}.base_userrelation ul1,#{dbSchema}.base_user u
         </if>
+
         <if test="dbSchema==null">
-            base_userrelation ul1,base_user u
         </if>
-        WHERE u.F_Id = ul1.F_UserId
+         -->
+        base_userrelation ul1,
+        base_user u
+        WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
         AND u.F_Account != 'admin'
-        AND ul1.F_ObjectId in (#{orgId})
-        <if test="account != null and account != ''">
-            and (u.F_Account like #{account} or u.F_RealName like #{account} or u.F_MobilePhone like
-            #{account})
-        </if>
+        AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
-            UNION ALL
-            (SELECT
-            u.*
+            union
+            (SELECT u.*
             FROM
-            <if test="dbSchema!=null">
-                #{dbSchema}.base_userrelation ul1,#{dbSchema}.base_user u
-            </if>
-            <if test="dbSchema==null">
-                base_userrelation ul1,base_user u
-            </if>
-            WHERE u.F_Id = ul1.F_UserId
+            <!-- <if test="dbSchema!=null">
+            #{dbSchema}.base_userrelation ul1,#{dbSchema}.base_user u
+                </if>
+
+                    <if test="dbSchema==null">
+                    </if>
+                 -->
+            base_userrelation ul1,
+            base_user u
+            WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
             AND u.F_Account != 'admin'
             AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
@@ -193,12 +368,5 @@
             )
         </if>
         ) uu
-    </select>
-
-    <select id="selectResourseIdsByModuleIdIn" resultType="java.lang.String">
-        select F_Id from base_moduledataauthorizescheme where F_ModuleId in
-        <foreach collection="moduleIds" item="moduleId" index="index" separator="," open="(" close=")">
-            #{moduleId}
-        </foreach>
     </select>
 </mapper>

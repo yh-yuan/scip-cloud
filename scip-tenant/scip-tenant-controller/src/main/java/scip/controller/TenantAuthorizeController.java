@@ -22,7 +22,9 @@ import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.base.vo.ListVO;
 import scip.constant.MsgCode;
+import scip.entity.TenantEntity;
 import scip.exception.DataException;
+import scip.model.TenantVO;
 import scip.permission.TenantAuthorizeApi;
 import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
@@ -117,25 +119,26 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                     if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
                         systemId = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
                     }
-                    List<ModuleEntity> moduleList = moduleApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark()))  && StringUtil.isEmpty(m.getTenantId())
-                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVO = this.module1(moduleList, list, authorizeModel, systemId);
+//                    List<ModuleEntity> moduleList = moduleApi.getList().stream().filter(
+//                            m -> "1".equals(String.valueOf(m.getEnabledMark()))  && StringUtil.isEmpty(m.getTenantId())
+//                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVO = this.module1(null, null, authorizeModel, systemId);
                     return ActionResult.success(dataReturnVO);
                 case "button":
                     List<ModuleEntity> moduleList1 = moduleApi.getList().stream().filter(
                             m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty( m.getTenantId())
                     ).collect(Collectors.toList());
+
                     //挑选出的list
                     List<ModuleEntity> selectList1 = new ArrayList<>();
                     if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
                         List<String> moduleId1 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
                         selectList1 = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
                     }
-                    List<ModuleButtonEntity> moduleButtonList = buttonApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark()) ) && StringUtil.isEmpty( m.getTenantId())
-                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo1 = this.moduleButton(selectList1, moduleButtonList, list, authorizeModel);
+//                    List<ModuleButtonEntity> moduleButtonList = buttonApi.getList().stream().filter(
+//                            m -> "1".equals(String.valueOf(m.getEnabledMark()) ) && StringUtil.isEmpty( m.getTenantId())
+//                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo1 = this.moduleButton(selectList1, null, null, authorizeModel);
                     return ActionResult.success(dataReturnVo1);
 
                 case "column":
@@ -148,10 +151,10 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                         List<String> moduleId2 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
                         selectList2 = moduleList2.stream().filter(t -> moduleId2.contains(t.getId())).collect(Collectors.toList());
                     }
-                    List<ModuleColumnEntity> moduleColumnList = columnApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
-                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo2 = this.moduleColumn(selectList2, moduleColumnList, list, authorizeModel);
+//                    List<ModuleColumnEntity> moduleColumnList = columnApi.getList().stream().filter(
+//                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
+//                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo2 = this.moduleColumn(selectList2, null, null, authorizeModel);
                     return ActionResult.success(dataReturnVo2);
 
                 case "resource":
@@ -164,10 +167,10 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                         List<String> moduleId3 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
                         selectList3 = moduleList3.stream().filter(t -> moduleId3.contains(t.getId())).collect(Collectors.toList());
                     }
-                    List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList = schemeApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
-                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo3 = this.resourceData(selectList3, moduleDataSchemeList, list, authorizeModel);
+//                    List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList = schemeApi.getList().stream().filter(
+//                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
+//                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo3 = this.resourceData(selectList3, null, null, authorizeModel);
                     return ActionResult.success(dataReturnVo3);
 
                 case "form":
@@ -180,10 +183,10 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                         List<String> moduleId4 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
                         selectList4 = moduleList4.stream().filter(t -> moduleId4.contains(t.getId())).collect(Collectors.toList());
                     }
-                    List<ModuleFormEntity> moduleFormList = formApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty( m.getTenantId())
-                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo4 = this.moduleForm(selectList4, moduleFormList, list, authorizeModel);
+//                    List<ModuleFormEntity> moduleFormList = formApi.getList().stream().filter(
+//                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty( m.getTenantId())
+//                    ).collect(Collectors.toList());
+                    AuthorizeDataReturnVO dataReturnVo4 = this.moduleForm(selectList4, null, null, authorizeModel);
                     return ActionResult.success(dataReturnVo4);
                 case "project":
                     List<ProjectEntity> projectEntities = projectMapper.query(true);
@@ -205,10 +208,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                 case "dictionary":
                     List<DictionaryTypeVO> dictionaryTypeVOS = authorizeModel.getDictionaryList();
                     List<DictionaryTypeEntity> data = JsonUtil.getJsonToList(dictionaryTypeVOS, DictionaryTypeEntity.class);
-//                    ActionResult actionResult = dictionaryTyepApi.treeView();
-//                    List<DictionaryTypeEntity> typeEntities = (List<DictionaryTypeEntity>) actionResult.getData();
-//                    List<DictionaryTypeEntity> typeEntities =objToList(actionResult.getData());
-                    return treeView(data,dataValuesQuery.getTenantId());
+                    return authorizeService.treeView(data,dataValuesQuery.getTenantId());
                 default:
             }
         }
@@ -1017,45 +1017,17 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     }
 
     /**
-     * 获取字典分类
+     * 通过租户id 保存数据
      *
+     * @param
      * @return
      */
-
-    public ActionResult treeView(List<DictionaryTypeEntity> data,String id) {
-        List<DictionaryTypeEntity> templateList = Optional.ofNullable(data).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<DictionaryTypeEntity> tenantList = Optional.ofNullable(data).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && id.equals(a.getTenantId())).collect(Collectors.toList());
-        Map<String,DictionaryTypeEntity> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryTypeEntity::getTemplateId, DictionaryTypeEntity->DictionaryTypeEntity));
-
-        List<String> ids = new ArrayList<>();
-        List<DictionaryTypeModel> voListVO = JsonUtil.getJsonToList(templateList, DictionaryTypeModel.class);
-
-        for (DictionaryTypeModel dictionaryTypeModel:voListVO) {
-            DictionaryTypeEntity model = modelMap.get(dictionaryTypeModel.getId());
-            dictionaryTypeModel.setFullName(dictionaryTypeModel.getFullName());
-            dictionaryTypeModel.setNewFullName((model!=null?model.getFullName():null));
-            dictionaryTypeModel.setDeleteMark(model!=null?String.valueOf(model.getDeleteMark()):null);
-
-            if (model!=null && model.getDeleteMark().equals(0)){
-                ids.add(dictionaryTypeModel.getId());
-            }
-        }
-        List<SumTree<DictionaryTypeModel>> sumTrees = scip.util.treeutil.TreeDotUtils.convertListToTreeDot(voListVO);
-        List<DictionaryTypeListVO> list = JsonUtil.getJsonToList(sumTrees, DictionaryTypeListVO.class);
-        List<DictionaryTypeListVO> listVo = new LinkedList<>();
-        for (DictionaryTypeListVO dictionaryTypeListVO : list) {
-
-            if ("-1".equals(dictionaryTypeListVO.getParentId())) {
-                listVo.add(dictionaryTypeListVO);
-            }
-        }
-        List<String> moduleModeId = listVo.stream().map(t -> t.getId()).collect(Collectors.toList());
-//        ListVO<DictionaryTypeListVO> vo = new ListVO<>();
-        DictonaryTypeReturnVO dictonaryTypeReturnVO = new DictonaryTypeReturnVO();
-        dictonaryTypeReturnVO.setList(listVo);
-        dictonaryTypeReturnVO.setIds(ids);
-        dictonaryTypeReturnVO.setAll(moduleModeId);
-        return ActionResult.success(dictonaryTypeReturnVO);
+    @ApiOperation("获取模块列表展示字段")
+    @PostMapping("/saveByTenant")
+    public ActionResult saveByTenant(@RequestBody TenantEntity tenantEntity) {
+        authorizeService.saveByTenant(tenantEntity);
+        return ActionResult.success("保存成功");
     }
+
 
 }

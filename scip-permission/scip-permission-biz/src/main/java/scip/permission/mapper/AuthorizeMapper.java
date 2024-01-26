@@ -4,6 +4,7 @@ import java.util.Collection;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import scip.base.model.base.SystemBaeModel;
+import scip.base.model.dictionarydata.DictionaryDataInfoVO;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.land.ProjectModel;
@@ -86,6 +87,8 @@ public interface AuthorizeMapper extends BaseMapper<AuthorizeEntity> {
     List<SystemBaeModel> findSystemAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
 
     List<DictionaryTypeVO> findDictionarytypeByTenant(@Param("mark") String mark, @Param("tenantId") String tenantId);
+
+    List<DictionaryDataInfoVO> findDictionarydataByTenant(@Param("mark") String mark, @Param("tenantId") String tenantId);
 
 
 //    List<ProjectModel> findProjectAdminByTenant(@Param("mark") Integer mark);

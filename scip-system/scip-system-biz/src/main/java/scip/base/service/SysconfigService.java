@@ -56,4 +56,31 @@ public interface SysconfigService extends IService<SysConfigEntity> {
      * @param entitys 实体对象
      */
     void saveQyh(List<SysConfigEntity> entitys);
+
+    /**
+     * 获取租户ID不为null的系统配置数据
+     * @return
+     */
+    BaseSystemInfo getSysInfoForLocal();
+
+    /**
+     * 获取租户id不为null的系统配置,存在2种租户信息数据默认取第一个租户数据
+     * @param sysConfig
+     * @param tenantId
+     * @return
+     */
+    List<SysConfigEntity> getListForTenantId(String sysConfig, String  tenantId);
+
+    /**
+     * 获取租户id为null的系统配置
+     * @return
+     */
+    BaseSystemInfo getSysInfoForCloud();
+
+    /**
+     * 获取公有租户的配置
+     * @param sysConfig
+     * @return
+     */
+    List<SysConfigEntity> getListForCloud(String sysConfig);
 }

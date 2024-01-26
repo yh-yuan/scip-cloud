@@ -12,4 +12,12 @@ public class DictionaryDataInfoVO {
     private Integer enabledMark;
     private String dictionaryTypeId;
     private long sortCode;
+    private String deleteMark;
+    private String newFullName;
+    private String tenantId;
+    private String templateId;
+
+
+
+
 }

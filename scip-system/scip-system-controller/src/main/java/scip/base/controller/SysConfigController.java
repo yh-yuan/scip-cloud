@@ -115,7 +115,14 @@ public class SysConfigController implements SysConfigApi {
         if (configValueUtil.isMultiTenancy()) {
             DataSourceContextHolder.setDatasource(tenantId, dbName, isAssign);
         }
-        BaseSystemInfo sysInfo = sysconfigService.getSysInfo();
+        //判断平台类型
+        String platformType = configValueUtil.getPlatformType();
+        BaseSystemInfo sysInfo=new BaseSystemInfo();
+       if ("LOCAL".equals(platformType)){
+          sysInfo = sysconfigService.getSysInfoForLocal();
+       }else if ("CLOUD".equals(platformType)){
+           sysInfo = sysconfigService.getSysInfoForCloud();
+       }
         return sysInfo;
     }
 

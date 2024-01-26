@@ -1,48 +1,63 @@
 package scip.controller;
 
-import cn.dev33.satoken.context.SaHolder;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.text.StrPool;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.entity.WxMsg;
-import scip.model.LoginVO;
-import scip.config.ScipOauthConfig;
-import scip.consts.LoginTicketStatus;
-import scip.granter.TokenGranterBuilder;
-import scip.permission.entity.WxUserEntity;
-import scip.service.AuthService;
-import scip.model.*;
-import scip.oauth.AuthApi;
-import scip.service.LoginService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import scip.base.ActionResult;
 import scip.base.SysConfigApi;
 import scip.base.UserInfo;
 import scip.config.ConfigValueUtil;
+import scip.config.ScipOauthConfig;
+import scip.consts.LoginTicketStatus;
+import scip.entity.WxMsg;
 import scip.exception.LoginException;
+import scip.granter.TokenGranterBuilder;
+import scip.model.BaseSystemInfo;
+import scip.model.LoginConfigModel;
+import scip.model.LoginForm;
+import scip.model.LoginModel;
+import scip.model.LoginTicketModel;
+import scip.model.LoginVO;
 import scip.model.login.PcUserVO;
+import scip.oauth.AuthApi;
 import scip.permission.SocialsUserApi;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
+import scip.permission.entity.WxUserEntity;
 import scip.permission.model.socails.SocialsUserVo;
-import scip.util.*;
+import scip.service.AuthService;
+import scip.service.LoginService;
+import scip.util.CodeUtil;
+import scip.util.DownUtil;
+import scip.util.Md5Util;
+import scip.util.NoDataSourceBind;
+import scip.util.RedisUtil;
+import scip.util.ServletUtil;
+import scip.util.StringUtil;
+import scip.util.TicketUtil;
+import scip.util.UserProvider;
 import scip.util.data.DataSourceContextHolder;
 import scip.utils.JwtUtil;
 import scip.wx.WxService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 
-import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import static scip.consts.AuthConsts.*;
+import static scip.consts.AuthConsts.PARAMS_scip_TICKET;
 
 /**
  * 登录控制器
@@ -191,7 +206,7 @@ public class LoginController implements AuthApi {
     }
 
     /**
-     * 判断是否需要验证码
+     * 判断是否需要验证码，增加平台类型和登陆图标
      *
      * @param account 账号
      */
@@ -215,6 +230,10 @@ public class LoginController implements AuthApi {
         }
         // 获取配置
         BaseSystemInfo sysConfigInfo = sysConfigApi.getSysInfo(tenantId, tenantDbConnectionString, isAssignDataSource);
+        //返回登陆图标
+        if (Objects.nonNull(sysConfigInfo)){
+            loginModel.setLoginIcon(sysConfigInfo.getLoginIcon());
+        }
         // 是否开启验证码
         if (Objects.nonNull(sysConfigInfo) && "1".equals(String.valueOf(sysConfigInfo.getEnableVerificationCode()))) {
             loginModel.setEnableVerificationCode(1);

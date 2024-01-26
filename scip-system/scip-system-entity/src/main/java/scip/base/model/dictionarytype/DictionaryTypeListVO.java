@@ -1,6 +1,7 @@
 package scip.base.model.dictionarytype;
 
 import lombok.Data;
+import scip.base.model.dictionarydata.DictionaryDataInfoVO;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,5 +21,6 @@ public class DictionaryTypeListVO {
 //    private Integer isChecked;
     private String itemId;
     private String newFullName;
+    private List<DictionaryDataInfoVO> dataList;
 
 }

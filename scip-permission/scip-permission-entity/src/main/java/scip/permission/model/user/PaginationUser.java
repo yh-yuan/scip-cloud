@@ -1,7 +1,7 @@
 package scip.permission.model.user;
 
-import scip.base.Pagination;
 import lombok.Data;
+import scip.base.Pagination;
 
 /**
  *
@@ -16,7 +16,6 @@ public class PaginationUser extends Pagination {
     private String organizeId;
 
     private String roleId;
-
 
 
 }

@@ -38,7 +38,7 @@ public interface OrganizeAdministratorService extends IService<OrganizeAdministr
 
 
     /**
-     * 根据userId获取列表
+     * 根据userId获取机构分级管理员列表
      * @param userId
      * @param tenantId
      * @return
@@ -101,6 +101,11 @@ public interface OrganizeAdministratorService extends IService<OrganizeAdministr
 
     List<OrganizeEntity> getListByAuthorize();
 
+    /**
+     *
+     * @param tenantId
+     * @return
+     */
     List<OrganizeEntity> getListByAuthorizeForTenant(String tenantId);
 
 

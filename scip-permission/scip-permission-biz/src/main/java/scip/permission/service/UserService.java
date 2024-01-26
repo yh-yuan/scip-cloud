@@ -33,6 +33,8 @@ public interface UserService extends IService<UserEntity> {
      */
     List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter);
 
+    List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter,String tenantId);
+
 
     /**
      * 列表，增加租户id
@@ -43,8 +45,9 @@ public interface UserService extends IService<UserEntity> {
      * @param tenantId 租户ID
      * @return
      */
+    /*
     List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter,String tenantId);
-
+*/
     /**
      * 列表
      *
@@ -137,7 +140,7 @@ public interface UserService extends IService<UserEntity> {
     /**
      * 用户信息
      * @param id
-     * @param tenantId
+     * @param tenantId 租户id
      * @return
      */
     UserEntity getInfoForTenantId(String id,String tenantId);
@@ -258,6 +261,8 @@ public interface UserService extends IService<UserEntity> {
      * @return
      */
     boolean isSubordinate(String id, String managerId);
+        boolean isSubordinate(String id, String managerId,String tenantId);
+
 
     /**
      * 导出Excel
@@ -327,7 +332,13 @@ public interface UserService extends IService<UserEntity> {
 
     Boolean delCurUser(String... userIds);
 
-    Boolean delCurUserForTenant(String userIds,String tenantId);
+    /**
+     * 删除在线用户
+     * @param userId userId
+     * @param tenantId 租户id
+     * @return
+     */
+    Boolean delCurUserForTenant(String userId,String tenantId);
 
     /**
      * 获取系统管理员
@@ -384,4 +395,15 @@ public interface UserService extends IService<UserEntity> {
     void delResourceByRole(SaveBatchForm saveBatchForm);
 
     DownloadVO exportExcelForTenant(String dataType, String selectKey, PaginationUser pagination, String tenantId);
+
+    /**
+     * 租户管理员列表
+     * @param pagination 分页
+     * @param organizeId 组织id
+     * @param flag 是否
+     * @param filter 是否
+     * @param tenantId 租户id
+     * @return
+     */
+    List<UserEntity> getListForTenant(PaginationUser pagination, String organizeId, boolean flag, boolean filter, String tenantId);
 }

@@ -53,4 +53,7 @@ public class SysConfigEntity implements Serializable {
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    @TableField("F_TEMPLATEID")
+    private String templateId;
 }
