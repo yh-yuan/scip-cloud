@@ -51,3 +51,6 @@ spring:
             data-id: logger.yaml
             group: DEFAULT_GROUP
             refresh: true
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

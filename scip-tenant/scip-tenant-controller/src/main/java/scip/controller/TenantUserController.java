@@ -6,7 +6,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import lombok.Cleanup;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,7 +38,6 @@ import scip.config.ConfigValueUtil;
 import scip.constant.FileTypeConstant;
 import scip.constant.MsgCode;
 import scip.exception.DataException;
-import scip.exception.ImportException;
 import scip.file.FileApi;
 import scip.file.FileUploadApi;
 import scip.permission.GroupApi;
@@ -50,8 +48,6 @@ import scip.permission.constant.PermissionConst;
 import scip.permission.entity.GroupEntity;
 import scip.permission.entity.OrganizeAdministratorEntity;
 import scip.permission.entity.OrganizeEntity;
-import scip.permission.entity.OrganizeRelationEntity;
-import scip.permission.entity.PositionEntity;
 import scip.permission.entity.RoleEntity;
 import scip.permission.entity.SocialsUserEntity;
 import scip.permission.entity.UserEntity;
@@ -62,15 +58,12 @@ import scip.permission.model.organize.OrganizeByAuthModel;
 import scip.permission.model.organize.OrganizeDepartSelectorListVO;
 import scip.permission.model.organize.OrganizeModel;
 import scip.permission.model.organize.OrganizeSelectorByAuthVO;
-import scip.permission.model.permission.PermissionModel;
-import scip.permission.model.role.RoleModel;
 import scip.permission.model.socails.SocialsUserModel;
 import scip.permission.model.socails.SocialsUserVo;
 import scip.permission.model.user.PaginationUser;
 import scip.permission.model.user.UserByRoleVO;
 import scip.permission.model.user.UserCrForm;
 import scip.permission.model.user.UserExportVO;
-import scip.permission.model.user.UserImportVO;
 import scip.permission.model.user.UserInfoVO;
 import scip.permission.model.user.UserListVO;
 import scip.permission.model.user.UserResetPasswordForm;
@@ -78,20 +71,11 @@ import scip.permission.model.user.UserUpForm;
 import scip.permission.model.usergroup.GroupSelectorVO;
 import scip.permission.model.usergroup.GroupTreeModel;
 import scip.permission.rest.PullUserUtil;
-import scip.permission.service.GroupService;
-import scip.permission.service.OrganizeAdministratorService;
-import scip.permission.service.OrganizeRelationService;
-import scip.permission.service.OrganizeService;
-import scip.permission.service.PositionService;
-import scip.permission.service.RoleService;
-import scip.permission.service.SocialsUserService;
-import scip.permission.service.UserRelationService;
-import scip.permission.service.UserService;
+import scip.permission.service.*;
 import scip.permission.util.PermissionUtil;
 import scip.permission.util.socials.SocialsAuthEnum;
 import scip.permission.util.socials.SocialsConfig;
 import scip.util.CacheKeyUtil;
-import scip.util.ExcelUtil;
 import scip.util.JsonUtil;
 import scip.util.JsonUtilEx;
 import scip.util.Md5Util;
@@ -107,14 +91,11 @@ import scip.util.treeutil.newtreeutil.TreeDotUtils;
 import scip.util.wxutil.HttpUtil;
 
 import javax.validation.Valid;
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -188,6 +169,8 @@ public class TenantUserController {
     private RoleService roleService;
     @Autowired
     private OrganizeRelationService organizeRelationService;
+    @Autowired
+    private TenantAuthorizeService tenantAuthorizeService;
 
 
     /**
@@ -202,11 +185,11 @@ public class TenantUserController {
 //        List<GroupSelectorVO> selector = groupApi.selector(tenantId);
 
         List<GroupTreeModel> tree = new ArrayList<>();
-        List<GroupSelectorVO> list=new ArrayList<>();
+        List<GroupSelectorVO> list = new ArrayList<>();
         List<GroupEntity> data = userGroupService.listForTenant(tenantId);
-        List<DictionaryDataEntity> dataEntityList = dictionaryDataApi.getListByTypeDataCodeForTenant(DictionaryDataEnum.PERMISSION_GROUP.getDictionaryTypeId(),tenantId);
+        List<DictionaryDataEntity> dataEntityList = dictionaryDataApi.getListByTypeDataCodeForTenant(DictionaryDataEnum.PERMISSION_GROUP.getDictionaryTypeId(), tenantId);
         // 获取分组管理外层菜单
-        if(data!=null&&dataEntityList!=null){
+        if (data != null && dataEntityList != null) {
             for (DictionaryDataEntity dictionaryDataEntity : dataEntityList) {
                 GroupTreeModel firstModel = JsonUtil.getJsonToBean(dictionaryDataEntity, GroupTreeModel.class);
                 firstModel.setId(dictionaryDataEntity.getId());
@@ -223,7 +206,7 @@ public class TenantUserController {
                 treeModel.setParentId(entity.getType());
                 treeModel.setIcon("icon-jk icon-jk-generator-group1");
                 treeModel.setId(entity.getId());
-                DictionaryDataEntity dataEntity = dictionaryDataApi.getInfo(entity.getType(),tenantId);
+                DictionaryDataEntity dataEntity = dictionaryDataApi.getInfo(entity.getType(), tenantId);
                 if (dataEntity != null) {
                     tree.add(treeModel);
                 }
@@ -243,7 +226,7 @@ public class TenantUserController {
 //        ListVO<OrganizeDepartSelectorListVO> listDepartmentForTenant = organizeApi.getListDepartmentForTenant(id, tenantId);
         List<OrganizeEntity> allList = organizeService.getListForTenant(tenantId);
         if (!"0".equals(id)) {
-            allList.remove(organizeService.getInfo(id,tenantId));
+            allList.remove(organizeService.getInfo(id, tenantId));
         }
         List<OrganizeEntity> data = allList.stream().filter(t -> "1".equals(String.valueOf(t.getEnabledMark()))).collect(Collectors.toList());
         List<OrganizeModel> models = JsonUtil.getJsonToList(data, OrganizeModel.class);
@@ -256,7 +239,7 @@ public class TenantUserController {
         }
 
         models.forEach(t -> {
-            t.setOrganize(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",tenantId));
+            t.setOrganize(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/", tenantId));
             if (StringUtil.isNotEmpty(t.getOrganizeIdTree())) {
                 String[] split = t.getOrganizeIdTree().split(",");
                 if (split.length > 0) {
@@ -277,7 +260,7 @@ public class TenantUserController {
     /**
      * 获取数据字典列表
      *
-     * @param tenantId
+     * @param tenantId 租户id
      * @return
      */
     @ApiOperation("获取数据字典列表(分类+内容)")
@@ -287,13 +270,13 @@ public class TenantUserController {
         List<DictionaryTypeEntity> dictionaryTypeList = dictionaryTypeService.getList(tenantId);
         List<Map<String, Object>> list = new ArrayList<>();
         for (DictionaryTypeEntity dictionaryTypeEntity : dictionaryTypeList) {
-            List<DictionaryDataEntity> childNodeList = dictionaryDataService.getList(dictionaryTypeEntity.getId(), true,tenantId);
+            List<DictionaryDataEntity> childNodeList = dictionaryDataService.getList(dictionaryTypeEntity.getId(), true, tenantId);
             if (dictionaryTypeEntity.getIsTree() != null && dictionaryTypeEntity.getIsTree().compareTo(1) == 0) {
                 List<Map<String, Object>> selectList = new ArrayList<>();
                 for (DictionaryDataEntity item : childNodeList) {
                     Map<String, Object> ht = new HashMap<>();
                     ht.put("fullName", item.getFullName());
-                    ht.put("enCode", item.getEnCode()==null?"":item.getEnCode());
+                    ht.put("enCode", item.getEnCode() == null ? "" : item.getEnCode());
                     ht.put("id", item.getId());
                     ht.put("parentId", item.getParentId());
                     selectList.add(ht);
@@ -331,8 +314,10 @@ public class TenantUserController {
     }
 
     /**
-     * 获取组织下拉框列表
+     * 获取组织下拉框列表，机构分级表
      *
+     * @param id       组织id
+     * @param tenantId 租户id
      * @return
      */
     @ApiOperation("获取组织下拉框列表")
@@ -340,9 +325,8 @@ public class TenantUserController {
     public ActionResult<ListVO<OrganizeSelectorByAuthVO>> getDepartmentSelectorByAuth(@PathVariable("id") String id, @RequestParam("tenantId") String tenantId) {
 
 //        ListVO<OrganizeSelectorByAuthVO> departmentSelectorByAuth = organizeApi.getDepartmentSelectorByAuth(id, tenantId);
-
         List<OrganizeEntity> allList = organizeService.getListForTenant(tenantId);
-        OrganizeEntity entity = organizeService.getInfo(id,tenantId);
+        OrganizeEntity entity = organizeService.getInfo(id, tenantId);
         if (!"0".equals(id)) {
             allList.remove(entity);
         }
@@ -350,16 +334,16 @@ public class TenantUserController {
         List<OrganizeByAuthModel> models = JsonUtil.getJsonToList(data, OrganizeByAuthModel.class);
         if (!userProvider.get().getIsAdministrator()) {
             // 通过权限转树
-            List<OrganizeAdministratorEntity> listss = organizeAdministratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId(),tenantId);
+            List<OrganizeAdministratorEntity> listss = organizeAdministratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId(), tenantId);
             Set<String> orgIds = new HashSet<>(16);
             // 判断自己是哪些组织的管理员
-            listss.stream().forEach(t-> {
+            listss.stream().forEach(t -> {
                 if (t != null) {
                     if (t.getThisLayerSelect() != null && t.getThisLayerSelect() == 1) {
                         orgIds.add(t.getOrganizeId());
                     }
                     if (t.getSubLayerSelect() != null && t.getSubLayerSelect() == 1) {
-                        List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId(),tenantId);
+                        List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId(), tenantId);
                         orgIds.addAll(underOrganizations);
                     }
                 }
@@ -369,11 +353,10 @@ public class TenantUserController {
             List<OrganizeEntity> organizeName = organizeService.getOrganizeName(list1);
             models = JsonUtil.getJsonToList(organizeName, OrganizeByAuthModel.class);
         }
-
         // 判断当前编辑的权限时候是否有上级
         if (entity != null) {
             if (models.stream().filter(t -> t.getId().equals(entity.getParentId())).findFirst().orElse(null) == null) {
-                OrganizeEntity info = organizeService.getInfo(entity.getParentId(),tenantId);
+                OrganizeEntity info = organizeService.getInfo(entity.getParentId(), tenantId);
                 if (info != null) {
                     OrganizeByAuthModel jsonToBean = JsonUtil.getJsonToBean(info, OrganizeByAuthModel.class);
                     jsonToBean.setDisabled(true);
@@ -381,6 +364,7 @@ public class TenantUserController {
                 }
             }
         }
+
         List<OrganizeByAuthModel> finalModels = models;
         models.forEach(t -> {
             if (PermissionConst.COMPANY.equals(t.getType())) {
@@ -400,7 +384,7 @@ public class TenantUserController {
                     }
                 });
                 t.setOrganizeIds(list);
-                t.setOrganize(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",tenantId));
+                t.setOrganize(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/", tenantId));
                 Collections.reverse(list1);
                 for (String orgId : list1) {
                     OrganizeModel organizeEntity1 = finalModels.stream().filter(organizeEntity -> organizeEntity.getId().equals(orgId)).findFirst().orElse(null);
@@ -408,17 +392,18 @@ public class TenantUserController {
                         t.setParentId(organizeEntity1.getId());
                         String[] split1 = t.getOrganizeIdTree().split(organizeEntity1.getId());
                         if (split1.length > 1) {
-                            t.setFullName(organizeService.getFullNameByOrgIdTree(split1[1], "/",tenantId));
+                            t.setFullName(organizeService.getFullNameByOrgIdTree(split1[1], "/", tenantId));
                         }
                         break;
                     }
                 }
             }
         });
+
         List<SumTree<OrganizeByAuthModel>> trees = TreeDotUtils.convertListToTreeDot(models);
         List<OrganizeSelectorByAuthVO> listVO = JsonUtil.getJsonToList(trees, OrganizeSelectorByAuthVO.class);
         listVO.forEach(t -> {
-            t.setFullName(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",tenantId));
+            t.setFullName(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/", tenantId));
         });
         ListVO vo = new ListVO();
         vo.setList(listVO);
@@ -427,88 +412,7 @@ public class TenantUserController {
 
 
     /**
-     * 通过组织id获取岗位列表
-     *
-     * @param organizeIds 组织id数组
-     * @return 岗位列表
-     */
-    @ApiOperation("获取岗位列表通过组织id数组")
-    @PostMapping("/Position/getListByOrgIds/{tenantId}")
-    public ActionResult<ListVO<PermissionModel>> getPositionListByOrganizeIds(@PathVariable("tenantId") String tenantId, @RequestBody @Valid Map<String, List<String>> organizeIds) {
-        List<PermissionModel> PositionModelAll = new LinkedList<>();
-        for (String organizeId : organizeIds.get("organizeIds")) {
-            OrganizeEntity info = organizeService.getInfo(organizeId, tenantId);
-            if (info != null) {
-                PermissionModel parentModel = new PermissionModel();
-                List<PositionEntity> list = positionService.getListByOrgIdAndTenantId(organizeId, tenantId);
-                List<PermissionModel> positionModels = JsonUtil.getJsonToList(list, PermissionModel.class);
-                parentModel.setHasChildren(true);
-                parentModel.setFullName(info.getFullName());
-                parentModel.setId(info.getId());
-                parentModel.setChildren(positionModels);
-                PositionModelAll.add(parentModel);
-            }
-        }
-        ListVO vo = new ListVO();
-        vo.setList(PositionModelAll);
-        return ActionResult.success(vo);
-    }
-
-
-    /**
-     * 通过组织id获取角色列表
-     *
-     * @param organizeIds 组织id数组
-     * @return 角色列表
-     */
-    @ApiOperation("获取角色列表通过组织id数组")
-    @PostMapping("/Role/getListByOrgIds/{tenantId}")
-    public ActionResult<ListVO<RoleModel>> getRoleListByOrganizeIds(@PathVariable("tenantId") String tenantId, @RequestBody @Valid Map<String, List<String>> organizeIds) {
-//        ListVO<RoleModel> listByOrganizeIds = roleApi.getListByOrganizeIds(tenantId, organizeIds);
-
-        List<RoleModel> modelAll = new ArrayList<>();
-
-        for(String organizeId : organizeIds.get("organizeIds")){
-            OrganizeEntity organizeEntity = organizeService.getInfo(organizeId,tenantId);
-            if(organizeEntity != null){
-                RoleModel organizeModel = JsonUtil.getJsonToBean(organizeEntity, RoleModel.class);
-                List<OrganizeRelationEntity> roleRelations = organizeRelationService.getListByTypeAndOrgIdAndTenantId(PermissionConst.ROLE, organizeId,tenantId);
-                List<SumTree<RoleModel>> roleList = new ArrayList<>();
-                for(OrganizeRelationEntity roleRelation : roleRelations){
-                    RoleEntity roleEntity = roleService.getInfo(roleRelation.getObjectId(),tenantId);
-                    // 非全局
-                    if(roleEntity.getGlobalMark() == 0){
-                        RoleModel roleModel = JsonUtil.getJsonToBean(roleService.getInfo(roleRelation.getObjectId(),tenantId), RoleModel.class);
-                        roleModel.setHasChildren(false);
-                        roleList.add(roleModel);
-                    }
-                }
-                organizeModel.setHasChildren(true);
-                organizeModel.setChildren(roleList);
-                modelAll.add(organizeModel);
-            }
-        }
-
-        // 获取全局角色
-        List<SumTree<RoleModel>> models = new ArrayList<>();
-        roleService.getGlobalList(tenantId).forEach(r->{
-            models.add(JsonUtil.getJsonToBean(r, RoleModel.class));
-        });
-        RoleModel modelGlobal = new RoleModel();
-        modelGlobal.setFullName("全局");
-        modelGlobal.setHasChildren(true);
-        modelGlobal.setId("0");
-        modelGlobal.setChildren(models);
-        modelAll.add(modelGlobal);
-
-        ListVO<RoleModel> vo = new ListVO<>();
-        vo.setList(modelAll);
-         return ActionResult.success(vo);
-    }
-
-    /**
-     * 新增用户，添加租户id
-     * userCrForm新增roleId=513981912872651013
+     * 新增用户，添加租户id和租户管理员角色Id
      *
      * @param userCrForm 参数
      * @return
@@ -524,9 +428,14 @@ public class TenantUserController {
         String tenantId = userCrForm.getTenantId();
         if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
             entity.setTenantId(tenantId);
+            //设置租户管理员,硬编码
+            RoleEntity userRole = roleService.selectForTenantRoleId(tenantId, "TENANTADMIN");
+            if (userRole != null) {
+                entity.setRoleId(userRole.getId());
+            }else{
+                return ActionResult.fail("无租户管理员全局角色");
+            }
         }
-        //设置租户管理员
-        entity.setRoleId("513981912872651013");
         //获取头像
         String oldHeadIcon = entity.getHeadIcon();
         if (StringUtil.isEmpty(oldHeadIcon)) {
@@ -546,7 +455,9 @@ public class TenantUserController {
             entity.setUnlockTime(null);
             entity.setLogErrorCount(0);
         }
-        userService.create(entity);
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+            userService.create(entity, tenantId);
+        }
         threadPoolExecutor.execute(() -> {
             try {
                 //添加用户之后判断是否需要同步到企业微信
@@ -563,12 +474,14 @@ public class TenantUserController {
         }
         entity.setPassword(Md5Util.getStringMd5("0000"));
         PullUserUtil.syncUser(entity, "create", entity.getTenantId());
+        //设置租户管理员为分级管理
+        tenantAuthorizeService.saveOrganizationAdminByTenant(entity);
         return ActionResult.success(MsgCode.SU001.get());
     }
 
     /**
      * 租户管理员用户列表，带租户id和组织id，
-     * roleId写死在sql ，用编码去查询是租户管理员角色的用户
+     * 编码查roleId
      *
      * @param pagination
      * @return
@@ -652,18 +565,18 @@ public class TenantUserController {
                 entity.setEnabledMark(1);
             }
         }
-
+        //角色装配
         QueryWrapper<UserRelationEntity> roleQuery = new QueryWrapper<>();
         if (tenantId != null && !"".equals(tenantId)) {
             roleQuery.lambda().eq(UserRelationEntity::getTenantId, tenantId);
         }
         roleQuery.lambda().eq(UserRelationEntity::getUserId, id);
         roleQuery.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.ROLE);
+
         List<String> roleIdList = new ArrayList<>();
         for (UserRelationEntity ure : userRelationService.list(roleQuery)) {
             roleIdList.add(ure.getObjectId());
         }
-
         entity.setHeadIcon(UploaderUtil.uploaderImg(entity.getHeadIcon()));
         // 得到组织树
         UserInfoVO vo = JsonUtilEx.getJsonToBeanEx(entity, UserInfoVO.class);
@@ -680,8 +593,8 @@ public class TenantUserController {
         userRelationService.list(query).forEach(u -> {
             organizeIds.add(u.getObjectId());
         });
-
         // 岗位装配
+        /*
         QueryWrapper<UserRelationEntity> positionQuery = new QueryWrapper<>();
         if (tenantId != null && !"".equals(tenantId)) {
             query.lambda().eq(UserRelationEntity::getTenantId, tenantId);
@@ -697,16 +610,19 @@ public class TenantUserController {
         }
         if (positionIds.length() > 0) {
             vo.setPositionId(positionIds.substring(1));
-        } else {
-            vo.setPositionId(null);
         }
+        */
+        vo.setPositionId(null);
         // 设置分组id
+        /*
         List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.GROUP, tenantId);
         StringBuilder groupId = new StringBuilder();
         listByObjectType.stream().forEach(t -> groupId.append("," + t.getObjectId()));
         if (groupId.length() > 0) {
             vo.setGroupId(groupId.toString().replaceFirst(",", ""));
         }
+        */
+        vo.setGroupId(null);
         vo.setOrganizeIdTree(PermissionUtil.getOrgIdsTree(organizeIds, 1, organizeService));
         return ActionResult.success(vo);
 
@@ -725,11 +641,11 @@ public class TenantUserController {
     public ActionResult<String> update(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId, @RequestBody @Valid UserUpForm userUpForm) throws Exception {
 //        return userApi.updateForTenant(id, tenantId, userUpForm);
         UserEntity entity = JsonUtil.getJsonToBean(userUpForm, UserEntity.class);
-        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
             entity.setTenantId(tenantId);
         }
         //将禁用的id加进数据
-        UserEntity originUser = userService.getInfoForTenantId(id,entity.getTenantId());
+        UserEntity originUser = userService.getInfoForTenantId(id, entity.getTenantId());
         // 如果是管理员的话
         if ("1".equals(String.valueOf(originUser.getIsAdministrator()))) {
             UserInfo operatorUser = userProvider.get();
@@ -740,8 +656,8 @@ public class TenantUserController {
                     return ActionResult.fail("无法禁用管理员用户");
                 }
                 log.info("准备获取token的userId");
-                if (!"admin".equals(userService.getInfoForTenantId(operatorUser.getUserId(),tenantId).getAccount())) {
-                    if (operatorUser.getUserId()!=null&&!operatorUser.getUserId().equals(id)) {
+                if (!"admin".equals(userService.getInfoForTenantId(operatorUser.getUserId(), tenantId).getAccount())) {
+                    if (operatorUser.getUserId() != null && !operatorUser.getUserId().equals(id)) {
                         return ActionResult.fail("管理员只能修改自己，不能修改其他管理员");
                     }
                 }
@@ -750,19 +666,23 @@ public class TenantUserController {
             }
         }
         //直属主管不能是自己
+        /*
         if (id.equals(userUpForm.getManagerId())) {
             return ActionResult.fail("直属主管不能是自己");
         }
+        */
         if (!originUser.getAccount().equals(entity.getAccount())) {
             if (userService.isExistByAccount(entity.getAccount())) {
                 return ActionResult.fail("账户名称不能重复");
             }
         }
         // 验证是否有十级的上下级,验证直属主管是否是自己的下属
-        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId(),tenantId);
+        /*
+        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId(), tenantId);
         if (subordinate) {
             return ActionResult.fail("直属主管不能是我的下属用户");
         }
+        */
         // 如果账号被锁定
         if ("2".equals(String.valueOf(entity.getEnabledMark()))) {
             entity.setUnlockTime(null);
@@ -790,7 +710,7 @@ public class TenantUserController {
             return ActionResult.fail(MsgCode.FA002.get());
         }
         // 删除在线的用户
-        userService.delCurUserForTenant(id,entity.getTenantId());
+        userService.delCurUserForTenant(id, entity.getTenantId());
         log.info("删除在线用户成功");
         PullUserUtil.syncUser(entity, "update", entity.getTenantId());
         return ActionResult.success(MsgCode.SU004.get());
@@ -808,7 +728,7 @@ public class TenantUserController {
     @DeleteMapping("/User/{id}/{tenantId}")
     public ActionResult<String> deleteForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) {
 //        return userApi.deleteForTenant(id, tenantId);
-        UserEntity entity = userService.getInfoForTenantId(id,tenantId);
+        UserEntity entity = userService.getInfoForTenantId(id, tenantId);
         if (entity != null) {
             if ("1".equals(String.valueOf(entity.getIsAdministrator()))) {
                 return ActionResult.fail("无法删除管理员账户");
@@ -818,9 +738,11 @@ public class TenantUserController {
                 return ActionResult.fail("此用户为某部门主管，无法删除");
             }
             // 有下属不允许删除
-            if (userService.getListByManagerIdForTenant(id, null,tenantId).size() > 0) {
+            /*
+            if (userService.getListByManagerIdForTenant(id, null, tenantId).size() > 0) {
                 return ActionResult.fail("此用户有下属，无法删除");
             }
+            */
 //            String tenantId = StringUtil.isEmpty(userProvider.get().getTenantId()) ? "" : userProvider.get().getTenantId();
             String catchKey = tenantId + "allUser";
             if (redisUtil.exists(catchKey)) {
@@ -837,7 +759,7 @@ public class TenantUserController {
                     log.error("删除用户之后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
                 }
             });
-            userService.delCurUserForTenant(entity.getId(),entity.getTenantId());
+            userService.delCurUserForTenant(entity.getId(), entity.getTenantId());
             PullUserUtil.syncUser(entity, "delete", entity.getTenantId());
             return ActionResult.success(MsgCode.SU003.get());
         }
@@ -846,7 +768,7 @@ public class TenantUserController {
 
 
     /**
-     * 导出excel
+     * 导出excel，考虑租户id
      *
      * @param dataType   导出方式
      * @param pagination 分页
@@ -881,22 +803,6 @@ public class TenantUserController {
         return ActionResult.success(vo);
     }
 
-
-    /**
-     * 导入数据
-     *
-     * @param data 加入租户id
-     * @return ignore
-     */
-    @ApiOperation("导入数据")
-    @PostMapping("/User/ImportData")
-    public ActionResult<UserImportVO> ImportData(@RequestBody UserExportVO data) {
-        List<UserExportVO> dataList = JsonUtil.getJsonToList(data.getList(), UserExportVO.class);
-        String tenantId = data.getTenantId();
-        //导入数据
-        UserImportVO result = userService.importData(dataList, tenantId);
-        return ActionResult.success(result);
-    }
 
     /**
      * 导出错误报告
@@ -970,29 +876,6 @@ public class TenantUserController {
         return ActionResult.fail("解绑失败");
     }
 
-    /**
-     * 导入预览
-     *
-     * @return
-     */
-    @ApiOperation("导入预览")
-    @GetMapping("/ImportPreview")
-    public ActionResult ImportPreview(String fileName) throws ImportException {
-        try {
-            // 获取文件
-            byte[] bytes = fileUploadApi.getByte(fileName, fileApi.getPath(FileTypeConstant.TEMPORARY));
-            @Cleanup InputStream inputStream = new ByteArrayInputStream(bytes);
-            // 得到数据
-            List<UserExportVO> personList = ExcelUtil.importExcelByInputStream(inputStream, 0, 1, UserExportVO.class);
-            // 预览数据
-            Map<String, Object> map = userService.importPreview(personList);
-            return ActionResult.success(map);
-        } catch (Exception e) {
-            log.error(e.getMessage());
-            throw new ImportException(e.getMessage());
-        }
-    }
-
 
     /**
      * 修改用户密码
@@ -1018,7 +901,7 @@ public class TenantUserController {
 
 
     /**
-     * 获取用户列表
+     * 获取用户授权列表
      *
      * @param
      * @return ignore
@@ -1111,7 +994,7 @@ public class TenantUserController {
     }
 
     /**
-     * 根据组织id获取用户下拉框列表
+     * 根据组织id、用户id获取用户下拉框列表
      *
      * @return
      */

@@ -239,7 +239,7 @@
          WHERE u.F_Id = ul1.F_UserId
            and u.F_TenantId = ul1.F_TenantId
            AND u.F_Account != 'admin'
-           AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
+           AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId} and ul1.F_TenantId = #{tenantId})
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
             union
@@ -247,7 +247,7 @@
              FROM base_userrelation ul1,
                   base_user u WHERE u.F_Id = ul1.F_UserId
                                 and u.F_TenantId = ul1.F_TenantId
-                                AND u.F_Account != 'admin'
+                                AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
                                 AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}
@@ -272,7 +272,7 @@
         <if test="dbSchema == null">base_userrelation ul1
                                        , base_user u</if>
         WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
-            AND u.F_Account != 'admin'
+            AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
             AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
@@ -286,7 +286,7 @@
             <if test="dbSchema == null">base_userrelation ul1
                                            , base_user u</if>
             WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
-                AND u.F_Account != 'admin'
+                AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
                 AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}
@@ -304,14 +304,14 @@
         SELECT u.F_Id
         FROM base_userrelation ul1,
         base_user u WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
-        AND u.F_Account != 'admin'
+        AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
         AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
         <if test="orgIdList != null and orgIdList.size() != 0">
             UNION ALL
             SELECT u.F_Id
             FROM base_userrelation ul1,
             base_user u WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
-            AND u.F_Account != 'admin'
+            AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
             AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}
@@ -339,7 +339,7 @@
         base_userrelation ul1,
         base_user u
         WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
-        AND u.F_Account != 'admin'
+        AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
         AND (ul1.F_ObjectType = #{role} and ul1.F_ObjectId = #{roleId})
         )
         <if test="orgIdList != null and orgIdList.size() != 0">
@@ -356,7 +356,7 @@
             base_userrelation ul1,
             base_user u
             WHERE u.F_Id = ul1.F_UserId and u.F_TenantId = ul1.F_TenantId
-            AND u.F_Account != 'admin'
+            AND u.F_Account != 'admin' and ul1.F_TenantId=#{tenantId}
             AND ul1.F_ObjectId in
             <foreach collection="orgIdList" item="orgIds" index="index" separator="," open="(" close=")">
                 #{orgIds}

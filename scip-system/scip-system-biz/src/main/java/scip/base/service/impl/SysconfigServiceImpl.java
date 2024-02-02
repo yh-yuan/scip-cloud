@@ -168,7 +168,8 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
                 list = JsonUtil.getJsonToList(String.valueOf(redisUtil.getString(cacheKey)), SysConfigEntity.class);
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
-                Map<String, List<SysConfigEntity>> map = this.list(queryWrapper).stream()
+                List<SysConfigEntity> list1 = this.list(queryWrapper);
+                Map<String, List<SysConfigEntity>> map = list1.stream()
                         .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) && t.getTenantId() != null)
                         .collect(Collectors.groupingBy(SysConfigEntity::getTenantId));
                 if (!map.keySet().isEmpty()) { // 检查Map是否为空，防止NullPointerException

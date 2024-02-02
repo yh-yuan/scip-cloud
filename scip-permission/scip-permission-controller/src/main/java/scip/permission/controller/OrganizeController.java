@@ -402,7 +402,7 @@ public class OrganizeController implements OrganizeApi {
             return ActionResult.fail("公司名称不能重复");
         }
         if (organizeService.isExistByEnCode(entity.getEnCode(), entity.getId())) {
-            return ActionResult.fail("公司名称不能重复");
+            return ActionResult.fail("公司编码不能重复");
         }
 
         // 通过组织id获取父级组织

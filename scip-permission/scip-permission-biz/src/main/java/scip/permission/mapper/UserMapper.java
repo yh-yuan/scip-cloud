@@ -74,11 +74,11 @@ public interface UserMapper extends BaseMapper<UserEntity> {
 
     List<String> queryForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("roleId") String roleId, @Param("role") String role, @Param("tenantId") String tenantId);
 
-    List<String> queryPostgreForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("roleId") String roleId, @Param("role") String role);
+    List<String> queryPostgreForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("roleId") String roleId, @Param("role") String role, @Param("tenantId") String tenantId);
 
-    List<String> queryDmForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("dbSchema") String dbSchema, @Param("roleId") String roleId, @Param("role") String role);
+    List<String> queryDmForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("dbSchema") String dbSchema, @Param("roleId") String roleId, @Param("role") String role, @Param("tenantId") String tenantId);
 
-    List<String> queryOracleForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("roleId") String roleId, @Param("role") String role);
+    List<String> queryOracleForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("roleId") String roleId, @Param("role") String role, @Param("tenantId") String tenantId);
 
-    List<String> queryKingbaseForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("dbSchema") String dbSchema, @Param("roleId") String roleId, @Param("role") String role);
+    List<String> queryKingbaseForRole(@Param("orgId") String orgId, @Param("orgIdList") List<String> orgIdList, @Param("account") String account, @Param("dbSchema") String dbSchema, @Param("roleId") String roleId, @Param("role") String role, @Param("tenantId") String tenantId);
 }

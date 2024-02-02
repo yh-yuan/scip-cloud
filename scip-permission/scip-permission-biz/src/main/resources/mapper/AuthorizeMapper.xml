@@ -151,49 +151,49 @@
     </select>
 
     <select id="findModule" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode DESC,F_ParentId desc
+        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode DESC,F_ParentId desc
     </select>
 
     <select id="findButton" parameterType="String" resultMap="ButtonVO">
-        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1  Order by F_SortCode desc
     </select>
 
 
     <select id="findColumn" parameterType="String" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1  Order by F_SortCode desc
     </select>
 
     <select id="findForms" parameterType="String" resultMap="FormVO">
-        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode desc
     </select>
 
     <select id="findSystem" parameterType="String" resultMap="SystemVO">
-        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1  Order by F_SortCode desc
     </select>
 
     <select id="findResource" parameterType="String" resultMap="ResourceVO">
-        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1 and F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1  Order by F_SortCode desc
     </select>
 
 
     <select id="findModuleAdmin" parameterType="Integer" resultMap="ModuleVO">
-      SELECT * FROM base_module WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode Asc
+      SELECT * FROM base_module WHERE F_EnabledMark = #{mark}  Order by F_SortCode Asc
     </select>
 
     <select id="findButtonAdmin" parameterType="Integer" resultMap="ButtonVO">
-       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
+       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
     </select>
 
     <select id="findColumnAdmin" parameterType="Integer" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
     </select>
 
     <select id="findFormsAdmin" parameterType="Integer" resultMap="FormVO">
-       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
+       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
     </select>
 
     <select id="findResourceAdmin" parameterType="Integer" resultMap="ResourceVO">
-       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark} and F_TenantId is null Order by F_SortCode desc
+       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
     </select>
 
     <select id="findProjectAdmin" parameterType="Integer" resultMap="ProjectVO">
@@ -276,7 +276,7 @@
     </select>
 
     <select id="findFormsAdminByTenant" parameterType="String" resultMap="FormVO">
-        SELECT * FROM base_moduleform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} is null Order by F_SortCode desc
+        SELECT * FROM base_moduleform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId}  Order by F_SortCode desc
     </select>
 
     <select id="findResourceAdminByTenant" parameterType="String" resultMap="ResourceVO">

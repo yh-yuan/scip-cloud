@@ -8,6 +8,7 @@ import scip.base.model.synthirdinfo.DingTalkModel;
 import scip.base.model.synthirdinfo.QyWebChatModel;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
+import scip.intercept.IgnoreTenant;
 import scip.permission.UserApi;
 import scip.permission.model.user.UserAdminVO;
 import scip.permission.model.user.UserUpAdminForm;
@@ -127,9 +128,18 @@ public class SysConfigController implements SysConfigApi {
     }
 
     @Override
+//    @IgnoreTenant
     @GetMapping("/getSysConfigInfo")
     public BaseSystemInfo getSysConfigInfo() {
-        return sysconfigService.getSysInfo();
+        //判断平台类型
+        String platformType = configValueUtil.getPlatformType();
+        BaseSystemInfo sysInfo=new BaseSystemInfo();
+        if ("LOCAL".equals(platformType)){
+            sysInfo = sysconfigService.getSysInfoForLocal();
+        }else if ("CLOUD".equals(platformType)){
+            sysInfo = sysconfigService.getSysInfoForCloud();
+        }
+        return sysInfo;
     }
 
     @Override

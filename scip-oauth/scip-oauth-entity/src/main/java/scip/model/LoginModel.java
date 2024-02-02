@@ -24,7 +24,6 @@ public class LoginModel implements Serializable {
      * 验证码位数
      */
     private Integer verificationCodeNumber;
-
     /**
      * 登陆图标
      * @return

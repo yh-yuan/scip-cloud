@@ -17,6 +17,7 @@ import scip.exception.DataException;
 import scip.exception.ImportException;
 import scip.file.FileApi;
 import scip.file.FileUploadApi;
+import scip.intercept.IgnoreTenant;
 import scip.permission.UserApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.*;
@@ -1497,6 +1498,7 @@ public class UserController implements UserApi {
     }
 
     @Override
+    @IgnoreTenant
     @GetMapping("/getInfoByAccount/{account}")
     public UserEntity getInfoByAccount(@PathVariable("account") String account) {
         return userService.getUserByAccount(account);

@@ -172,7 +172,7 @@ public class LoginServiceImpl implements LoginService {
 
         checkUser(userEntity, userInfo, sysConfigInfo);
 
-        userInfo.setIsAdministrator(BooleanUtil.toBoolean(String.valueOf(userEntity.getIsAdministrator())));
+//        userInfo.setIsAdministrator(BooleanUtil.toBoolean(String.valueOf(userEntity.getIsAdministrator())));
         userInfo.setUserId(userEntity.getId());
         userInfo.setUserAccount(userEntity.getAccount());
         userInfo.setUserName(userEntity.getRealName());
@@ -407,6 +407,7 @@ public class LoginServiceImpl implements LoginService {
         if (userEntity.getDeleteMark() != null && userEntity.getDeleteMark() == 1) {
             throw new LoginException(MsgCode.LOG007.get());
         }
+        //todo 登录IP不对。
         //安全验证
         String ipAddr = IpUtil.getIpAddr();
         userInfo.setLoginIpAddress(IpUtil.getIpAddr());

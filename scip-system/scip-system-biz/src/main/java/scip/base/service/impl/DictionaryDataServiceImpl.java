@@ -64,7 +64,7 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
     @Override
     public List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable, String tenantId) {
         QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
+        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
             queryWrapper.lambda().eq(DictionaryDataEntity::getTenantId,tenantId);
         }
         if (StringUtil.isNotEmpty(dictionaryTypeId)) {

@@ -33,6 +33,15 @@ public interface UserService extends IService<UserEntity> {
      */
     List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter);
 
+    /**
+     * 列表
+     * @param pagination 查询
+     * @param organizeId 组织id
+     * @param flag 是否有效
+     * @param filter 是否过滤
+     * @param tenantId 租户id
+     * @return
+     */
     List<UserEntity>  getList(Pagination pagination, String organizeId, Boolean flag, Boolean filter,String tenantId);
 
 
@@ -175,6 +184,12 @@ public interface UserService extends IService<UserEntity> {
      * @param entity 实体对象
      */
     Boolean create(UserEntity entity) throws Exception;
+    /**
+     * 创建
+     *
+     * @param entity 实体对象
+     */
+    Boolean create(UserEntity entity,String tenantId) throws Exception;
 
     /**
      * 更新
@@ -261,7 +276,7 @@ public interface UserService extends IService<UserEntity> {
      * @return
      */
     boolean isSubordinate(String id, String managerId);
-        boolean isSubordinate(String id, String managerId,String tenantId);
+    boolean isSubordinate(String id, String managerId,String tenantId);
 
 
     /**
@@ -394,6 +409,14 @@ public interface UserService extends IService<UserEntity> {
      */
     void delResourceByRole(SaveBatchForm saveBatchForm);
 
+    /**
+     * 按照租户id导出excle
+     * @param dataType 数据类型
+     * @param selectKey 导出字段
+     * @param pagination 分页
+     * @param tenantId 租户id
+     * @return
+     */
     DownloadVO exportExcelForTenant(String dataType, String selectKey, PaginationUser pagination, String tenantId);
 
     /**

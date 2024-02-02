@@ -98,6 +98,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @Autowired
     private DictionaryTyepApi dictionaryTyepApi;
 
+
     /**
      * 权限数据
      *
@@ -1029,5 +1030,18 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
         return ActionResult.success("保存成功");
     }
 
+
+    /**
+     * 通过租户id 保存数据
+     *
+     * @param
+     * @return
+     */
+    @ApiOperation("获取模块列表展示字段")
+    @PostMapping("/saveOrganizationAdminByTenant")
+    public ActionResult saveOrganizationAdminByTenant(@RequestBody UserEntity userEntity) {
+        authorizeService.saveOrganizationAdminByTenant(userEntity);
+        return ActionResult.success("保存成功");
+    }
 
 }

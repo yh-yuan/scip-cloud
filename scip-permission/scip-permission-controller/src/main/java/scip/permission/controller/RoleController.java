@@ -11,6 +11,7 @@ import scip.base.vo.PaginationVO;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.permission.RoleApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.*;
@@ -569,6 +570,7 @@ public class RoleController implements RoleApi {
     @Override
     @PostMapping("/getListByUserId")
     @NoDataSourceBind
+    @IgnoreTenant
     public List<RoleEntity> getListByUserId(@RequestBody RoleInfoModel roleInfoModel) {
         //判断是否为多租户
         if (configValueUtil.isMultiTenancy()) {

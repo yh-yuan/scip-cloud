@@ -186,4 +186,5 @@ public interface UserRelationService extends IService<UserRelationEntity> {
      */
     List<UserRelationEntity> getListByOrgId(List<String> orgIdList);
 
+
 }

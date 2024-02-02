@@ -65,7 +65,6 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
 
     @Override
     public DictionaryTypeEntity getInfoByEnCode(String enCode) {
-        System.out.println("enCode=============>"+enCode);
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(DictionaryTypeEntity::getEnCode, enCode);
         return this.getOne(queryWrapper);

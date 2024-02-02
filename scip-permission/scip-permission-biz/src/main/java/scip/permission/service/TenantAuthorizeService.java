@@ -15,6 +15,7 @@ import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.entity.TenantEntity;
 import scip.permission.entity.AuthorizeEntity;
+import scip.permission.entity.UserEntity;
 import scip.permission.model.authorize.*;
 
 import java.util.List;
@@ -146,4 +147,11 @@ public interface TenantAuthorizeService extends IService<AuthorizeEntity> {
      * @param
      */
     void saveByTenant(TenantEntity tenantEntity);
+
+    /**
+     * 创建组织
+     *
+     * @param
+     */
+    void saveOrganizationAdminByTenant(UserEntity userEntity);
 }

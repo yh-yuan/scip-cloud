@@ -37,6 +37,7 @@ public interface SysConfigApi {
      *
      * @return
      */
+
     @GetMapping("/getSysConfigInfo")
     BaseSystemInfo getSysConfigInfo();
 

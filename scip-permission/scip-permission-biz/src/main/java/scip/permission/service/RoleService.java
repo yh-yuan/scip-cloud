@@ -212,12 +212,11 @@ public interface RoleService extends IService<RoleEntity> {
     void delete(RoleEntity entity);
 
 
-
-
-
-
-
-
-
-
-    }
+    /**
+     * 获取角色表中该租户ID和租户管理员的角色id
+     * @param tenantId
+     * @param tenantadmin
+     * @return
+     */
+    RoleEntity selectForTenantRoleId(String tenantId, String tenantadmin);
+}

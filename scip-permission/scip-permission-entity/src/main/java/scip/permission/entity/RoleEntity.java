@@ -1,13 +1,8 @@
 package scip.permission.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-
-import java.util.Date;
-import java.util.List;
 
 /**
  * 系统角色
@@ -38,5 +33,12 @@ public class RoleEntity extends PermissionEntityBase{
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    /**
+     * 编码
+     */
+    @TableField("F_EnCode")
+    private String enCode;
+
 
 }

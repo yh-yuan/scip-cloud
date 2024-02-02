@@ -1,29 +1,36 @@
 package scip.granter;
 
 import cn.dev33.satoken.context.SaHolder;
-import scip.model.LoginVO;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import scip.base.ActionResult;
 import scip.base.UserInfo;
 import scip.constant.MsgCode;
 import scip.consts.AuthConsts;
 import scip.consts.DeviceType;
 import scip.exception.LoginException;
-import scip.granter.AbstractTokenGranter;
 import scip.message.UserDeviceApi;
 import scip.message.entity.UserDeviceEntity;
-import scip.model.*;
+import scip.model.BaseSystemInfo;
+import scip.model.LoginForm;
+import scip.model.LoginTicketModel;
+import scip.model.LoginVO;
+import scip.model.SocialUnbindModel;
 import scip.permission.SocialsUserApi;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
 import scip.permission.model.user.UserUpdateModel;
 import scip.service.impl.UserDetailsByUserAccountServiceImpl;
-import scip.util.*;
+import scip.util.DateUtil;
+import scip.util.JsonUtil;
+import scip.util.Md5Util;
+import scip.util.RandomUtil;
+import scip.util.StringUtil;
+import scip.util.TicketUtil;
+import scip.util.UserProvider;
 import scip.util.data.DataSourceContextHolder;
 import scip.utils.LoginHolder;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
 
 import java.util.Date;
 import java.util.Map;
@@ -77,14 +84,21 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
         //预检信息
         preAuthenticate(loginForm, userInfo, baseSystemInfo);
 
+        Integer tokenTimeOut = Integer.valueOf(baseSystemInfo.getTokenTimeout());
+        userInfo.setTokenTimeout(tokenTimeOut);
+        userInfo.setOverdueTime(DateUtil.dateAddMinutes(null, tokenTimeOut));
+
+        //登录账号
+        super.loginAccount(userInfo, baseSystemInfo);
+
+
 //        //切换租户
    //   switchTenant(userInfo);
         //获取系统配置
       //  BaseSystemInfo baseSystemInfo = getSysconfig(userInfo);
         //预检信息
        // preAuthenticate(loginForm, userInfo, baseSystemInfo);
-        //登录账号
-        super.loginAccount(userInfo, baseSystemInfo);
+
         //返回登录信息
         LoginVO loginResult = getLoginVo(userInfo);
         return ActionResult.success(loginResult);
@@ -119,6 +133,8 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
         UserEntity userEntity = userDetailsServiceBuilder.getUserDetailService(UserDetailsByUserAccountServiceImpl.USER_TYPE).loadUserEntity(userInfo);
         try {
             authenticate(loginForm, userEntity);
+            userInfo.setUserId(userEntity.getId());
+            userInfo.setTenantId(userEntity.getTenantId());
         } catch (Exception e) {
             authenticateFailure(userEntity, sysConfigInfo);
             throw e;

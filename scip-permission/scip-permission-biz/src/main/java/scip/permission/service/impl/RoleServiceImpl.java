@@ -279,6 +279,14 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, RoleEntity> impleme
             userRelationService.remove(wrapper);
         }
     }
+
+    @Override
+    public RoleEntity selectForTenantRoleId(String tenantId, String tenantadmin) {
+        QueryWrapper<RoleEntity> query = new QueryWrapper<>();
+        query.lambda().eq(RoleEntity::getTenantId,tenantId).eq(RoleEntity::getEnCode,tenantadmin);
+        return this.getOne(query);
+    }
+
     @Override
     public List<RoleEntity> getListByIds(List<String> id) {
         List<RoleEntity> roleList = new ArrayList<>();
