@@ -2,6 +2,7 @@ package scip.service.impl;
 
 import cn.hutool.core.util.BooleanUtil;
 import com.alibaba.fastjson.JSON;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
+import scip.database.enums.TenantDbSchema;
 import scip.database.model.TenantVO;
 import scip.database.util.TenantDataSourceUtil;
 import scip.exception.LoginException;
@@ -126,37 +128,46 @@ public class LoginServiceImpl implements LoginService {
     private UserDetailsServiceBuilder userDetailsServiceBuilder;
     @Autowired
     private SignService signService;
+
     @Override
     public UserInfo getTenantAccount(UserInfo userInfo) throws LoginException {
-        String tenantId = "";
+        String tenantCode = "";
         if (configValueUtil.isMultiTenancy()) {
 
             String[] tenantAccount = userInfo.getUserAccount().split("\\@");
-            tenantId = tenantAccount.length == 1 ? userInfo.getUserAccount() : tenantAccount[0];
-            userInfo.setUserAccount(tenantAccount.length == 1 ? "admin" : tenantAccount[1]);
-            if (tenantAccount.length > 2 || tenantId.length() > 11) {
+            tenantCode = tenantAccount.length == 1 ? userInfo.getUserAccount() : tenantAccount[1];
+//            userInfo.setUserAccount(tenantAccount.length == 1 ? "admin" : tenantAccount[1]);
+            if (tenantAccount.length > 2 || tenantCode.length() > 11) {
                 throw new LoginException(MsgCode.LOG102.get());
             }
-            TenantVO tenantVO = TenantDataSourceUtil.getRemoteTenantInfo(tenantId);
-            TenantDataSourceUtil.switchTenant(tenantId, tenantVO);
+            TenantVO tenantVO =new TenantVO();
+            if(!userInfo.getUserAccount().equals("admin")) {
+                tenantVO=TenantDataSourceUtil.getRemoteTenantInfo(tenantCode);
+            }
+            else{
+                tenantVO.setDataSchema(TenantDbSchema.DEFAULT);
+                tenantVO.setDbName("技术平台");
+                tenantVO.setId("admin");
+            }
+            TenantDataSourceUtil.switchTenant(tenantCode, tenantVO);
             //切换成租户库
-            userInfo.setTenantId(tenantId);
+            userInfo.setTenantId(tenantVO.getId());
             userInfo.setTenantDbConnectionString(DataSourceContextHolder.getDatasourceName());
             userInfo.setAssignDataSource(DataSourceContextHolder.isAssignDataSource());
-            //查库测试
-            BaseSystemInfo baseSystemInfo = null;
-            try {
-                baseSystemInfo = getBaseSystemConfig(userInfo.getTenantId(), userInfo.getTenantDbConnectionString(), userInfo.isAssignDataSource());
-            }catch (Exception e) {
-                log.error("登录获取系统配置失败: {}", e.getMessage());
-            }
-            if(baseSystemInfo == null || baseSystemInfo.getSingleLogin() == null) {
-                if (configValueUtil.getMultiTenancyUrl().contains("https")) {
-                    throw new LoginException("租户登录失败，请用手机验证码登录");
-                } else {
-                    throw new LoginException("数据库异常，请联系管理员处理");
-                }
-            }
+//            //查库测试
+//            BaseSystemInfo baseSystemInfo = null;
+//            try {
+//                baseSystemInfo = getBaseSystemConfig(userInfo.getTenantId(), userInfo.getTenantDbConnectionString(), userInfo.isAssignDataSource());
+//            }catch (Exception e) {
+//                log.error("登录获取系统配置失败: {}", e.getMessage());
+//            }
+//            if(baseSystemInfo == null || baseSystemInfo.getSingleLogin() == null) {
+//                if (configValueUtil.getMultiTenancyUrl().contains("https")) {
+//                    throw new LoginException("租户登录失败，请用手机验证码登录");
+//                } else {
+//                    throw new LoginException("数据库异常，请联系管理员处理");
+//                }
+//            }
         }
         return userInfo;
     }
@@ -470,6 +481,7 @@ public class LoginServiceImpl implements LoginService {
      *
      * @return
      */
+    @SneakyThrows
     @Override
     public PcUserVO getCurrentUser(String type) {
         //多租户平台类型
@@ -597,7 +609,19 @@ public class LoginServiceImpl implements LoginService {
         List<AllMenuSelectVO> menuSelectVOS = buildModule(authorizeModel.getSystemList(), authorizeModel.getModuleList(), type);
 
 //        List<ProjectVO> projects = JsonUtil.getJsonToList(projectList, ProjectVO.class);
-
+//
+//        if(StringUtil.isNotEmpty(userInfo.getTenantId())) {
+//            try {
+//                TenantVO tenantVO = TenantDataSourceUtil.getRemoteTenantInfo(userInfo.getTenantId());
+//                if (Objects.nonNull(tenantVO)) {
+//                    infoVO.setTenantId(tenantVO.getId());
+//                    infoVO.setTenantName(tenantVO.getDbName());
+//                    infoVO.setTenantCode(tenantVO.getEnCode());
+//                }
+//            } catch (Exception exception) {
+//
+//            }
+//        }
         PcUserVO userVO = new PcUserVO(list, models, infoVO, jsonToBean, menuSelectVOS, null);
         userVO.setPermissionList(models);
         userVO.getUserInfo().setHeadIcon(UploaderUtil.uploaderImg(userInfo.getUserIcon()));
@@ -631,6 +655,7 @@ public class LoginServiceImpl implements LoginService {
             t.setType(0);
             t.setParentId("-1");
         });
+        jsonToList = jsonToList.stream().sorted(Comparator.comparing(AllUserMenuModel::getSortCode, Comparator.nullsFirst(Long::compareTo))).collect(Collectors.toList());
         list.addAll(jsonToList);
         List<SumTree<AllUserMenuModel>> menuList = TreeDotUtils.convertListToTreeDotFilter(list);
         List<AllMenuSelectVO> menuvo = JsonUtil.getJsonToList(menuList, AllMenuSelectVO.class);

@@ -15,6 +15,7 @@ public class ScheduleTaskApplication {
 
 	public static void main(String[] args) {
         SpringApplication.run(ScheduleTaskApplication.class, args);
+		System.out.println("scheduleTask启动成功");
 	}
 
 }

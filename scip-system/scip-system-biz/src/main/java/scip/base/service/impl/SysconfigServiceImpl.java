@@ -61,6 +61,12 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
     }
 
     @Override
+    public List<SysConfigEntity> selectAllBaseInfo() {
+        QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
+      return  this.list(queryWrapper).stream().filter(v->v.getTenantId()==null).collect(Collectors.toList());
+    }
+
+    @Override
     public BaseSystemInfo getWeChatInfo() {
         Map<String, String> objModel = new HashMap<>();
         List<SysConfigEntity> list = this.getList("WeChat");
@@ -131,9 +137,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
      * @return
      */
     @Override
-    public BaseSystemInfo getSysInfoForLocal() {
+    public BaseSystemInfo getSysInfoForLocal(String tenantId) {
         Map<String, String> objModel = new HashMap<>();
-        List<SysConfigEntity> list = this.getListForTenantId("SysConfig", null);
+        List<SysConfigEntity> list = this.getListForTenantId("SysConfig", tenantId);
 
         for (SysConfigEntity entity : list) {
             objModel.put(entity.getFkey(), entity.getValue());
@@ -152,7 +158,7 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
                 Map<String, List<SysConfigEntity>> map = this.list(queryWrapper).stream()
-                        .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) && t.getTenantId() != null)
+                        .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) && t.getTenantId().equals(tenantId))
                         .collect(Collectors.groupingBy(SysConfigEntity::getTenantId));
                 if (!map.keySet().isEmpty()) { // 检查Map是否为空，防止NullPointerException
                     String firstKey = map.keySet().iterator().next();
@@ -167,17 +173,13 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
             if (redisUtil.exists(cacheKey)) {
                 list = JsonUtil.getJsonToList(String.valueOf(redisUtil.getString(cacheKey)), SysConfigEntity.class);
             } else {
+                System.out.println(tenantId);
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
-                List<SysConfigEntity> list1 = this.list(queryWrapper);
-                Map<String, List<SysConfigEntity>> map = list1.stream()
-                        .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) && t.getTenantId() != null)
-                        .collect(Collectors.groupingBy(SysConfigEntity::getTenantId));
-                if (!map.keySet().isEmpty()) { // 检查Map是否为空，防止NullPointerException
-                    String firstKey = map.keySet().iterator().next();
-                    // 现在firstKey就是Map的第一个键
-                    list = map.get(firstKey);
-                }
 
+                List<SysConfigEntity>  allList=this.list(queryWrapper);
+                System.out.println(allList.size());
+                list =allList.stream()
+                        .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) &&tenantId.equals(t.getTenantId())).collect(Collectors.toList());
                 redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
             }
         }
@@ -226,6 +228,8 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
         }
         return list;
     }
+
+
 
 
 }

@@ -10,6 +10,7 @@ import scip.base.vo.PageListVO;
 import scip.base.vo.PaginationVO;
 import scip.config.ConfigValueUtil;
 import scip.database.util.DataSourceUtil;
+import scip.intercept.IgnoreTenant;
 import scip.model.*;
 import scip.model.Socials.SocialsForm;
 import scip.model.Socials.TenantSocialsVo;
@@ -19,10 +20,7 @@ import scip.service.TenantLinkService;
 import scip.service.TenantLogService;
 import scip.service.TenantService;
 import scip.service.TenantSocialsService;
-import scip.util.CreateDataUtil;
-import scip.util.GetDbStrategies;
-import scip.util.JsonUtil;
-import scip.util.RandomUtil;
+import scip.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -36,13 +34,14 @@ import java.util.List;
 /**
  *
  * @author scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version V3.1.0
+ * @copyright scip
+ * @date 2021/3/16 8:49
  */
 @Slf4j
 @RestController
 @Api(tags = "租户", value = "tenant")
+@IgnoreTenant
 @RequestMapping
 public class TenantController {
 
@@ -52,31 +51,13 @@ public class TenantController {
     private TenantLogService tenantLogService;
     @Autowired
     private TenantLinkService tenantLinkService;
-    @Autowired
+
     private DataSourceUtil dataSourceUtil;
     @Autowired
     private ConfigValueUtil configValueUtil;
     @Autowired
     TenantSocialsService socialsService;
 
-    /**
-     * 创建租户数据库
-     *
-     * @param dbName 多租户数据库
-     * @return ignore
-     */
-    @ApiOperation("创建租户数据库")
-    @PostMapping("/DbName/{dbName}")
-    public ActionResult<TenantInfoVO> createTable(@PathVariable("dbName") String dbName) {
-        if ("PostgreSQL".equals(dataSourceUtil.getDbType())) {
-            dbName = dbName.toLowerCase();
-        }
-        boolean db = tenantService.createDb(dbName);
-        if (db) {
-            return ActionResult.success("数据库创建完成");
-        }
-        return ActionResult.fail("数据库创建失败");
-    }
 
     /**
      * 获取租户
@@ -101,6 +82,7 @@ public class TenantController {
      * @param encode 编码
      * @return ignore
      */
+    @NoDataSourceBind
     @ApiOperation("获取租户数据库")
     @GetMapping("/DbName/{encode}")
     public ActionResult<TenantVO> dbContent(@PathVariable("encode") String encode) {
@@ -115,11 +97,14 @@ public class TenantController {
         }
         tenantLogService.logAsync(entity.getId(), entity.getEnCode());
         TenantVO vo = new TenantVO();
-        vo.setDbName(entity.getDbName());
-        // 得到数据源连接
-        List<TenantLinkEntity> list = tenantLinkService.queryList(entity.getId());
-        List<TenantLinkModel> jsonToList = JsonUtil.getJsonToList(list, TenantLinkModel.class);
-        vo.setLinkList(jsonToList);
+        vo.setId(entity.getId());
+        vo.setDbName(entity.getFullName());
+        vo.setEnCode(entity.getEnCode());
+//        vo.setDbName(entity.getDbName());
+//        // 得到数据源连接
+//        List<TenantLinkEntity> list = tenantLinkService.queryList(entity.getId());
+//        List<TenantLinkModel> jsonToList = JsonUtil.getJsonToList(list, TenantLinkModel.class);
+//        vo.setLinkList(jsonToList);
         return ActionResult.success(vo);
     }
 
@@ -158,134 +143,7 @@ public class TenantController {
         return null;
     }
 
-    /**
-     * 删除
-     *
-     * @param id 租户ID
-     * @return ignore
-     */
-    @ApiOperation("删除")
-    @DeleteMapping("/{id}")
-    public ActionResult<String> delete(@PathVariable("id") String id, @RequestBody TenantDeForm deForm) {
-        TenantEntity entity = tenantService.getInfo(id);
-        if (entity != null) {
-            // 删除租户数据源连接
-            tenantLinkService.deleteByTenantId(id);
-            if (MultiTenantType.COLUMN.equals(configValueUtil.getMultiTenantType())){
-                tenantService.deleteColumnData(entity, deForm);
-            } else {
-                tenantService.delete(entity, deForm);
-            }
-        }
-        return ActionResult.success("删除成功");
-    }
 
-    /**
-     * 新增
-     *
-     * @param tenantCrForm 租户表单
-     * @return ignore
-     */
-    @ApiOperation("新增")
-    @PostMapping
-    public ActionResult<String> create(@Validated @RequestBody TenantCrForm tenantCrForm) {
-        if (tenantService.getInfoByEnCode(tenantCrForm.getEnCode()) != null) {
-            return ActionResult.fail("租户已存在");
-        }
-        TenantEntity entity = JsonUtil.getJsonToBean(tenantCrForm, TenantEntity.class);
-        entity.setId(RandomUtil.uuId());
-        // 定义变量验证是否成功
-        boolean flag = true;
-        // 数据配置不为空，绑定数据连接即可
-        if (tenantCrForm.getDataSchema() == 1) {
-            long count = tenantCrForm.getLinkList().stream().filter(t -> "0".equals(String.valueOf(t.getConfigType()))).count();
-            if (count < 1) {
-                return ActionResult.fail("当前未配置主库，请检查数据连接配置");
-            }
-            for (TenantLinkModel model : tenantCrForm.getLinkList()) {
-                // 验证是否能连接上
-                boolean testConnection = GetDbStrategies.getDbStrategies(model.getDbType()).testConnection(model);
-                if (!testConnection) {
-                    return ActionResult.fail(model.getFullName() + "无法连接，请检查数据源配置");
-                }
-            }
-        } else {
-            // 如果需要创库
-            String dbName = "scip_tenant_" + CreateDataUtil.getStringRandom(12);
-            log.info("当前正在创建库：" + dbName);
-            entity.setDbName(dbName);
-            if (MultiTenantType.COLUMN.equals(configValueUtil.getMultiTenantType())){
-                flag = tenantService.createColumnDb(dbName, tenantCrForm.getEnCode());
-            } else {
-                if ("PostgreSQL".equals(dataSourceUtil.getDbType())) {
-                    dbName = dbName.toLowerCase();
-                }
-                flag = tenantService.createDb(dbName,tenantCrForm.getEnCode());
-            }
-        }
-        if (flag) {
-            tenantService.create(entity, tenantCrForm.getLinkList());
-            return ActionResult.success("新建成功");
-        }
-        return ActionResult.fail("新建失败");
-    }
-
-
-    /**
-     * 更新
-     *
-     * @param id 租户ID
-     * @return ignore
-     */
-    @ApiOperation("更新")
-    @PutMapping("/{id}")
-    public ActionResult<String> update(@PathVariable("id") String id, @Validated @RequestBody TenantUpForm baseTenantUpForm) {
-        TenantEntity entity = tenantService.getInfo(id);
-        if (entity != null && entity.getDataSchema() != null && entity.getDataSchema() != baseTenantUpForm.getDataSchema()) {
-            return ActionResult.fail("数据模式不能更改");
-        }
-        if (entity != null) {
-            String dbName1 = entity.getDbName();
-            entity = JsonUtil.getJsonToBean(baseTenantUpForm, TenantEntity.class);
-            entity.setDbName(dbName1);
-            // 判断是否使用系统默认的多租户
-            if (baseTenantUpForm.getDataSchema() == 1) {
-                long count = baseTenantUpForm.getLinkList().stream().filter(t -> "0".equals(String.valueOf(t.getConfigType()))).count();
-                if (count < 1) {
-                    return ActionResult.fail("当前未配置主库，请检查数据连接配置");
-                }
-                // 判断是否需要创建数据源连接
-                List<TenantLinkModel> linkList = baseTenantUpForm.getLinkList();
-                if (linkList != null && linkList.size() > 0) {
-                    for (TenantLinkModel model : linkList) {
-                        // 验证是否能连接上
-                        boolean testConnection = GetDbStrategies.getDbStrategies(model.getDbType()).testConnection(model);
-                        if (!testConnection) {
-                            return ActionResult.fail(model.getFullName() + "无法连接，请检查数据源配置");
-                        }
-                    }
-                }
-            } else {
-                // 判断是否有创建过租户库
-                if (StringUtils.isEmpty(entity.getDbName())) {
-                    String dbName = "scip_tenant_" + CreateDataUtil.getStringRandom(12);
-                    if ("PostgreSQL".equals(dataSourceUtil.getDbType())) {
-                        dbName = dbName.toLowerCase();
-                    }
-                    entity.setDbName(dbName);
-                    if (MultiTenantType.COLUMN.equals(configValueUtil.getMultiTenantType())) {
-                        tenantService.createColumnDb(dbName, baseTenantUpForm.getEnCode());
-                    } else {
-                        tenantService.createDb(dbName);
-                    }
-                }
-            }
-            tenantService.update(id, entity, baseTenantUpForm.getLinkList());
-            return ActionResult.success("更新成功");
-        } else {
-            return ActionResult.fail("更新失败，数据不存在");
-        }
-    }
 
 
     //以下第三方登录相关接口

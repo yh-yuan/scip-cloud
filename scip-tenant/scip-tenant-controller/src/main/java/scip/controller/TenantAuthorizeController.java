@@ -24,6 +24,7 @@ import scip.base.vo.ListVO;
 import scip.constant.MsgCode;
 import scip.entity.TenantEntity;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.model.TenantVO;
 import scip.permission.TenantAuthorizeApi;
 import scip.permission.constant.AuthorizeConst;
@@ -52,6 +53,7 @@ import java.util.stream.Collectors;
  */
 @Api(tags = "租户操作权限", value = "TenantAuthorize")
 @RestController
+@IgnoreTenant
 @RequestMapping("/TenantAuthority")
 public class TenantAuthorizeController implements TenantAuthorizeApi {
 

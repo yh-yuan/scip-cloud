@@ -10,9 +10,9 @@ import org.apache.commons.lang3.StringUtils;
  * 抽象类
  *
  * @author ：scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version: V3.1.0
+ * @copyright scip
+ * @date ：2022/4/2 9:11
  */
 public class MysqlTestConnectionStrategies implements TestConnectionFactory {
 

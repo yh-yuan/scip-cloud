@@ -3,33 +3,33 @@ package scip.base.controller;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import scip.base.ActionResult;
 import scip.base.SysConfigApi;
+import scip.base.entity.EmailConfigEntity;
+import scip.base.entity.SysConfigEntity;
 import scip.base.model.synthirdinfo.DingTalkModel;
 import scip.base.model.synthirdinfo.QyWebChatModel;
+import scip.base.model.systemconfig.EmailTestForm;
+import scip.base.model.systemconfig.SysConfigModel;
+import scip.base.service.CheckLoginService;
+import scip.base.service.SysconfigService;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
 import scip.intercept.IgnoreTenant;
+import scip.model.BaseSystemInfo;
 import scip.permission.UserApi;
 import scip.permission.model.user.UserAdminVO;
 import scip.permission.model.user.UserUpAdminForm;
-import scip.util.UserProvider;
-import scip.util.data.DataSourceContextHolder;
-import scip.model.BaseSystemInfo;
 import scip.util.JsonUtil;
 import scip.util.NoDataSourceBind;
 import scip.util.RandomUtil;
-import scip.base.ActionResult;
-import scip.base.model.systemconfig.EmailTestForm;
-import scip.base.model.systemconfig.SysConfigModel;
-import scip.base.entity.EmailConfigEntity;
-import scip.base.entity.SysConfigEntity;
-import scip.base.service.CheckLoginService;
-import scip.base.service.SysconfigService;
+import scip.util.UserProvider;
+import scip.util.data.DataSourceContextHolder;
 import scip.util.third.DingTalkUtil;
 import scip.util.third.QyWebChatUtil;
 import scip.util.wxutil.HttpUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.ArrayList;
@@ -43,9 +43,8 @@ import java.util.Map;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
-@Api(tags = "系统配置",value = "SysConfig")
+@Api(tags = "系统配置", value = "SysConfig")
 @RestController
 @RequestMapping("/SysConfig")
 public class SysConfigController implements SysConfigApi {
@@ -75,7 +74,7 @@ public class SysConfigController implements SysConfigApi {
         for (SysConfigEntity sys : list) {
             map.put(sys.getFkey(), sys.getValue());
         }
-        SysConfigModel sysConfigModel= JsonUtil.getJsonToBean(map,SysConfigModel.class);
+        SysConfigModel sysConfigModel = JsonUtil.getJsonToBean(map, SysConfigModel.class);
         return ActionResult.success(sysConfigModel);
     }
 
@@ -89,10 +88,10 @@ public class SysConfigController implements SysConfigApi {
     public ActionResult save(@RequestBody SysConfigModel sysConfigModel) {
         List<SysConfigEntity> entitys = new ArrayList<>();
         Map<String, Object> map = JsonUtil.entityToMap(sysConfigModel);
-        map.put("isLog","1");
-        map.put("sysTheme","1");
-        map.put("pageSize","30");
-        map.put("lastLoginTime",1);
+        map.put("isLog", "1");
+        map.put("sysTheme", "1");
+        map.put("pageSize", "30");
+        map.put("lastLoginTime", 1);
         for (Map.Entry<String, Object> entry : map.entrySet()) {
             SysConfigEntity entity = new SysConfigEntity();
             entity.setId(RandomUtil.uuId());
@@ -106,25 +105,27 @@ public class SysConfigController implements SysConfigApi {
 
     /**
      * 获取BaseSystemInfo
+     *
      * @return
      */
     @Override
     @NoDataSourceBind
+    @IgnoreTenant
     @GetMapping("/getInfo")
-    public BaseSystemInfo getSysInfo(@RequestParam("tenantId") String tenantId, @RequestParam("dbName") String dbName, @RequestParam("isAssign") boolean isAssign) {
+    public BaseSystemInfo getSysInfo(@RequestParam("tenantId") String tenantId, @RequestParam(value = "dbName", required = false) String dbName, @RequestParam("isAssign") boolean isAssign) {
         //判断是否为多租户
         if (configValueUtil.isMultiTenancy()) {
             DataSourceContextHolder.setDatasource(tenantId, dbName, isAssign);
+            return sysconfigService.getSysInfoForLocal(tenantId);
         }
         //判断平台类型
         String platformType = configValueUtil.getPlatformType();
-        BaseSystemInfo sysInfo=new BaseSystemInfo();
-       if ("LOCAL".equals(platformType)){
-          sysInfo = sysconfigService.getSysInfoForLocal();
-       }else if ("CLOUD".equals(platformType)){
-           sysInfo = sysconfigService.getSysInfoForCloud();
-       }
-        return sysInfo;
+        if ("LOCAL".equals(platformType)) {
+            return sysconfigService.getSysInfoForLocal(tenantId);
+        } else if ("CLOUD".equals(platformType)) {
+            return sysconfigService.getSysInfoForCloud();
+        }
+        return null;
     }
 
     @Override
@@ -133,10 +134,10 @@ public class SysConfigController implements SysConfigApi {
     public BaseSystemInfo getSysConfigInfo() {
         //判断平台类型
         String platformType = configValueUtil.getPlatformType();
-        BaseSystemInfo sysInfo=new BaseSystemInfo();
-        if ("LOCAL".equals(platformType)){
-            sysInfo = sysconfigService.getSysInfoForLocal();
-        }else if ("CLOUD".equals(platformType)){
+        BaseSystemInfo sysInfo = new BaseSystemInfo();
+        if ("LOCAL".equals(platformType)) {
+            sysInfo = sysconfigService.getSysInfoForLocal(null);
+        } else if ("CLOUD".equals(platformType)) {
             sysInfo = sysconfigService.getSysInfoForCloud();
         }
         return sysInfo;
@@ -176,29 +177,30 @@ public class SysConfigController implements SysConfigApi {
 
     /**
      * 测试企业微信配置的连接功能
+     *
      * @param qyWebChatModel
-     * @param type              0-发送消息,1-同步组织
+     * @param type           0-发送消息,1-同步组织
      * @return
      */
     @ApiOperation("测试企业微信配置的连接")
     @PostMapping("{type}/testQyWebChatConnect")
-    public ActionResult testQyWebChatConnect(@PathVariable("type") String type, @RequestBody @Valid QyWebChatModel qyWebChatModel){
+    public ActionResult testQyWebChatConnect(@PathVariable("type") String type, @RequestBody @Valid QyWebChatModel qyWebChatModel) {
         JSONObject retMsg = new JSONObject();
         // 测试发送消息、组织同步的连接
         String corpId = qyWebChatModel.getQyhCorpId();
         String agentSecret = qyWebChatModel.getQyhAgentSecret();
         String corpSecret = qyWebChatModel.getQyhCorpSecret();
         // 测试发送消息的连接
-        if ("0".equals(type)){
-            retMsg = QyWebChatUtil.getAccessToken(corpId,agentSecret);
+        if ("0".equals(type)) {
+            retMsg = QyWebChatUtil.getAccessToken(corpId, agentSecret);
             if (HttpUtil.isWxError(retMsg)) {
-                return ActionResult.fail("测试发送消息的连接失败："+retMsg.getString("errmsg"));
+                return ActionResult.fail("测试发送消息的连接失败：" + retMsg.getString("errmsg"));
             }
             return ActionResult.success("测试发送消息连接成功");
-        }else if ("1".equals(type)){
-            retMsg = QyWebChatUtil.getAccessToken(corpId,corpSecret);
+        } else if ("1".equals(type)) {
+            retMsg = QyWebChatUtil.getAccessToken(corpId, corpSecret);
             if (HttpUtil.isWxError(retMsg)) {
-                return ActionResult.fail("测试组织同步的连接失败："+retMsg.getString("errmsg"));
+                return ActionResult.fail("测试组织同步的连接失败：" + retMsg.getString("errmsg"));
             }
             return ActionResult.success("测试组织同步连接成功");
         }
@@ -220,9 +222,9 @@ public class SysConfigController implements SysConfigApi {
         String appSecret = dingTalkModel.getDingSynAppSecret();
         String agentId = dingTalkModel.getDingAgentId();
         // 测试钉钉的连接
-        retMsg = DingTalkUtil.getAccessToken(appKey,appSecret);
+        retMsg = DingTalkUtil.getAccessToken(appKey, appSecret);
         if (!retMsg.getBoolean("code")) {
-            return ActionResult.fail("测试钉钉连接失败："+retMsg.getString("error"));
+            return ActionResult.fail("测试钉钉连接失败：" + retMsg.getString("error"));
         }
 
         return ActionResult.success("测试钉钉连接成功");
@@ -230,14 +232,14 @@ public class SysConfigController implements SysConfigApi {
 
     @ApiOperation("获取管理员集合")
     @GetMapping("/getAdminList")
-    public ActionResult<List<UserAdminVO>> getAdminList(){
+    public ActionResult<List<UserAdminVO>> getAdminList() {
         List<UserAdminVO> admins = JsonUtil.getJsonToList(userApi.getAdminList(), UserAdminVO.class);
         return ActionResult.success(admins);
     }
 
     @ApiOperation("获取管理员集合")
     @PutMapping("/setAdminList")
-    public ActionResult<String> setAdminList(@RequestBody UserUpAdminForm userUpAdminForm){
+    public ActionResult<String> setAdminList(@RequestBody UserUpAdminForm userUpAdminForm) {
         userApi.setAdminListByIds(userUpAdminForm.getAdminIds());
         return ActionResult.success(MsgCode.SU004.get());
     }

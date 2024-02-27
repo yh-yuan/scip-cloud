@@ -8,7 +8,7 @@ import scip.TenantLogEntity;
 /**
  *
  * baseTenantlog
- * 版本： V1.0.0
+ * 版本： V3.1.0
  * 版权： scip
  * 作者： scip
  * 日期： 2020-12-17 16:43:00

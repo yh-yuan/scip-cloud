@@ -189,7 +189,7 @@ public class ResultException {
 
     private void printLog(Exception e, String module) {
         try {
-            UserInfo userInfo = userProvider.get();
+                UserInfo userInfo = userProvider.get();
             if (userInfo.getId() == null) {
                 e.printStackTrace();
                 return;
@@ -222,7 +222,7 @@ public class ResultException {
             entity.setIpAddress(IpUtil.getIpAddr());
             entity.setCreatorTime(new Date());
             entity.setPlatForm(ServletUtil.getUserAgent());
-            if (configValueUtil.isMultiTenancy() && StringUtil.isEmpty(DataSourceContextHolder.getDatasourceId())) {
+            if (configValueUtil.isMultiTenancy() && StringUtil.isEmpty(DataSourceContextHolder.getDatasourceId())&&!userInfo.getIsAdministrator()) {
                 log.error("请求异常， 无登陆租户：" + ReflectionUtil.toString(entity), e);
             } else {
                 logProvider.writeLogRequest(entity);

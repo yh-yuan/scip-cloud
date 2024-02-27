@@ -13,22 +13,22 @@ import java.util.Map;
  * 流程设计
  *
  * @author scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version V3.4.2
+ * @copyright scip
+ * @date 2022/8/8 19:01:02
  */
 @Component
 public class SsoUtil {
-//    @Value("${spring.sso.enabled:false}")
+    @Value("${spring.sso.enabled:false}")
     private boolean enabled;
 
-//    @Value("${spring.sso.url:}")
+    @Value("${spring.sso.url:}")
     private String maxkeyUrl;
 
-//    @Value("${spring.sso.appId:}")
+    @Value("${spring.sso.appId:}")
     private String appId;
 
-//    @Value("${spring.sso.secret:}")
+    @Value("${spring.sso.secret:}")
     private String secret;
 
     public static final String BASIC = "Basic ";
@@ -55,8 +55,8 @@ public class SsoUtil {
      *
      * @param
      * @return
-     * @copyright 上海建科
-     *
+     * @copyright scip
+     * @date 2022/8/8
      */
     public boolean createdMaxkey(String tenantId) {
         Map<String, String> headers = new HashMap<>();

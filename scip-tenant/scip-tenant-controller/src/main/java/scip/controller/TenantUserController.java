@@ -40,6 +40,7 @@ import scip.constant.MsgCode;
 import scip.exception.DataException;
 import scip.file.FileApi;
 import scip.file.FileUploadApi;
+import scip.intercept.IgnoreTenant;
 import scip.permission.GroupApi;
 import scip.permission.OrganizeApi;
 import scip.permission.RoleApi;
@@ -110,6 +111,7 @@ import java.util.stream.Collectors;
 @Api(tags = "租户用户管理", value = "TenantUser")
 @RestController
 @Slf4j
+@IgnoreTenant
 @RequestMapping("/TenantUser")
 public class TenantUserController {
 
@@ -181,6 +183,7 @@ public class TenantUserController {
      */
     @ApiOperation("获取分组管理下拉框")
     @GetMapping("/Group/Selector")
+//    @IgnoreTenant
     public ActionResult<List<GroupSelectorVO>> selector(@RequestParam("tenantId") String tenantId) {
 //        List<GroupSelectorVO> selector = groupApi.selector(tenantId);
 

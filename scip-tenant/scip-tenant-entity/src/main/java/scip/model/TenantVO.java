@@ -15,7 +15,9 @@ import java.util.List;
  */
 @Data
 public class TenantVO {
+    private String id;
     private String dbName;
+    private String enCode;
 
     /**
      * 配置连接

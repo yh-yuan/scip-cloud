@@ -13,9 +13,9 @@ import java.util.concurrent.*;
 /**
  *
  * @author scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version V3.1.0
+ * @copyright scip
+ * @date 2021/3/16 8:49
  */
 @Slf4j
 public class JdbcUtil {

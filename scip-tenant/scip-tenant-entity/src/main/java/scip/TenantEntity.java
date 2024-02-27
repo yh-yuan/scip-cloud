@@ -34,17 +34,7 @@ public class TenantEntity {
     @TableField("F_EXPIRESTIME")
     private Date expiresTime;
 
-    @TableField("F_DBNAME")
-    private String dbName;
 
-    @TableField("F_IPADDRESS")
-    private String ipAddress;
-
-    @TableField("F_IPADDRESSNAME")
-    private String ipAddressName;
-
-    @TableField("F_SOURCEWEBSITE")
-    private String sourceWebsite;
 
     @TableField("F_DESCRIPTION")
     private String descriPtion;

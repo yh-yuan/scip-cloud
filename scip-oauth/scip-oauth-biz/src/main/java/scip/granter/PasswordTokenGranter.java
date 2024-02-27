@@ -75,30 +75,51 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
 
     @Override
     public ActionResult granter(Map<String, String> loginParameters) throws LoginException {
+//        LoginForm loginForm = JsonUtil.getJsonToBean(loginParameters, LoginForm.class);
+//        UserInfo userInfo = new UserInfo();
+//        userInfo.setUserAccount(loginForm.getAccount());
+//
+//        //获取系统配置
+//        BaseSystemInfo baseSystemInfo = getSysconfig();
+//        //预检信息
+//        preAuthenticate(loginForm, userInfo, baseSystemInfo);
+//
+//        Integer tokenTimeOut = Integer.valueOf(baseSystemInfo.getTokenTimeout());
+//        userInfo.setTokenTimeout(tokenTimeOut);
+//        userInfo.setOverdueTime(DateUtil.dateAddMinutes(null, tokenTimeOut));
+//
+//        //登录账号
+//        super.loginAccount(userInfo, baseSystemInfo);
+//
+//
+////        //切换租户
+//   //   switchTenant(userInfo);
+//        //获取系统配置
+//      //  BaseSystemInfo baseSystemInfo = getSysconfig(userInfo);
+//        //预检信息
+//       // preAuthenticate(loginForm, userInfo, baseSystemInfo);
+//
+//        //返回登录信息
+//        LoginVO loginResult = getLoginVo(userInfo);
+//        return ActionResult.success(loginResult);
+
+
         LoginForm loginForm = JsonUtil.getJsonToBean(loginParameters, LoginForm.class);
         UserInfo userInfo = new UserInfo();
         userInfo.setUserAccount(loginForm.getAccount());
-
-        //获取系统配置
-        BaseSystemInfo baseSystemInfo = getSysconfig();
+        //切换租户
+        switchTenant(userInfo);
+        BaseSystemInfo baseSystemInfo=new BaseSystemInfo();
+        if(!userInfo.getUserAccount().equals("admin")) {
+            //获取系统配置
+             baseSystemInfo = getSysconfig(userInfo);
+        }else{
+            baseSystemInfo = getSysconfig();
+        }
         //预检信息
         preAuthenticate(loginForm, userInfo, baseSystemInfo);
-
-        Integer tokenTimeOut = Integer.valueOf(baseSystemInfo.getTokenTimeout());
-        userInfo.setTokenTimeout(tokenTimeOut);
-        userInfo.setOverdueTime(DateUtil.dateAddMinutes(null, tokenTimeOut));
-
         //登录账号
         super.loginAccount(userInfo, baseSystemInfo);
-
-
-//        //切换租户
-   //   switchTenant(userInfo);
-        //获取系统配置
-      //  BaseSystemInfo baseSystemInfo = getSysconfig(userInfo);
-        //预检信息
-       // preAuthenticate(loginForm, userInfo, baseSystemInfo);
-
         //返回登录信息
         LoginVO loginResult = getLoginVo(userInfo);
         return ActionResult.success(loginResult);

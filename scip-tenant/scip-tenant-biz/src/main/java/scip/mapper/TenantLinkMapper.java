@@ -8,9 +8,9 @@ import scip.TenantLinkEntity;
  * TenantLinkMapper
  *
  * @author ：scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version: V3.1.0
+ * @copyright scip
+ * @date ：2022/4/1 10:43
  */
 @InterceptorIgnore(tenantLine = "true", dynamicTableName = "true")
 public interface TenantLinkMapper extends BaseMapper<TenantLinkEntity> {

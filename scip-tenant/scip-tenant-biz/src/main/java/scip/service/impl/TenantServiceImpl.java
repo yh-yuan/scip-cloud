@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * baseTenant
- * 版本： V1.0.0
+ * 版本： V3.1.0
  * 版权： scip
  * 作者： scip
  * 日期： 2020-12-17 16:09:07
@@ -39,11 +39,11 @@ public class TenantServiceImpl extends ServiceImpl<TenantMapper, TenantEntity> i
     @Autowired
     private DataSourceUtil dbValue;
 
-    @Value("${spring.file}")
-    private String file;
-
-    @Value("${spring.datasource.dbinit}")
-    private String dbinit;
+//    @Value("${spring.file}")
+//    private String file;
+//
+//    @Value("${spring.datasource.dbinit}")
+//    private String dbinit;
 
     @Autowired
     private TenantLinkService tenantLinkService;
@@ -123,38 +123,38 @@ public class TenantServiceImpl extends ServiceImpl<TenantMapper, TenantEntity> i
 
     @Override
     public boolean createDb(String dbName) {
-        boolean flag = CreateDataUtil.createData(dbValue, dbinit, dbName,file,ssoUtil,null);
-        return flag;
+//        boolean flag = CreateDataUtil.createData(dbValue, dbinit, dbName,file,ssoUtil,null);
+        return false;
     }
     @Override
     public boolean createDb(String dbName, String tenantId) {
-        boolean flag = CreateDataUtil.createData(dbValue, dbinit, dbName,file,ssoUtil,tenantId);
-        return flag;
+//        boolean flag = CreateDataUtil.createData(dbValue, dbinit, dbName,file,ssoUtil,tenantId);
+        return false;
     }
 
     @Override
     public boolean createColumnDb(String dbName,String tenantId) {
-        boolean flag = CreateDataUtil.createColumnData(dbValue, dbinit, dbName,ssoUtil,tenantId);
-        return flag;
+//        boolean flag = CreateDataUtil.createColumnData(dbValue, dbinit, dbName,ssoUtil,tenantId);
+        return false;
     }
 
     @Override
     public void deleteColumnData(TenantEntity entity, TenantDeForm deForm) {
-        if (entity != null) {
-            if ("1".equals(String.valueOf(deForm))) {
-                CreateDataUtil.deleteColumnData(dbValue, entity.getDbName());
-            }
-            this.removeById(entity.getId());
-        }
+//        if (entity != null) {
+//            if ("1".equals(String.valueOf(deForm))) {
+//                CreateDataUtil.deleteColumnData(dbValue, entity.getDbName());
+//            }
+//            this.removeById(entity.getId());
+//        }
     }
 
     @Override
     public void delete(TenantEntity entity, TenantDeForm deForm) {
-        if (entity != null) {
-            if ("1".equals(String.valueOf(deForm))) {
-                CreateDataUtil.deleteDatabase(dbValue, entity.getDbName());
-            }
-            this.removeById(entity.getId());
-        }
+//        if (entity != null) {
+//            if ("1".equals(String.valueOf(deForm))) {
+//                CreateDataUtil.deleteDatabase(dbValue, entity.getDbName());
+//            }
+//            this.removeById(entity.getId());
+//        }
     }
 }

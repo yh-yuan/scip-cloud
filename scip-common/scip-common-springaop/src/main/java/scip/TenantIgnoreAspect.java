@@ -7,9 +7,10 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import scip.database.util.MybatisTenantContext;
 import scip.intercept.IgnoreTenant;
-import scip.intercept.MybatisTenantContext;
 
 import java.lang.reflect.Method;
 import java.util.Objects;

@@ -23,7 +23,7 @@ public interface SysconfigService extends IService<SysConfigEntity> {
      * @return
      */
     List<SysConfigEntity> getList(String type);
-
+    List<SysConfigEntity> selectAllBaseInfo();
     /**
      * 信息
      *
@@ -61,7 +61,7 @@ public interface SysconfigService extends IService<SysConfigEntity> {
      * 获取租户ID不为null的系统配置数据
      * @return
      */
-    BaseSystemInfo getSysInfoForLocal();
+    BaseSystemInfo getSysInfoForLocal(String tenantId);
 
     /**
      * 获取租户id不为null的系统配置,存在2种租户信息数据默认取第一个租户数据
@@ -83,4 +83,5 @@ public interface SysconfigService extends IService<SysConfigEntity> {
      * @return
      */
     List<SysConfigEntity> getListForCloud(String sysConfig);
+
 }

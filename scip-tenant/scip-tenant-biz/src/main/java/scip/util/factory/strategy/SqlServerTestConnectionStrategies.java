@@ -8,9 +8,9 @@ import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author ：scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version: V3.1.0
+ * @copyright scip
+ * @date ：2022/4/8 16:39
  */
 public class SqlServerTestConnectionStrategies implements TestConnectionFactory {
 

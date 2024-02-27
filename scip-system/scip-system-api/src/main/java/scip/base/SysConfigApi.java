@@ -30,7 +30,7 @@ public interface SysConfigApi {
      * @return
      */
     @GetMapping("/getInfo")
-    BaseSystemInfo getSysInfo(@RequestParam("tenantId") String tenantId, @RequestParam("dbName") String dbName, @RequestParam("isAssign") boolean isAssign);
+    BaseSystemInfo getSysInfo(@RequestParam("tenantId") String tenantId, @RequestParam(value="dbName",required = false) String dbName, @RequestParam("isAssign") boolean isAssign);
 
     /**
      * 获取系统配置

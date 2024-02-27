@@ -11,9 +11,9 @@ import java.util.List;
 
 /**
  * @author ：scip
- * @version V1.0.0
- * @copyright 上海建科
- *
+ * @version: V3.1.0
+ * @copyright scip
+ * @date ：2022/4/11 9:52
  */
 public class OracleTestConnectionStrategies implements TestConnectionFactory {
     @Override

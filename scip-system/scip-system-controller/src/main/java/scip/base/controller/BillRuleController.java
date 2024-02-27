@@ -7,6 +7,7 @@ import scip.base.ActionResult;
 import scip.base.BillRuleApi;
 import scip.base.Pagination;
 import scip.base.entity.BillRuleEntity;
+import scip.base.entity.DictionaryDataEntity;
 import scip.base.model.billrule.BillRuleCrForm;
 import scip.base.model.billrule.BillRuleInfoVO;
 import scip.base.model.billrule.BillRuleListVO;
@@ -75,7 +76,8 @@ public class BillRuleController implements BillRuleApi {
         list.forEach(entity->{
             BillRuleListVO vo = JsonUtil.getJsonToBean(entity, BillRuleListVO.class);
             if(StringUtil.isNotEmpty(entity.getCategory())){
-                vo.setCategory(dictionaryDataService.getInfo(entity.getCategory()).getFullName());
+                DictionaryDataEntity dictionaryDataEntity = dictionaryDataService.getInfo(entity.getCategory());
+                vo.setCategory(dictionaryDataEntity!=null?dictionaryDataEntity.getFullName():null);
             }
 
             UserEntity userEntity = userApi.getInfoById(entity.getCreatorUserId());
