@@ -89,6 +89,7 @@ public class GatewayWhite {
 
         //websocket
         whiteUrl.add("/api/message/websocket/*");
+        whiteUrl.add("/websocket/*");
         //大屏图片
         whiteUrl.add("/api/file/VisusalImg/**");
         whiteUrl.add("/api/blade-visual/map/data");
@@ -137,6 +138,7 @@ public class GatewayWhite {
         excludeUrl.clear();
         excludeUrl.add("/favicon.ico");
         excludeUrl.add("/api/message/websocket/*");
+        excludeUrl.add("/websocket/*");
         excludeUrl.add("/swagger-resources/**");
         excludeUrl.add("/swagger-ui/**");
     }

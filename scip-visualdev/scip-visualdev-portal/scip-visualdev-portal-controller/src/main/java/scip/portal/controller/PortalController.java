@@ -1,10 +1,19 @@
 package scip.portal.controller;
 
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
+import com.alibaba.druid.support.json.JSONUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.google.gson.JsonObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.base.entity.DictionaryDataEntity;
+import scip.base.entity.ModuleEntity;
+import scip.base.entity.SystemEntity;
 import scip.base.model.VisualFunctionModel;
+import scip.base.model.monitor.SystemModel;
 import scip.base.vo.DownloadVO;
 import scip.base.vo.ListVO;
 import scip.base.vo.PaginationVO;
@@ -68,6 +77,10 @@ public class PortalController implements PortalApi {
     private RedisUtil redisUtil;
     @Autowired
     private FileApi fileApi;
+    @Autowired
+    private ModuleApi moduleApi;
+    @Autowired
+    private SystemApi systemApi;
 
 
     @GetMapping
@@ -121,6 +134,7 @@ public class PortalController implements PortalApi {
     @GetMapping("/{id}")
     public ActionResult info(@PathVariable("id") String id) {
         PortalEntity entity = portalService.getInfo(id);
+        changeEntityFormData(entity);
         PortalInfoVO vo = JsonUtil.getJsonToBean(JsonUtilEx.getObjectToStringDateFormat(entity, "yyyy-MM-dd HH:mm:ss"), PortalInfoVO.class);
 
         return ActionResult.success(vo);
@@ -138,6 +152,8 @@ public class PortalController implements PortalApi {
                             PortalEntity entity = portalService.getInfo(id);
                             if (entity == null || entity.getEnabledMark() == 0) {
                                 return ActionResult.success(new PortalInfoAuthVO());
+                            } else {
+                                this.changeEntityFormData(entity);
                             }
                             PortalInfoAuthVO vo = JsonUtil.getJsonToBean(JsonUtilEx.getObjectToStringDateFormat(entity, "yyyy-MM-dd HH:mm:ss"), PortalInfoAuthVO.class);
                             return ActionResult.success(vo);
@@ -150,11 +166,79 @@ public class PortalController implements PortalApi {
             PortalEntity entity = portalService.getInfo(id);
             if (entity == null || entity.getEnabledMark() == 0) {
                 return ActionResult.success(new PortalInfoAuthVO());
+            } else {
+               this.changeEntityFormData(entity);
             }
             PortalInfoAuthVO vo = JsonUtil.getJsonToBean(JsonUtilEx.getObjectToStringDateFormat(entity, "yyyy-MM-dd HH:mm:ss"), PortalInfoAuthVO.class);
             return ActionResult.success(vo);
         }
         return ActionResult.fail("您没有此门户使用权限，请重新设置");
+    }
+    public void changeEntityFormData(PortalEntity entity){
+        List<ModuleEntity> moduleList = moduleApi.getList();
+        JSONArray newLayout = new JSONArray();
+        String formData = entity.getFormData();
+        JSONObject formDataObj = JSONUtil.parseObj(formData);
+        String layout = formDataObj.get("layout")+"";
+        JSONArray jsonArray = new JSONArray(layout);
+        for(Object item: jsonArray){ //门户布局
+            Map map = (Map) item;
+            if(!ObjectUtils.isEmpty(map.get("list"))){
+                List<Object> newList = new ArrayList<>();
+                List<Map> objectList = (List) map.get("list"); //常用功能
+                map.remove("list"); //先赋值后移除list数据
+                List<SystemEntity> systemLists = systemApi.getList(null, false);
+                for(Map row: objectList){
+                    List<ModuleEntity> moduleEntityList = moduleList.stream().filter(v->v.getId().equals(row.get("id"))).collect(Collectors.toList());
+                    if(moduleEntityList.size()>0){
+                        ModuleEntity moduleEntity = moduleEntityList.get(0);
+                        Map moduleRow = new HashMap();
+                        moduleRow.put("fullName",moduleEntity.getFullName());
+                        moduleRow.put("id",moduleEntity.getId());
+                        moduleRow.put("urlAddress",moduleEntity.getUrlAddress());
+                        moduleRow.put("type",moduleEntity.getType());
+                        moduleRow.put("propertyJson",moduleEntity.getPropertyJson());
+                        moduleRow.put("linkTarget",moduleEntity.getLinkTarget());
+                        moduleRow.put("enCode",moduleEntity.getEnCode());
+                        moduleRow.put("icon",moduleEntity.getIcon());
+                        JSONObject json = JSONUtil.parseObj(moduleEntity.getPropertyJson());
+                        if(ObjectUtils.isEmpty(json) || ObjectUtils.isEmpty(json.get("iconBackgroundColor"))){
+                            moduleRow.put("iconBackgroundColor","");
+                        }else{
+                            moduleRow.put("iconBackgroundColor",json.get("iconBackgroundColor"));
+                        }
+                        newList.add(moduleRow);
+                    }
+                    List<SystemEntity> systemEntityList = systemLists.stream().filter(v->v.getId().equals(row.get("id"))).collect(Collectors.toList());
+                    if(systemEntityList.size()>0){
+                        SystemEntity systemEntity = systemEntityList.get(0);
+                        Map systemRow = new HashMap();
+                        systemRow.put("fullName",systemEntity.getFullName());
+                        systemRow.put("id",systemEntity.getId());
+                        systemRow.put("urlAddress",systemEntity.getUrlAddress());
+                        systemRow.put("type",0); //外链
+                        systemRow.put("propertyJson",systemEntity.getPropertyJson());
+//                        systemRow.put("linkTarget","_blank"); //不传
+                        systemRow.put("enCode",systemEntity.getEnCode());
+                        systemRow.put("icon",systemEntity.getIcon());
+                        JSONObject json = JSONUtil.parseObj(systemEntity.getPropertyJson());
+                        if(ObjectUtils.isEmpty(json) || ObjectUtils.isEmpty(json.get("iconBackgroundColor"))){
+                            systemRow.put("iconBackgroundColor","");
+                        }else{
+                            systemRow.put("iconBackgroundColor",json.get("iconBackgroundColor"));
+                        }
+                        newList.add(systemRow);
+                    }
+                    if(moduleEntityList.size()==0 && systemEntityList.size()==0){
+                        newList.add(row);
+                    }
+                }
+                map.put("list",newList);
+            }
+            newLayout.add(map);
+        }
+        formDataObj.set("layout",newLayout);
+        entity.setFormData(formDataObj+"");
     }
 
 

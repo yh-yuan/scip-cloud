@@ -22,7 +22,7 @@ public class TenantIgnoreAspect {
     /**
      * 切入点
      */
-    @Pointcut("execution(* scip..*.controller..*.*(..))")
+    @Pointcut("(execution(* scip.controller.*.*(..))  || execution(* scip.*.controller.*.*(..)))")
     public void pointcut() {
     }
 

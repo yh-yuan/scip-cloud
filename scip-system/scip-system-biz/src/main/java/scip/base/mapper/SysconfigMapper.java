@@ -14,9 +14,9 @@ import scip.base.entity.SysConfigEntity;
  */
 public interface SysconfigMapper extends BaseMapper<SysConfigEntity> {
 
-    int deleteFig();
+    int deleteFig(String tenantId);
 
-    int deleteMpFig();
+    int deleteMpFig(String tenantId);
 
-    int deleteQyhFig();
+    int deleteQyhFig(String tenantId);
 }

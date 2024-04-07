@@ -21,7 +21,6 @@ import org.springframework.stereotype.Component;
 
 
 /**
- *
  * @author scip开发平台组
  * @copyright 上海建科
  */
@@ -43,9 +42,9 @@ public class LoginListener extends SaTokenListenerForSimple {
         println("用户登录：{}, 设备：{}, TOKEN：{}", loginId, loginType, tokenValue);
         UserInfo userInfo = userProvider.get();
         //临时用户登录不记录
-        if(!DeviceType.TEMPUSER.equals(userInfo.getLoginDevice())) {
+        if (!DeviceType.TEMPUSER.equals(userInfo.getLoginDevice())) {
             //写入日志
-            logApi.writeLogAsync(userInfo.getTenantId(), userInfo.getTenantDbConnectionString(), userInfo.isAssignDataSource(), userInfo.getUserId(), userInfo.getUserName(), userInfo.getUserAccount(), "登录成功");
+            logApi.writeLogAsync(userInfo.getTenantId(), userInfo.getTenantDbConnectionString(), userInfo.isAssignDataSource(), userInfo.getUserId(), userInfo.getUserName(), userInfo.getUserAccount(), "登录成功", "bearer " + tokenValue);
 
             UserEntity entity = LoginHolder.getUserEntity();
             entity.setLogErrorCount(0);
@@ -82,10 +81,11 @@ public class LoginListener extends SaTokenListenerForSimple {
 
     /**
      * 打印指定字符串
+     *
      * @param str 字符串
      */
     public void println(String str, Object... params) {
-        if(log.isDebugEnabled()) {
+        if (log.isDebugEnabled()) {
             log.debug(str, params);
         }
     }

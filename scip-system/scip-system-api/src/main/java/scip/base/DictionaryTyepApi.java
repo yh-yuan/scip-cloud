@@ -29,7 +29,7 @@ import java.util.List;
  * @copyright scip
  *
  */
-@FeignClient(name = FeignName.SYSTEM_SERVER_NAME , fallback = DictionaryTyepApiFallback.class, path = "/TenantDictionaryType")
+@FeignClient(name = FeignName.SYSTEM_SERVER_NAME , fallback = DictionaryTyepApiFallback.class, path = "/DictionaryType")
 public interface DictionaryTyepApi {
 
 

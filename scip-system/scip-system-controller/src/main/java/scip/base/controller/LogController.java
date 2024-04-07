@@ -22,6 +22,7 @@ import org.apache.commons.collections4.map.HashedMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,13 +34,12 @@ import java.util.Set;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Api(tags = "系统日志", value = "Log")
 @RestController
 @RequestMapping("/Log")
 @Slf4j
-public class LogController implements LogApi {
+public class LogController implements LogApi{
 
     @Autowired
     private LogService logService;
@@ -151,10 +151,10 @@ public class LogController implements LogApi {
      * @param userName
      * @param abstracts
      */
-    @Override
+
     @NoDataSourceBind
     @PostMapping("/writeLogAsync")
-    public void writeLogAsync(@RequestParam(value = "dbId", required = false) String dbId, @RequestParam(value = "dbName", required = false) String dbName, @RequestParam("isAssign") boolean isAssign, @RequestParam(value = "userId", required = false) String userId, @RequestParam(value = "userName", required = false) String userName, @RequestParam("account") String account, @RequestParam(value = "abstracts", required = false) String abstracts) {
+    public void writeLogAsync(HttpServletRequest request, @RequestParam(value = "dbId", required = false) String dbId, @RequestParam(value = "dbName", required = false) String dbName, @RequestParam("isAssign") boolean isAssign, @RequestParam(value = "userId", required = false) String userId, @RequestParam(value = "userName", required = false) String userName, @RequestParam("account") String account, @RequestParam(value = "abstracts", required = false) String abstracts) {
         //判断是否为多租户
         if (configValueUtil.isMultiTenancy()) {
             DataSourceContextHolder.setDatasource(dbId, dbName, isAssign);
@@ -166,9 +166,44 @@ public class LogController implements LogApi {
         }
     }
 
+
+    /**
+     * 写入日志
+     *
+     * @param dbId
+     * @param dbName
+     * @param isAssign
+     * @param userId
+     * @param userName
+     * @param account
+     * @param abstracts
+     */
+    @Override
+    public void writeLogAsync(String dbId, String dbName, boolean isAssign, String userId, String userName, String account, String abstracts) {
+
+    }
+
+    /**
+     * 写入日志 - 带权限
+     *
+     * @param dbId
+     * @param dbName
+     * @param isAssign
+     * @param userId
+     * @param userName
+     * @param account
+     * @param abstracts
+     * @param Authorization
+     */
+    @Override
+    public void writeLogAsync(String dbId, String dbName, boolean isAssign, String userId, String userName, String account, String abstracts, String Authorization) {
+
+    }
+
     /**
      * 写入请求日志
      */
+
     @Override
     @PostMapping("/writeLogRequest")
     public void writeLogRequest(@RequestBody LogEntity logEntity) {
@@ -179,7 +214,7 @@ public class LogController implements LogApi {
         }
     }
 
-    @Override
+
     @PostMapping("/getList")
     public List<LogEntity> getList(@RequestBody UserLogForm userLogForm) {
         return logService.getList(userLogForm);

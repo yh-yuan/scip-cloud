@@ -145,4 +145,10 @@ public class SystemEntity {
      */
     @TableField("F_DEVELOPTIME")
     private Date developTime;
+
+    /**
+     * 外链地址
+     */
+    @TableField("F_URLADDRESS")
+    private String urlAddress;
 }

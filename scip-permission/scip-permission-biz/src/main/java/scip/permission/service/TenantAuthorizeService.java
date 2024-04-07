@@ -52,14 +52,14 @@ public interface TenantAuthorizeService extends IService<AuthorizeEntity> {
      * @param objectId      对象主键
      * @param authorizeList 实体对象
      */
-    void save(String objectId, AuthorizeDataUpForm authorizeList);
+    void save(String objectId, AuthorizeDataUpForm authorizeList) throws Exception;
 
     /**
      * 创建
      *
      * @param saveBatchForm 对象主键
      */
-    void saveBatch(SaveBatchForm saveBatchForm, boolean isBatch);
+    void saveBatch(SaveBatchForm saveBatchForm, boolean isBatch) throws Exception;
 
     /**
      * 根据用户id获取列表

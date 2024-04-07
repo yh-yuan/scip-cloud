@@ -1,6 +1,7 @@
 package scip.onlinedev.util;
 
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import org.springframework.util.ObjectUtils;
 import scip.base.ActionResult;
 import scip.base.model.VisualDevJsonModel;
 import scip.constant.MsgCode;
@@ -182,14 +183,17 @@ public class OnlineDevDbUtil {
      * @param mainTable
      * @return
      */
-    public String getKey(Connection conn, String mainTable, Integer primaryKeyPolicy) throws SQLException {
+    public String getKey(Connection conn, TableModel mainTable, Integer primaryKeyPolicy) throws SQLException {
         String pKeyName = "f_id";
+        if(!ObjectUtils.isEmpty(mainTable) && !ObjectUtils.isEmpty(mainTable.getFields()) && mainTable.getFields().size()>0){
+            pKeyName = mainTable.getFields().get(0).getField();
+        }
         if (primaryKeyPolicy == 2) {
             pKeyName = "f_flowtaskid";
         } else {
             //catalog 数据库名
             String catalog = conn.getCatalog();
-            @Cleanup ResultSet primaryKeyResultSet = conn.getMetaData().getPrimaryKeys(catalog, null, mainTable);
+            @Cleanup ResultSet primaryKeyResultSet = conn.getMetaData().getPrimaryKeys(catalog, null, mainTable.getTable());
             while (primaryKeyResultSet.next()) {
                 pKeyName = primaryKeyResultSet.getString("COLUMN_NAME");
             }

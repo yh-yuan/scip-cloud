@@ -95,6 +95,7 @@ public class LoginController implements AuthApi {
     @Autowired
     private SocialsUserApi socialsUserApi;
 
+    @Override
     @ApiOperation("登陆")
     @RequestMapping(value = "/Login/**", method = {RequestMethod.GET, RequestMethod.POST})
     public ActionResult<LoginVO> login(@RequestParam Map<String, String> parameters) throws LoginException {
@@ -140,6 +141,7 @@ public class LoginController implements AuthApi {
      *
      * @param tokens
      */
+    @Override
     @NoDataSourceBind
     @ApiOperation("踢出指定用户")
     @PostMapping(value = {"/KickoutToken"})
@@ -213,7 +215,7 @@ public class LoginController implements AuthApi {
     @NoDataSourceBind()
     @ApiOperation("判断是否需要验证码")
     @GetMapping("/getConfig/{account}")
-    public ActionResult check(@PathVariable("account") String account) throws LoginException {
+    public ActionResult check(@PathVariable(value ="account",required = false) String account) throws LoginException {
         LoginModel loginModel = new LoginModel();
         String tenantId = "0";
         String tenantDbConnectionString = "0";
@@ -230,6 +232,32 @@ public class LoginController implements AuthApi {
         }
         // 获取配置
         BaseSystemInfo sysConfigInfo = sysConfigApi.getSysInfo(tenantId, tenantDbConnectionString, isAssignDataSource);
+        //返回登陆图标
+        if (Objects.nonNull(sysConfigInfo)){
+            loginModel.setLoginIcon(sysConfigInfo.getLoginIcon());
+        }
+        // 是否开启验证码
+        if (Objects.nonNull(sysConfigInfo) && "1".equals(String.valueOf(sysConfigInfo.getEnableVerificationCode()))) {
+            loginModel.setEnableVerificationCode(1);
+            Integer verificationCodeNumber = sysConfigInfo.getVerificationCodeNumber();
+            loginModel.setVerificationCodeNumber(verificationCodeNumber == null ? 4 : verificationCodeNumber);
+            return ActionResult.success(loginModel);
+        }
+        loginModel.setEnableVerificationCode(0);
+        return ActionResult.success(loginModel);
+    }
+
+    /**
+     * 根据平台类型判断是否需要验证码，增加平台类型和登陆图标
+     */
+    @NoDataSourceBind()
+    @ApiOperation("判断是否需要验证码")
+    @GetMapping("/getConfig")
+    public ActionResult getConfig()  {
+        LoginModel loginModel = new LoginModel();
+
+        // 获取配置
+        BaseSystemInfo sysConfigInfo = sysConfigApi.getSysConfigInfo();
         //返回登陆图标
         if (Objects.nonNull(sysConfigInfo)){
             loginModel.setLoginIcon(sysConfigInfo.getLoginIcon());

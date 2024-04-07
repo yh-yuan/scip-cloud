@@ -147,60 +147,60 @@
     <select id="findProject" parameterType="String" resultMap="ProjectVO">
         SELECT * FROM base_project_organize WHERE F_Id IN
         (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'project')
-        and F_EnabledMark = 1  Order by F_SortCode DESC,F_ParentId desc
+        and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc
     </select>
 
     <select id="findModule" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode DESC,F_ParentId desc
+        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc
     </select>
 
     <select id="findButton" parameterType="String" resultMap="ButtonVO">
-        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
 
     <select id="findColumn" parameterType="String" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
     <select id="findForms" parameterType="String" resultMap="FormVO">
-        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
     <select id="findSystem" parameterType="String" resultMap="SystemVO">
-        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
     <select id="findResource" parameterType="String" resultMap="ResourceVO">
-        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1  Order by F_SortCode desc
+        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
 
     <select id="findModuleAdmin" parameterType="Integer" resultMap="ModuleVO">
-      SELECT * FROM base_module WHERE F_EnabledMark = #{mark}  Order by F_SortCode Asc
+      SELECT * FROM base_module WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
     <select id="findButtonAdmin" parameterType="Integer" resultMap="ButtonVO">
-       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
+       SELECT * FROM base_modulebutton WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
     <select id="findColumnAdmin" parameterType="Integer" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
     <select id="findFormsAdmin" parameterType="Integer" resultMap="FormVO">
-       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
+       SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
     <select id="findResourceAdmin" parameterType="Integer" resultMap="ResourceVO">
-       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark}  Order by F_SortCode desc
+       SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
     <select id="findProjectAdmin" parameterType="Integer" resultMap="ProjectVO">
         select * from base_project_organize
         WHERE F_EnabledMark = #{mark}
         and F_Category = 'project'
-        Order by F_SortCode desc
+        Order by F_SortCode asc
     </select>
 
 
@@ -238,62 +238,62 @@
 
 
     <select id="findModuleByTenant" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode DESC,F_ParentId desc
+        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode asc,F_ParentId desc
     </select>
 
     <select id="findButtonByTenant" parameterType="String" resultMap="ButtonVO">
-        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+        SELECT * FROM base_modulebutton WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'button')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode asc
     </select>
 
 
     <select id="findColumnByTenant" parameterType="String" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'column') and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode asc
     </select>
 
     <select id="findFormsByTenant" parameterType="String" resultMap="FormVO">
-        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+        SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode asc
     </select>
 
     <select id="findSystemByTenant" parameterType="String" resultMap="SystemVO">
-        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+        SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode asc
     </select>
 
     <select id="findResourceByTenant" parameterType="String" resultMap="ResourceVO">
-        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode desc
+        SELECT * FROM base_moduledataauthorizescheme WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'resource')  and( F_TenantId =#{tenantId} or F_TenantId is null) Order by F_SortCode asc
     </select>
 
 
     <select id="findModuleAdminByTenant" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode Asc
+        SELECT * FROM base_module WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
 
     <select id="findButtonAdminByTenant" parameterType="String" resultMap="ButtonVO">
-        SELECT * FROM base_modulebutton WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+        SELECT * FROM base_modulebutton WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
 
     <select id="findColumnAdminByTenant" parameterType="String" resultMap="ColumnVO">
-        SELECT * FROM base_modulecolumn WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+        SELECT * FROM base_modulecolumn WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
 
     <select id="findFormsAdminByTenant" parameterType="String" resultMap="FormVO">
-        SELECT * FROM base_moduleform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId}  Order by F_SortCode desc
+        SELECT * FROM base_moduleform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId}  Order by F_SortCode asc
     </select>
 
     <select id="findResourceAdminByTenant" parameterType="String" resultMap="ResourceVO">
-        SELECT * FROM base_moduledataauthorizescheme WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+        SELECT * FROM base_moduledataauthorizescheme WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
 
     <select id="findSystemAdminByTenant" parameterType="String" resultMap="SystemVO">
-        SELECT * FROM base_system WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode desc
+        SELECT * FROM base_system WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
 
     <select id="findDictionarytypeByTenant" parameterType="String" resultMap="DictionaryVO">
-        SELECT * FROM base_dictionarytype where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_dictionarytype where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode asc
     </select>
 
 
     <select id="findDictionarydataByTenant" parameterType="String" resultMap="DictionaryDataVO">
-        SELECT * FROM base_dictionarydata where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode desc
+        SELECT * FROM base_dictionarydata where F_TenantId =#{tenantId} or F_TenantId is null Order by F_SortCode asc
     </select>
 
     <update id="updateButtonAdminByTenant" parameterType="String">

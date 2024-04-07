@@ -3,6 +3,7 @@ package scip.controller;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.TenantEntity;
 import scip.TenantLinkEntity;
 import scip.base.ActionResult;
@@ -92,7 +93,7 @@ public class TenantController {
         }
         Date nowData = new Date();
         Date expires = entity.getExpiresTime();
-        if (nowData.getTime() > expires.getTime()) {
+        if (ObjectUtils.isEmpty(expires) || nowData.getTime() > expires.getTime()) {
             return ActionResult.fail("租户已到期");
         }
         tenantLogService.logAsync(entity.getId(), entity.getEnCode());

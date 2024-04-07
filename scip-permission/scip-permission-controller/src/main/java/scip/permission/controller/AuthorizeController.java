@@ -4,6 +4,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.annotation.OrganizeAdminIsTrator;
 import scip.base.*;
 import scip.base.entity.*;
@@ -109,6 +110,17 @@ public class AuthorizeController implements AuthorizeApi {
     @PostMapping("/Data/{objectId}/Values")
     public ActionResult<AuthorizeDataReturnVO> getValuesData(@PathVariable("objectId") String objectId, @RequestBody DataValuesQuery dataValuesQuery) {
         AuthorizeVO authorizeModel = authorizeService.getAuthorize(true);
+        UserInfo userInfo = userProvider.get();
+        if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+            List<ButtonModel> buttonList = authorizeService.findButtonAdminByTenant("1", userInfo.getTenantId());
+            List<ColumnModel> columnList = authorizeService.findColumnAdminByTenant("1", userInfo.getTenantId());
+            List<ResourceModel> resourceList = authorizeService.findResourceAdminByTenant("1", userInfo.getTenantId());
+            List<ModuleFormModel> formsList = authorizeService.findFormsAdminByTenant("1", userInfo.getTenantId());
+            authorizeModel.setButtonList(buttonList);
+            authorizeModel.setColumnList(columnList);
+            authorizeModel.setResourceList(resourceList);
+            authorizeModel.setFormsList(formsList);
+        }
         List<AuthorizeEntity> list = authorizeService.list(new QueryWrapper<AuthorizeEntity>().lambda().eq(AuthorizeEntity::getObjectId, objectId));
         if (!StringUtil.isEmpty(dataValuesQuery.getType())) {
             switch (dataValuesQuery.getType()) {

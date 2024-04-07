@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface BillRuleApi {
 
     /**
-     * 获取单据缓存
+     * 删除单据缓存
      * @param enCode
      * @return
      */
@@ -28,7 +28,7 @@ public interface BillRuleApi {
 
 
     /**
-     * 删除单据缓存
+     * 获取单据缓存
      * @param enCode
      * @return
      */

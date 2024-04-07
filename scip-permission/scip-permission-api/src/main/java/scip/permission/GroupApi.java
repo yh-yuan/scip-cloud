@@ -4,6 +4,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import scip.FeignConfig;
 import scip.permission.entity.GroupEntity;
 import scip.permission.fallback.GroupApiFallback;
 import scip.permission.model.usergroup.GroupSelectorVO;
@@ -20,7 +21,7 @@ import java.util.Map;
  * @copyright scip
  *
  */
-@FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = GroupApiFallback.class, path = "/Group")
+@FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = GroupApiFallback.class, path = "/Group",configuration = FeignConfig.class)
 public interface GroupApi {
 
 	/**

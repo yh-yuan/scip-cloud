@@ -15,7 +15,6 @@ import java.util.List;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 public interface DbLinkService extends IService<DbLinkEntity> {
 
@@ -73,6 +72,14 @@ public interface DbLinkService extends IService<DbLinkEntity> {
      * @param entity 实体对象
      */
     void delete(DbLinkEntity entity);
+
+    /**
+     * 同步智尧
+     *
+     * @param entity 实体对象
+     * @param status 0正常 1删除
+     */
+    void syncZYVisualData(DbLinkEntity entity, int status);
 
     /**
      * 上移

@@ -32,6 +32,9 @@ import scip.util.JsonUtilEx;
 import scip.util.UserProvider;
 
 import javax.validation.Valid;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,7 +44,6 @@ import java.util.List;
  * @author ：scip开发平台组
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Api(tags = "任务调度", value = "TimeTask")
 @RestController
@@ -62,11 +64,12 @@ public class ScheduleTaskController {
      */
     @ApiOperation("获取任务调度列表")
     @GetMapping
-    public JSONObject list(Pagination pagination) {
+    public JSONObject list(Pagination pagination) throws UnsupportedEncodingException {
         UserInfo userInfo = userProvider.get();
 //        List<TimeTaskEntity> data = RestScheduleTaskUtil.getList(pagination, userInfo);
 //        List<TaskVO> list = JsonUtil.getJsonToList(data, TaskVO.class);
 //        PaginationVO paginationVO = JsonUtil.getJsonToBean(pagination, PaginationVO.class);
+        pagination.setKeyword(URLEncoder.encode(pagination.getKeyword(), StandardCharsets.UTF_8.displayName()));// 加中文url编码
         return RestScheduleTaskUtil.getList(pagination, userInfo);
     }
 
@@ -148,7 +151,7 @@ public class ScheduleTaskController {
     public ActionResult create(@RequestBody @Valid TaskCrForm taskCrForm) {
         taskCrForm.setUserInfo(userProvider.get());
         String appName = appNameConfig.getAppname();
-        if (appName!=null){
+        if (appName != null) {
             taskCrForm.setAppName(appName);
         }
         JSONObject jsonObject = RestScheduleTaskUtil.create(taskCrForm);

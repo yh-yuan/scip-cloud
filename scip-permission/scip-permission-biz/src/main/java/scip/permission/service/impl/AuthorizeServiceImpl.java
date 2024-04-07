@@ -18,6 +18,7 @@ import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
 import scip.base.model.advancedquery.OnlineDynamicSqlModel;
@@ -210,16 +211,16 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             List<AuthorizeEntity> objectList = new ArrayList<>();
             List<AuthorizeEntity> authorizeList = new ArrayList<>();
             // 设置权限归属对象
-            setEntity(saveBatchForm.getUserIds(), AuthorizeConst.USER, objectList, true);
-            setEntity(saveBatchForm.getPositionIds(), AuthorizeConst.POSITION, objectList, true);
-            setEntity(saveBatchForm.getRoleIds(), AuthorizeConst.ROLE, objectList, true);
+            setEntity(saveBatchForm.getUserIds(), AuthorizeConst.USER, objectList, true, userInfo.getTenantId());
+            setEntity(saveBatchForm.getPositionIds(), AuthorizeConst.POSITION, objectList, true, userInfo.getTenantId());
+            setEntity(saveBatchForm.getRoleIds(), AuthorizeConst.ROLE, objectList, true, userInfo.getTenantId());
             // 设置权限模块
-            setEntity(saveBatchForm.getButton(), AuthorizeConst.BUTTON, authorizeList, false);
-            setEntity(saveBatchForm.getModule(), AuthorizeConst.MODULE, authorizeList, false);
-            setEntity(saveBatchForm.getColumn(), AuthorizeConst.COLUMN, authorizeList, false);
-            setEntity(saveBatchForm.getResource(), AuthorizeConst.RESOURCE, authorizeList, false);
-            setEntity(saveBatchForm.getForm(), AuthorizeConst.FROM, authorizeList, false);
-            setEntity(saveBatchForm.getSystemIds(), AuthorizeConst.SYSTEM, authorizeList, false);
+            setEntity(saveBatchForm.getButton(), AuthorizeConst.BUTTON, authorizeList, false, userInfo.getTenantId());
+            setEntity(saveBatchForm.getModule(), AuthorizeConst.MODULE, authorizeList, false, userInfo.getTenantId());
+            setEntity(saveBatchForm.getColumn(), AuthorizeConst.COLUMN, authorizeList, false, userInfo.getTenantId());
+            setEntity(saveBatchForm.getResource(), AuthorizeConst.RESOURCE, authorizeList, false, userInfo.getTenantId());
+            setEntity(saveBatchForm.getForm(), AuthorizeConst.FROM, authorizeList, false, userInfo.getTenantId());
+            setEntity(saveBatchForm.getSystemIds(), AuthorizeConst.SYSTEM, authorizeList, false, userInfo.getTenantId());
 
             // 删除角色相关信息
             List<String> objectIdAll = objectList.stream().map(AuthorizeEntity::getObjectId).collect(Collectors.toList());
@@ -236,7 +237,8 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             String sql = DbTypeUtil.checkOracle(dataSourceUtils) || DbTypeUtil.checkPostgre(dataSourceUtils) ?
                     SqlFrameFastUtil.INSERT_AUTHORIZE2 : SqlFrameFastUtil.INSERT_AUTHORIZE;
 
-            String column_key = StringUtil.EMPTY, column_plceholder = StringUtil.EMPTY, column_value = TenantDataSourceUtil.getTenantColumn();
+//            String column_key = StringUtil.EMPTY, column_plceholder = StringUtil.EMPTY, column_value = TenantDataSourceUtil.getTenantColumn();
+            String column_key = "F_TENANTID", column_plceholder = StringUtil.EMPTY, column_value = userInfo.getTenantId();
             if (StringUtil.isNotEmpty(column_value)) {
                 column_key = StrPool.COMMA + configValueUtil.getMultiTenantColumn();
                 column_plceholder = ",?";
@@ -271,7 +273,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     /**
      * 权限
      */
-    private void setEntity(String[] ids, String type, List<AuthorizeEntity> entityList, Boolean objectFlag) {
+    private void setEntity(String[] ids, String type, List<AuthorizeEntity> entityList, Boolean objectFlag, String tenantId) {
         if (ids != null) {
             for (String id : ids) {
                 AuthorizeEntity entity = new AuthorizeEntity();
@@ -281,6 +283,9 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                 } else {
                     entity.setItemType(type);
                     entity.setItemId(id);
+                }
+                if(!ObjectUtils.isEmpty(tenantId)){
+                    entity.setTenantId(tenantId);
                 }
                 entityList.add(entity);
             }
@@ -906,6 +911,26 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Override
     public List<ModuleFormModel> findFormsAdmin(Integer mark) {
         return this.baseMapper.findFormsAdmin(mark);
+    }
+
+    @Override
+    public List<ButtonModel> findButtonAdminByTenant(String mark, String tenantId) {
+        return this.baseMapper.findButtonAdminByTenant(mark, tenantId);
+    }
+
+    @Override
+    public List<ColumnModel> findColumnAdminByTenant(String mark, String tenantId) {
+        return this.baseMapper.findColumnAdminByTenant(mark, tenantId);
+    }
+
+    @Override
+    public List<ResourceModel> findResourceAdminByTenant(String mark, String tenantId) {
+        return this.baseMapper.findResourceAdminByTenant(mark, tenantId);
+    }
+
+    @Override
+    public List<ModuleFormModel> findFormsAdminByTenant(String mark, String tenantId) {
+        return this.baseMapper.findFormsAdminByTenant(mark, tenantId);
     }
 
 }

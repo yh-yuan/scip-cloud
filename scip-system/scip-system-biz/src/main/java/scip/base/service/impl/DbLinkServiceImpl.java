@@ -1,11 +1,16 @@
 package scip.base.service.impl;
 
 
+import com.alibaba.fastjson.JSON;
 import com.baomidou.dynamic.datasource.DynamicRoutingDataSource;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import scip.base.ZY.DesUtil;
+import scip.base.ZY.VisualDataFeignClient;
+import scip.base.ZY.dto.DataSourceEncryptDTO;
+import scip.base.ZY.dto.DatasourceDTO;
 import scip.base.model.dblink.PaginationDbLink;
 import scip.base.service.DbTableService;
 import scip.config.ConfigValueUtil;
@@ -31,7 +36,9 @@ import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 数据连接
@@ -39,7 +46,6 @@ import java.util.List;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Service
 public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> implements DbLinkService, InitializingBean {
@@ -58,6 +64,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     private DataSource dataSource;
     @Autowired
     private DynamicRoutingDataSource dynamicRoutingDataSource;
+    @Autowired
+    private VisualDataFeignClient visualDataFeignClient;
 
     @Override
     public List<DbLinkEntity> getList() {
@@ -128,6 +136,33 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     }
 
     @Override
+    public void syncZYVisualData(DbLinkEntity entity, int status) {
+        Map<String, String[]> transform = new HashMap<>();
+        transform.put("MySQL", new String[]{"mysql", "com.mysql.jdbc.Driver"});
+        transform.put("Oracle", new String[]{"oracle", "oracle.jdbc.driver.OracleDriver"});
+        transform.put("PostgreSQL", new String[]{"postgresql", "org.postgresql.Driver"});
+        transform.put("SQLServe", new String[]{"sqlserver", "com.microsoft.sqlserver.jdbc.SQLServerDriver"});
+
+        String[] typeStr = transform.get(entity.getDbType());
+        DatasourceDTO datasource = new DatasourceDTO();
+        datasource.setSourceName(entity.getDbName());
+        datasource.setSourceType(typeStr[0]);
+        datasource.setDriverClassName(typeStr[1]);
+        datasource.setUrl("");
+        datasource.setUsername(entity.getUserName());
+        datasource.setRemark("");
+        datasource.setPassword(entity.getPassword());
+        datasource.setStatus(status);
+
+
+        String data = DesUtil.encrypt(JSON.toJSONString(datasource));
+        DataSourceEncryptDTO dto = new DataSourceEncryptDTO();
+        dto.setAppID("");
+        dto.setData(data);
+        visualDataFeignClient.dataSourceSaveOrUpdate(dto);
+    }
+
+    @Override
     @DSTransactional
     public boolean first(String id) {
         boolean isOk = false;
@@ -179,10 +214,10 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     }
 
     @Override
-    public boolean testDbConnection(DbLinkEntity entity) throws Exception{
+    public boolean testDbConnection(DbLinkEntity entity) throws Exception {
         //判断字典数据类型编码是否错误，大小写不敏感
         DbBase db = DbTypeUtil.getDb(entity);
-        if(db == null){
+        if (db == null) {
             throw new DataException(MsgCode.DB001.get());
         }
         @Cleanup Connection conn = ConnUtil.getConn(entity.getUserName(), entity.getPassword(), ConnUtil.getUrl(entity));
@@ -191,6 +226,7 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
 
     /**
      * 设置数据源
+     *
      * @param dbLinkId 数据连接id
      * @throws DataException ignore
      */
@@ -198,17 +234,17 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     public DbLinkEntity getResource(String dbLinkId) throws Exception {
         DbLinkEntity dbLinkEntity = new DbLinkEntity();
         //多租户是否开启
-        if("0".equals(dbLinkId)){
+        if ("0".equals(dbLinkId)) {
             // 默认数据库查询，从配置获取数据源信息
             BeanUtils.copyProperties(dataSourceUtils, dbLinkEntity);
             dbLinkEntity.setId("0");
             // 是系统默认的多租户
             TenantDataSourceUtil.initDataSourceTenantDbName(dbLinkEntity);
-        }else {
+        } else {
             try {
                 DynamicDataSourceUtil.switchToDataSource(null);
                 dbLinkEntity = dblinkService.getInfo(dbLinkId);
-            }finally {
+            } finally {
                 DynamicDataSourceUtil.clearSwitchDataSource();
             }
         }
@@ -217,8 +253,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     }
 
     @Override
-    public void afterPropertiesSet(){
-        PrepSqlDTO.DB_LINK_FUN = (dbLinkId)-> {
+    public void afterPropertiesSet() {
+        PrepSqlDTO.DB_LINK_FUN = (dbLinkId) -> {
             try {
                 return (DbLinkEntity) getResource(dbLinkId);
             } catch (Exception e) {

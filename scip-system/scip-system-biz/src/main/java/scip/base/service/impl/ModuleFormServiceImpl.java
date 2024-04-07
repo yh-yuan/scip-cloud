@@ -120,6 +120,7 @@ public class ModuleFormServiceImpl extends ServiceImpl<ModuleFormMapper, ModuleF
 //        if (entity.getId() == null) {
             entity.setId(RandomUtil.uuId());
 //        }
+        entity.setDeleteMark(0);
         this.save(entity);
     }
 
@@ -133,6 +134,7 @@ public class ModuleFormServiceImpl extends ServiceImpl<ModuleFormMapper, ModuleF
             entity.setSortCode(sortCode++);
             entity.setEnabledMark("1".equals(String.valueOf(entity.getEnabledMark()))?0:1);
             entity.setCreatorUserId(userId);
+            entity.setDeleteMark(0);
             this.save(entity);
         }
     }
@@ -141,6 +143,7 @@ public class ModuleFormServiceImpl extends ServiceImpl<ModuleFormMapper, ModuleF
     public boolean update(String id, ModuleFormEntity entity) {
         entity.setId(id);
         entity.setLastModifyTime(DateUtil.getNowDate());
+        entity.setDeleteMark(0);
         return this.updateById(entity);
     }
 

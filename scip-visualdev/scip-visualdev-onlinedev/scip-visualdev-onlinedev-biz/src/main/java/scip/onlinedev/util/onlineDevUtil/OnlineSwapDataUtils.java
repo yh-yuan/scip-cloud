@@ -16,6 +16,7 @@ import scip.database.util.DynamicDataSourceUtil;
 import scip.form.FlowFormDataApi;
 import scip.model.flow.DataModel;
 import scip.model.visualJson.FieLdsModel;
+import scip.model.visualJson.TableModel;
 import scip.model.visualJson.TemplateJsonModel;
 import scip.model.visualJson.UploaderTemplateModel;
 import scip.model.visualJson.analysis.FormModel;
@@ -1234,7 +1235,9 @@ public class OnlineSwapDataUtils {
 							String tableName = Optional.ofNullable(swapDataVo.getConfig().getRelationTable()).orElse(swapDataVo.getConfig().getTableName());
 							//验证唯一
 							SqlTable sqlTable = SqlTable.of(tableName);
-							String key = onlineDevDbUtil.getKey(uniqueModel.getConnection(), tableName, uniqueModel.getPrimaryKeyPolicy());
+							TableModel mainTable = new TableModel();
+							mainTable.setTable(tableName);
+							String key = onlineDevDbUtil.getKey(uniqueModel.getConnection(), mainTable, uniqueModel.getPrimaryKeyPolicy());
 							SelectStatementProvider render = SqlBuilder.select(sqlTable.column(swapDataVo.getVModel()), sqlTable.column(key))
 									.from(sqlTable).where(sqlTable.column(swapDataVo.getVModel()), SqlBuilder.isEqualTo(value)).build().render(RenderingStrategies.MYBATIS3);
 							List<Map<String, Object>> mapList = vsiaulDevDataMapper.selectManyMappedRows(render);

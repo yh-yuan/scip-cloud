@@ -1,14 +1,11 @@
 package scip.base;
 
+import org.springframework.web.bind.annotation.*;
 import scip.base.entity.LogEntity;
 import scip.base.fallback.LogApiFallback;
 import scip.permission.model.user.UserLogForm;
 import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -18,7 +15,6 @@ import java.util.List;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @FeignClient(name = FeignName.SYSTEM_SERVER_NAME, fallback = LogApiFallback.class, path = "/Log")
 public interface LogApi {
@@ -31,6 +27,22 @@ public interface LogApi {
      */
     @PostMapping("/writeLogAsync")
     void writeLogAsync(@RequestParam(value = "dbId", required = false) String dbId, @RequestParam(value = "dbName", required = false) String dbName, @RequestParam(value = "isAssign", required = false) boolean isAssign, @RequestParam(value = "userId", required = false) String userId, @RequestParam(value = "userName", required = false) String userName, @RequestParam("account") String account, @RequestParam(value = "abstracts", required = false) String abstracts);
+
+    /**
+     * 写入日志 - 带权限
+     *
+     * @param dbId
+     * @param dbName
+     * @param isAssign
+     * @param userId
+     * @param userName
+     * @param account
+     * @param abstracts
+     * @param Authorization
+     */
+    @PostMapping("/writeLogAsync")
+    void writeLogAsync(@RequestParam(value = "dbId", required = false) String dbId, @RequestParam(value = "dbName", required = false) String dbName, @RequestParam(value = "isAssign", required = false) boolean isAssign, @RequestParam(value = "userId", required = false) String userId, @RequestParam(value = "userName", required = false) String userName, @RequestParam("account") String account, @RequestParam(value = "abstracts", required = false) String abstracts, @RequestHeader("Authorization") String Authorization);
+
 
     /**
      * 写入请求日志

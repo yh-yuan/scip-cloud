@@ -16,6 +16,7 @@ import scip.emnus.ModuleTypeEnum;
 import scip.exception.DataException;
 import scip.file.FileApi;
 import scip.model.ExportModel;
+import scip.permission.entity.OrganizeEntity;
 import scip.util.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -52,7 +53,11 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
     public List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable) {
         QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
         if (StringUtil.isNotEmpty(dictionaryTypeId)) {
-            queryWrapper.lambda().eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId);
+//            queryWrapper.lambda().eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId);
+            queryWrapper.lambda().and(
+                    t -> t.like(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
+                            .or().like(DictionaryDataEntity::getTemplateId, dictionaryTypeId)
+            );
         }
         if (enable) {
             queryWrapper.lambda().eq(DictionaryDataEntity::getEnabledMark, 1);

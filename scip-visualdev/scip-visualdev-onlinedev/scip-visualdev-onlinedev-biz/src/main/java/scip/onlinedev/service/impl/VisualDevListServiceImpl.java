@@ -190,7 +190,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		try {
 			Integer primaryKeyPolicy = formDataModel.getPrimaryKeyPolicy();
 			@Cleanup Connection connection = DynamicDataSourceUtil.getCurrentConnection();
-			String pkeyId = onlineDevDbUtil.getKey(connection, mainTable.getTable(),primaryKeyPolicy);
+			String pkeyId = onlineDevDbUtil.getKey(connection, mainTable, primaryKeyPolicy);
 			realList.stream().forEach(real -> real.put("id",real.get(pkeyId)));
 		} catch (SQLException sqlException) {
 			sqlException.printStackTrace();

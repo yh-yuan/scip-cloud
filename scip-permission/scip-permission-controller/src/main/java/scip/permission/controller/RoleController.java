@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.annotation.RolePermission;
 import scip.base.ActionResult;
 import scip.base.vo.ListVO;
@@ -85,6 +86,10 @@ public class RoleController implements RoleApi {
         List<RoleEntity> list = roleService.getList(pagination , globalMark);
         List<RoleListVO> listVO = new ArrayList<>();
         for (RoleEntity entity : list) {
+            // 租户下的租户管理员角色不显示在顶级组织下
+            if(!ObjectUtils.isEmpty(entity.getEnCode()) && entity.getEnCode().equals("TENANTADMIN") && !ObjectUtils.isEmpty(entity.getTenantId())){
+                continue;
+            }
             // 角色类型展示
             RoleListVO vo = JsonUtil.getJsonToBean(entity, RoleListVO.class);
             if(entity.getGlobalMark() != null && entity.getGlobalMark().equals(1)){
@@ -104,7 +109,6 @@ public class RoleController implements RoleApi {
                 }else {
                     vo.setOrganizeInfo("");
                 }
-
             }
             listVO.add(vo);
         }
@@ -177,6 +181,9 @@ public class RoleController implements RoleApi {
             orgVo.setType(org.getCategory());
             orgVo.setIcon(StringUtil.isNotEmpty(org.getCategory()) ? "company".equals(org.getCategory()) ? "icon-jk icon-jk-tree-organization3" : "icon-jk icon-jk-tree-department1" : "");
             orgVo.setOnlyId(UUID.randomUUID().toString());
+            if(ObjectUtils.isEmpty(orgVo.getSortCode())){
+                orgVo.setSortCode(0L);
+            }
             OrganizeEntity organizeEntity = organizeService.getInfo(orgVo.getId());
             if (organizeEntity != null) {
                 orgVo.setOrganize(organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/"));
@@ -266,6 +273,7 @@ public class RoleController implements RoleApi {
             orgVo.setType(org.getCategory());
             orgVo.setIcon(StringUtil.isNotEmpty(org.getCategory()) ? "company".equals(org.getCategory()) ? "icon-jk icon-jk-tree-organization3" : "icon-jk icon-jk-tree-department1" : "");
             orgVo.setOnlyId(UUID.randomUUID().toString());
+            orgVo.setSortCode(ObjectUtils.isEmpty(org.getSortCode())?0:org.getSortCode());
             orgList.add(orgVo);
         });
         JSONArray objects = ListToTreeUtil.treeWhere(roleModels, orgList);

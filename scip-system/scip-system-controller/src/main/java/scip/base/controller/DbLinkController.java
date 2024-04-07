@@ -1,12 +1,12 @@
 package scip.base.controller;
 
-import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import scip.base.ActionResult;
 import scip.base.ActionResultCode;
 import scip.base.DataSourceApi;
 import scip.base.UserInfo;
+
 import scip.base.entity.DictionaryDataEntity;
 import scip.base.model.dblink.*;
 import scip.base.service.DbLinkService;
@@ -17,21 +17,16 @@ import scip.base.vo.PaginationVO;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
 import scip.database.util.DataSourceUtil;
-import scip.database.util.Props;
 import scip.database.util.TenantDataSourceUtil;
 import scip.exception.DataException;
 import scip.database.model.entity.DbLinkEntity;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
-import scip.util.JsonUtil;
-import scip.util.StringUtil;
-import scip.util.UserProvider;
-import scip.util.XSSEscape;
+import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import scip.util.enums.DictionaryDataEnum;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
-import scip.util.wxutil.HttpUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,7 +40,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Api(tags = "数据连接", value = "DataSource")
 @RestController
@@ -102,7 +96,7 @@ public class DbLinkController implements DataSourceApi {
         List<SumTree<DbLinkModel>> trees = TreeDotUtils.convertListToTreeDot(modelAll);
         List<DbLinkSelectorListVO> list = new ArrayList<>();
         // type不为空时不返回默认库
-        if(type == null){
+        if (type == null) {
             DbLinkSelectorListVO defaultDb = new DbLinkSelectorListVO();
             defaultDb.setFullName("");
             DbLinkListVO dbLink = new DbLinkListVO();
@@ -150,7 +144,7 @@ public class DbLinkController implements DataSourceApi {
             vo.setLastModifyUser(lastModifyUser != null ? lastModifyUser.getRealName() + "/" + lastModifyUser.getAccount() : vo.getLastModifyUser());
         }
         PaginationVO paginationVO = JsonUtil.getJsonToBean(page, PaginationVO.class);
-        return ActionResult.page(jsonToList , paginationVO);
+        return ActionResult.page(jsonToList, paginationVO);
     }
 
     /**
@@ -180,6 +174,8 @@ public class DbLinkController implements DataSourceApi {
             return ActionResult.fail(MsgCode.EXIST001.get());
         }
         dblinkService.create(entity);
+
+        dblinkService.syncZYVisualData(entity, 0);
         return ActionResult.success("创建成功");
     }
 
@@ -201,6 +197,7 @@ public class DbLinkController implements DataSourceApi {
         if (!dblinkService.update(id, entity)) {
             return ActionResult.fail(MsgCode.FA002.get());
         }
+        dblinkService.syncZYVisualData(entity, 0);
         return ActionResult.success(MsgCode.SU004.get());
     }
 
@@ -216,6 +213,7 @@ public class DbLinkController implements DataSourceApi {
         DbLinkEntity entity = dblinkService.getInfo(id);
         if (entity != null) {
             dblinkService.delete(entity);
+            dblinkService.syncZYVisualData(entity, 1);
             return ActionResult.success(MsgCode.SU003.get());
         }
         return ActionResult.fail(MsgCode.FA003.get());
@@ -241,6 +239,7 @@ public class DbLinkController implements DataSourceApi {
 
     /**
      * 信息
+     *
      * @param id 主键
      * @return
      */
@@ -260,9 +259,9 @@ public class DbLinkController implements DataSourceApi {
             // 判断是不是从外面直接请求
             if (StringUtil.isNotEmpty(tenantId)) {
                 //切换成租户库
-                try{
+                try {
                     TenantDataSourceUtil.switchTenant(tenantId);
-                }catch (Exception e){
+                } catch (Exception e) {
                     return ActionResult.fail(ActionResultCode.SessionOverdue.getMessage());
                 }
             } else {

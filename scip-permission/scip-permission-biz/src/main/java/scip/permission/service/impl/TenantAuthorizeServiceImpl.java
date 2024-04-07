@@ -3,7 +3,6 @@ package scip.permission.service.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Snowflake;
-import cn.hutool.core.text.StrPool;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
@@ -21,6 +20,7 @@ import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 import scip.base.ActionResult;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
@@ -36,21 +36,13 @@ import scip.base.model.dictionarytype.DictionaryTypeVO;
 import scip.base.model.dictionarytype.DictonaryTypeReturnVO;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
-import scip.base.model.monitor.SystemModel;
 import scip.base.model.resource.ResourceModel;
 import scip.base.service.*;
 import scip.config.ConfigValueUtil;
-import scip.database.model.TenantVO;
-import scip.database.model.dto.PrepSqlDTO;
-import scip.database.sql.util.SqlFrameFastUtil;
 import scip.database.util.DataSourceUtil;
 import scip.database.util.DbTypeUtil;
-import scip.database.util.JdbcUtil;
-import scip.database.util.TenantDataSourceUtil;
 import scip.emnus.SearchMethodEnum;
 import scip.entity.TenantEntity;
-import scip.permission.OrganizeApi;
-import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
 import scip.permission.mapper.AuthorizeMapper;
 import scip.permission.mapper.ProjectMapper;
@@ -142,6 +134,9 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
     @Autowired
     private SysconfigService sysconfigService;
 
+    @Autowired
+    private OrganizeRelationService organizeRelationService;
+
 
     @Override
     public AuthorizeVO getAuthorize(boolean isCache,String tenantId) {
@@ -216,14 +211,14 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
     }
 
     @Override
-    public void save(String objectId, AuthorizeDataUpForm authorizeList) {
+    public void save(String objectId, AuthorizeDataUpForm authorizeList) throws Exception {
         SaveBatchForm form = JsonUtil.getJsonToBean(authorizeList, SaveBatchForm.class);
         form.setRoleIds(new String[]{objectId});
         this.saveBatch(form, false);
     }
 
     @Override
-    public void saveBatch(SaveBatchForm saveBatchForm, boolean isBatch) {
+    public void saveBatch(SaveBatchForm saveBatchForm, boolean isBatch) throws Exception {
         try {
             //todo 批量插入
 //            AuthorizeVO authorizeModel = authorizeService.getAuthorize(true,saveBatchForm.getTenantId());
@@ -249,9 +244,19 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
                     roleEntity.setTenantId(saveBatchForm.getTenantId());
                     roleEntity.setId(RandomUtil.uuId());
                     roleService.getBaseMapper().insert(roleEntity);
+
+                    List<OrganizeEntity> orgList = organizeService.getListByFullName("顶级组织", roleEntity.getTenantId());
+                    for(OrganizeEntity org: orgList){
+                        OrganizeRelationEntity organizeRelation = new OrganizeRelationEntity();
+                        organizeRelation.setOrganizeId(org.getId());
+                        organizeRelation.setObjectType("Role");
+                        organizeRelation.setObjectId(roleEntity.getId());
+                        organizeRelation.setTenantId(roleEntity.getTenantId());
+                        organizeRelation.setId(RandomUtil.uuId());
+                        organizeRelationService.saveOrUpdate(organizeRelation);
+                    }
                 }
             }
-
 
             LambdaQueryWrapper<AuthorizeEntity> authorizeEntityQueryWrapper = new LambdaQueryWrapper<>();
             authorizeEntityQueryWrapper.eq(AuthorizeEntity::getTenantId,saveBatchForm.getTenantId());
@@ -272,6 +277,7 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         } catch (Exception e) {
             e.printStackTrace();
             log.error("权限报错:" + e.getMessage());
+            throw new Exception("权限报错:" + e.getMessage());
         }
     }
 
@@ -279,8 +285,15 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         Map<String ,String> stringMap = moduleEntitys.stream().collect(Collectors.toMap(ModuleEntity::getTemplateId,ModuleEntity::getId));
         LambdaQueryWrapper<ModuleButtonEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<ModuleButtonEntity> moduleButtons = moduleButtonService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<ModuleButtonEntity> templateList = Optional.ofNullable(moduleButtons).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
-        List<ModuleButtonEntity> tenantList = Optional.ofNullable(moduleButtons).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<ModuleButtonEntity> templateList = Optional.ofNullable(moduleButtons).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<ModuleButtonEntity> tenantList = Optional.ofNullable(moduleButtons).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,ModuleButtonEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleButtonEntity::getTemplateId,ModuleButtonEntity->ModuleButtonEntity));
         Map<String,ModuleButtonEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleButtonEntity::getId,ModuleButtonEntity->ModuleButtonEntity));
         baseMapper.updateByTenant("base_modulebutton",tenantId);
@@ -344,8 +357,15 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         Map<String ,String> stringMap = entities.stream().collect(Collectors.toMap(SystemEntity::getTemplateId,SystemEntity::getId));
         LambdaQueryWrapper<ModuleEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<ModuleEntity> moduleEntities = moduleService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<ModuleEntity> templateList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
-        List<ModuleEntity> tenantList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<ModuleEntity> templateList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<ModuleEntity> tenantList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,ModuleEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleEntity::getTemplateId,ModuleEntity->ModuleEntity));
         Map<String,ModuleEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleEntity::getId,ModuleEntity->ModuleEntity));
         baseMapper.updateByTenant("base_module",tenantId);
@@ -423,8 +443,15 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         LambdaQueryWrapper<ModuleColumnEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<ModuleColumnEntity> moduleColumns = moduleColumnService.getBaseMapper().selectList(lambdaQueryWrapper);
 
-        List<ModuleColumnEntity> templateList = Optional.ofNullable(moduleColumns).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
-        List<ModuleColumnEntity> tenantList = Optional.ofNullable(moduleColumns).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<ModuleColumnEntity> templateList = Optional.ofNullable(moduleColumns).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<ModuleColumnEntity> tenantList = Optional.ofNullable(moduleColumns).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,ModuleColumnEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleColumnEntity::getTemplateId,ModuleColumnEntity->ModuleColumnEntity));
         Map<String,ModuleColumnEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleColumnEntity::getId,ModuleColumnEntity->ModuleColumnEntity));
         baseMapper.updateByTenant("base_modulecolumn",tenantId);
@@ -487,8 +514,15 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
 
         LambdaQueryWrapper<ModuleDataAuthorizeSchemeEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<ModuleDataAuthorizeSchemeEntity> modules = moduleDataAuthorizeSchemeService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<ModuleDataAuthorizeSchemeEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
-        List<ModuleDataAuthorizeSchemeEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<ModuleDataAuthorizeSchemeEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<ModuleDataAuthorizeSchemeEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,ModuleDataAuthorizeSchemeEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleDataAuthorizeSchemeEntity::getTemplateId,ModuleDataAuthorizeSchemeEntity->ModuleDataAuthorizeSchemeEntity));
         Map<String,ModuleDataAuthorizeSchemeEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleDataAuthorizeSchemeEntity::getId,ModuleDataAuthorizeSchemeEntity->ModuleDataAuthorizeSchemeEntity));
 
@@ -551,8 +585,15 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
 
         LambdaQueryWrapper<ModuleFormEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<ModuleFormEntity> moduleForms = moduleFormService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<ModuleFormEntity> templateList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
-        List<ModuleFormEntity> tenantList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<ModuleFormEntity> templateList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<ModuleFormEntity> tenantList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,ModuleFormEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleFormEntity::getTemplateId,ModuleFormEntity->ModuleFormEntity));
         Map<String,ModuleFormEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleFormEntity::getId,ModuleFormEntity->ModuleFormEntity));
         baseMapper.updateByTenant("base_moduleform",tenantId);
@@ -609,12 +650,17 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         }
 
     }
-    public List<SystemEntity> updateSystemIds( String[] strings, String tenantId,String roleId) {
+    public List<SystemEntity> updateSystemIds( String[] strings, String tenantId, String roleId) {
         LambdaQueryWrapper<SystemEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<SystemEntity> moduleForms = systemService.getBaseMapper().selectList(lambdaQueryWrapper);
-
-        List<SystemEntity> templateList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null && a.getEnabledMark().equals(1)).collect(Collectors.toList());
-        List<SystemEntity> tenantList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<SystemEntity> templateList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream()
+                .filter(a->ObjectUtils.isEmpty(a.getTenantId())
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<SystemEntity> tenantList = Optional.ofNullable(moduleForms).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,SystemEntity> modelMap = tenantList.stream().collect(Collectors.toMap(SystemEntity::getTemplateId,SystemEntity->SystemEntity));
         Map<String,SystemEntity> templatelMap = templateList.stream().collect(Collectors.toMap(SystemEntity::getId,SystemEntity->SystemEntity));
         baseMapper.updateByTenant("base_system",tenantId);
@@ -675,8 +721,13 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
     public List<DictionaryTypeEntity> updateDictionary( String[] strings, String tenantId) {
         LambdaQueryWrapper<DictionaryTypeEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<DictionaryTypeEntity> modules = dictionaryTypeService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<DictionaryTypeEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<DictionaryTypeEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && tenantId.equals(a.getTenantId())).collect(Collectors.toList());
+        List<DictionaryTypeEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<DictionaryTypeEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,DictionaryTypeEntity> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryTypeEntity::getTemplateId,DictionaryTypeEntity->DictionaryTypeEntity));
         Map<String,DictionaryTypeEntity> templatelMap = templateList.stream().collect(Collectors.toMap(DictionaryTypeEntity::getId,DictionaryTypeEntity->DictionaryTypeEntity));
         baseMapper.updateByTenant("base_dictionarytype",tenantId);
@@ -716,8 +767,13 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         Map<String ,String> stringMap = dictionaryTypeEntities.stream().collect(Collectors.toMap(DictionaryTypeEntity::getTemplateId,DictionaryTypeEntity::getId));
         LambdaQueryWrapper<DictionaryDataEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         List<DictionaryDataEntity> modules = dictionaryDataService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<DictionaryDataEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<DictionaryDataEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null && a.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<DictionaryDataEntity> templateList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<DictionaryDataEntity> tenantList = Optional.ofNullable(modules).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
         Map<String,DictionaryDataEntity> modelMap = tenantList.stream().collect(Collectors.toMap(DictionaryDataEntity::getTemplateId,DictionaryDataEntity->DictionaryDataEntity));
         Map<String,DictionaryDataEntity> templatelMap = templateList.stream().collect(Collectors.toMap(DictionaryDataEntity::getId,DictionaryDataEntity->DictionaryDataEntity));
         baseMapper.updateByTenant("base_dictionarydata",tenantId);
@@ -1419,7 +1475,7 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
             dictionaryTypeModel.setNewFullName((model!=null?model.getFullName():null));
             dictionaryTypeModel.setDeleteMark(model!=null?String.valueOf(model.getDeleteMark()):null);
             dictionaryTypeModel.setDataList(dataMap.get(dictionaryTypeModel.getId()));
-            if (model!=null && model.getDeleteMark().equals(0)){
+            if (model!=null && (model.getDeleteMark().equals(0) || ObjectUtils.isEmpty(model.getDeleteMark()))){
                 ids.add(dictionaryTypeModel.getId());
             }
         }
@@ -1461,10 +1517,10 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         organizeEntity.setEnabledMark(1);
         organizeEntity.setParentId("-1");
         organizeEntity.setFullName("顶级组织");
+        organizeEntity.setSortCode(0L);
         organizeEntity.setOrganizeIdTree(organizeEntity.getId());
         organizeEntity.setTenantId(tenantEntity.getId());
         organizeService.getBaseMapper().insert(organizeEntity);
-
     }
 
     public void saveOrganizationAdminByTenant(UserEntity userEntity){

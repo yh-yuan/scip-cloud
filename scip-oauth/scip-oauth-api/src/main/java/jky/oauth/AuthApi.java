@@ -27,4 +27,5 @@ public interface AuthApi {
     @PostMapping(value = {"/KickoutToken" })
     void kickoutByToken(@RequestParam(value = "tokens", required = false) String[] tokens, @RequestParam(name = "userId", required = false) String userId, @RequestParam(name = "tenantId", required = false) String tenantId);
 
+      //todo /Logout   /CurrentUser
 }

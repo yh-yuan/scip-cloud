@@ -3,16 +3,20 @@ package scip.permission.controller;
 import cn.hutool.core.util.ArrayUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.annotation.UserPermission;
 import scip.base.ActionResult;
 import scip.constant.MsgCode;
+import scip.exception.DataException;
 import scip.permission.UserRelationApi;
 import scip.permission.constant.PermissionConst;
+import scip.permission.entity.RoleEntity;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.UserRelationEntity;
 import scip.permission.model.permission.PermissionModel;
 import scip.permission.model.userrelation.UserRelationForm;
 import scip.permission.model.userrelation.UserRelationIdsVO;
+import scip.permission.service.RoleService;
 import scip.permission.service.UserRelationService;
 import scip.permission.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +45,8 @@ public class UserRelationController implements UserRelationApi {
     private UserRelationService userRelationService;
     @Autowired
     private UserService userService;
+    @Autowired
+    private RoleService roleService;
 
     /**
      * 列表
@@ -73,6 +79,12 @@ public class UserRelationController implements UserRelationApi {
     public ActionResult save(@PathVariable("objectId") String objectId, @RequestBody UserRelationForm userRelationForm) {
         List<String> userIds = new ArrayList<>();
         if(userRelationForm.getObjectType().equals(PermissionConst.ROLE)){
+            RoleEntity roleEntity = roleService.getById(objectId);
+            if(!ObjectUtils.isEmpty(objectId) && !ObjectUtils.isEmpty(roleEntity)){
+                if(roleEntity.getEnCode().equals("TENANTADMIN") && userRelationForm.getUserIds().size()==0){
+                    throw new DataException("无法删除，必须有一个租户管理员！");
+                }
+            }
             // 得到禁用的id
             List<UserRelationEntity> listByObjectId = userRelationService.getListByObjectId(objectId, PermissionConst.ROLE);
             List<String> collect = listByObjectId.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList());

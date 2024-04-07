@@ -107,7 +107,7 @@ public class ServiceAllUtil {
     }
 
     public String getAdmin() {
-        UserEntity admin = userService.getInfoByAccount("1002");
+        UserEntity admin = userService.getInfoByAccount("admin");
         return admin.getId();
     }
 

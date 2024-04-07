@@ -2,13 +2,31 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="scip.base.mapper.SysconfigMapper">
 
-    <delete id="deleteFig">
+    <delete id="deleteFig" parameterType="java.lang.String">
         delete from base_sysconfig where F_Category ='SysConfig'
+        <if test="tenantId != null and tenantId != ''">
+            AND F_TenantId = #{tenantId}
+        </if>
+        <if test="tenantId == null or tenantId == ''">
+            AND F_TenantId is null
+        </if>
     </delete>
-    <delete id="deleteMpFig">
+    <delete id="deleteMpFig" parameterType="java.lang.String">
         delete from base_sysconfig where F_Category='MPConfig'
+        <if test="tenantId != null and tenantId != ''">
+            AND F_TenantId = #{tenantId}
+        </if>
+        <if test="tenantId == null or tenantId == ''">
+            AND F_TenantId is null
+        </if>
     </delete>
-    <delete id="deleteQyhFig">
+    <delete id="deleteQyhFig" parameterType="java.lang.String">
         delete from base_sysconfig where F_Category='QYHConfig'
+        <if test="tenantId != null and tenantId != ''">
+            AND F_TenantId = #{tenantId}
+        </if>
+        <if test="tenantId == null or tenantId == ''">
+            AND F_TenantId is null
+        </if>
     </delete>
 </mapper>

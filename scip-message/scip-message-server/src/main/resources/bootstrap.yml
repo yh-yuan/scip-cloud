@@ -18,7 +18,7 @@ spring:
       password: nacos
       discovery:
         # 服务注册地址
-        server-addr: 192.168.123.246:30099
+        server-addr: 127.0.0.1:30099
         namespace: 69c4eecb-05bd-4041-81fe-1473f95f578c
       config:
         server-addr: ${spring.cloud.nacos.discovery.server-addr}

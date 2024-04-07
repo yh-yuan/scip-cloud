@@ -1,5 +1,6 @@
 package scip.permission.controller;
 
+import com.alibaba.druid.sql.visitor.functions.If;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
@@ -40,7 +41,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Api(tags = "岗位管理", value = "Position")
 @RestController
@@ -81,7 +81,7 @@ public class PositionController implements PositionApi {
             entity1.setDepartment(PermissionUtil.getLinkInfoByOrgId(entity1.getOrganizeId(), organizeService, false));
         }
         //将type成中文名
-        List<DictionaryDataEntity> dictionaryDataEntities= dictionaryDataApi.getDicList("dae93f2fd7cd4df999d32f8750fa6a1e");
+        List<DictionaryDataEntity> dictionaryDataEntities = dictionaryDataApi.getDicList("dae93f2fd7cd4df999d32f8750fa6a1e");
         for (PositionListVO entity1 : voList) {
             DictionaryDataEntity entity = dictionaryDataEntities.stream().filter(t -> t.getEnCode().equals(entity1.getType())).findFirst().orElse(null);
             if (entity != null) {
@@ -159,9 +159,13 @@ public class PositionController implements PositionApi {
         List<PosOrgModel> collect = jsonToList.stream().filter(t -> "position".equals(t.getType())).sorted(Comparator.comparing(PosOrgModel::getSortCode)).collect(Collectors.toList());
         list.addAll(collect);
         jsonToList.removeAll(collect);
-        List<PosOrgModel> collect1 = jsonToList.stream().sorted(Comparator.comparing(PosOrgModel::getSortCode).thenComparing(PosOrgModel::getCreatorTime, Comparator.reverseOrder())).collect(Collectors.toList());
-        list.addAll(collect1);
 
+        List<PosOrgModel> collect1 = jsonToList.stream()
+                .sorted(Comparator.comparing((PosOrgModel pos) -> {
+                            return pos.getSortCode() == null ? "0" : pos.getSortCode(); // 处理空值
+                        }
+                ).thenComparing(PosOrgModel::getCreatorTime, Comparator.reverseOrder())).collect(Collectors.toList());
+        list.addAll(collect1);
         List<SumTree<PosOrgModel>> trees = TreeDotUtils.convertListToTreeDot(list);
         List<PositionSelectorVO> jsonToList1 = JsonUtil.getJsonToList(trees, PositionSelectorVO.class);
         ListVO vo = new ListVO();
@@ -317,8 +321,8 @@ public class PositionController implements PositionApi {
     @PutMapping("/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid PositionUpForm positionUpForm) {
         // 当岗位绑定用户不让其更改
-        if(userRelationService.existByObj(PermissionConst.POSITION, id)){
-            if(!positionService.getInfo(id).getOrganizeId().equals(positionUpForm.getOrganizeId())){
+        if (userRelationService.existByObj(PermissionConst.POSITION, id)) {
+            if (!positionService.getInfo(id).getOrganizeId().equals(positionUpForm.getOrganizeId())) {
                 return ActionResult.fail(MsgCode.FA023.get());
             }
         }
@@ -349,13 +353,13 @@ public class PositionController implements PositionApi {
     @DeleteMapping("/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         // 当岗位绑定用户不让其更改
-        if(userRelationService.existByObj(PermissionConst.POSITION, id)){
+        if (userRelationService.existByObj(PermissionConst.POSITION, id)) {
             return ActionResult.fail(MsgCode.FA024.get());
         }
         PositionEntity entity = positionService.getInfo(id);
         if (entity != null) {
             List<UserRelationEntity> userRelList = userRelationService.getListByObjectId(id);
-            if(userRelList.size()>0){
+            if (userRelList.size() > 0) {
                 return ActionResult.
                         fail("该岗位下有用户");
             }
@@ -397,7 +401,7 @@ public class PositionController implements PositionApi {
     public ActionResult upState(@PathVariable("id") String id) {
         PositionEntity entity = positionService.getInfo(id);
         if (entity != null) {
-            if (entity.getEnabledMark() == null ||"1".equals(String.valueOf(entity.getEnabledMark()))) {
+            if (entity.getEnabledMark() == null || "1".equals(String.valueOf(entity.getEnabledMark()))) {
                 entity.setEnabledMark(0);
             } else {
                 entity.setEnabledMark(1);
@@ -416,11 +420,11 @@ public class PositionController implements PositionApi {
      */
     @ApiOperation("获取岗位列表通过组织id数组")
     @PostMapping("/getListByOrgIds")
-    public ActionResult<ListVO<PermissionModel>> getListByOrganizeIds(@RequestBody @Valid Map<String,List<String>> organizeIds) {
+    public ActionResult<ListVO<PermissionModel>> getListByOrganizeIds(@RequestBody @Valid Map<String, List<String>> organizeIds) {
         List<PermissionModel> PositionModelAll = new LinkedList<>();
-        for(String organizeId : organizeIds.get("organizeIds")){
+        for (String organizeId : organizeIds.get("organizeIds")) {
             OrganizeEntity info = organizeService.getInfo(organizeId);
-            if(info != null){
+            if (info != null) {
                 PermissionModel parentModel = new PermissionModel();
                 List<PositionEntity> list = positionService.getListByOrganizeId(organizeId);
                 List<PermissionModel> positionModels = JsonUtil.getJsonToList(list, PermissionModel.class);
@@ -439,8 +443,8 @@ public class PositionController implements PositionApi {
     /**
      * 添加组织角色关联关系
      *
-     * @param organizeId    组织id
-     * @param positionId    岗位id
+     * @param organizeId 组织id
+     * @param positionId 岗位id
      */
     private void createOrganizeRoleRelation(String organizeId, String positionId) {
         // 清除之前的关联关系
@@ -472,13 +476,13 @@ public class PositionController implements PositionApi {
 
     @Override
     @GetMapping("/getByFullName/{fullName}")
-    public PositionEntity getByFullName(@PathVariable("fullName") String fullName){
+    public PositionEntity getByFullName(@PathVariable("fullName") String fullName) {
         return positionService.getByFullName(fullName);
     }
 
     @Override
     @GetMapping("/getPosMap")
-    public Map<String, Object> getPosMap(@RequestParam ("type") String type) {
-        return "id-fullName".equals(type) ?  positionService.getPosMap() : positionService.getPosEncodeAndName();
+    public Map<String, Object> getPosMap(@RequestParam("type") String type) {
+        return "id-fullName".equals(type) ? positionService.getPosMap() : positionService.getPosEncodeAndName();
     }
 }

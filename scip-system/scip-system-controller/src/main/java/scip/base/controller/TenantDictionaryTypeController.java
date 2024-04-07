@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 @Api(tags = "租户数据字典分类", value = "TenantDictionaryType")
 @RestController
 @RequestMapping("/TenantDictionaryType")
-public class TenantDictionaryTypeController implements DictionaryTyepApi {
+public class TenantDictionaryTypeController{
 
     @Autowired
     private DictionaryTypeService dictionaryTypeService;

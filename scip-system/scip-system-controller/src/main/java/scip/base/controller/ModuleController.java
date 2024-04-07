@@ -1,9 +1,13 @@
 package scip.base.controller;
 
+import cn.hutool.core.collection.CollectionUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.app.AppApi;
 import scip.base.ModuleApi;
+import scip.base.UserInfo;
 import scip.base.entity.SystemEntity;
 import scip.base.model.online.VisualMenuModel;
 import scip.base.service.SystemService;
@@ -21,6 +25,12 @@ import scip.model.AppObjectDataModel;
 import scip.model.UserMenuModel;
 import scip.base.service.ModuleService;
 import scip.base.model.module.MenuSelectVO;
+import scip.permission.AuthorizeApi;
+import scip.permission.entity.AuthorizeEntity;
+import scip.permission.entity.RoleEntity;
+import scip.permission.entity.UserRelationEntity;
+import scip.permission.model.authorize.AuthorizeVO;
+import scip.permission.service.AuthorizeService;
 import scip.util.*;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
@@ -30,6 +40,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -60,6 +72,8 @@ public class ModuleController implements ModuleApi {
     private SystemService systemService;
     @Autowired
     private AppApi appApi;
+    @Autowired
+    private AuthorizeService authorizeService;
 
     /**
      * 获取菜单列表
@@ -208,6 +222,28 @@ public class ModuleController implements ModuleApi {
             return ActionResult.fail(MsgCode.EXIST002.get());
         }
         moduleService.create(entity);
+
+        UserInfo userInfo = userProvider.get();
+        if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+            List<String> roleIds = userInfo.getRoleIds();
+            List<AuthorizeEntity> saveOrUpdateAuthorizeEntitys = new ArrayList<>();
+            for(String roleId: roleIds){
+                AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+                authorizeEntity.setItemId(entity.getId());
+                authorizeEntity.setItemType("module");
+                authorizeEntity.setObjectType("Role");
+                authorizeEntity.setObjectId(roleId);
+                authorizeEntity.setTenantId(userInfo.getTenantId());
+                authorizeEntity.setCreatorTime(new Date());
+                authorizeEntity.setId(RandomUtil.uuId());
+                authorizeEntity.setSortCode(0l);
+                saveOrUpdateAuthorizeEntitys.add(authorizeEntity);
+            }
+            if (CollectionUtil.isNotEmpty(saveOrUpdateAuthorizeEntitys)){
+                authorizeService.saveOrUpdateBatch(saveOrUpdateAuthorizeEntitys);
+            }
+        }
+
         return ActionResult.success(MsgCode.SU001.get());
     }
 
@@ -266,7 +302,7 @@ public class ModuleController implements ModuleApi {
      */
     @ApiOperation("删除系统功能")
     @DeleteMapping("/{id}")
-    public ActionResult delete(@PathVariable("id") String id) {
+    public ActionResult delete(@PathVariable("id") String id) throws Exception {
         ModuleEntity entity = moduleService.getInfo(id);
         if (entity != null) {
             List<ModuleEntity> list = moduleService.getList().stream().filter(t -> t.getParentId().equals(entity.getId())).collect(Collectors.toList());
@@ -274,6 +310,14 @@ public class ModuleController implements ModuleApi {
                 return ActionResult.fail("删除失败，请先删除子菜单。");
             }
             moduleService.delete(entity);
+
+            UserInfo userInfo = userProvider.get();
+            if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+                List<String> roleIds = userInfo.getRoleIds();
+                String[] objectIds = roleIds.toArray(new String[roleIds.size()]);
+                authorizeService.removeByItemIdAndObjectIdInAndObjectType(entity.getId(), objectIds,"role");
+            }
+
             return ActionResult.success(MsgCode.SU003.get());
         }
         return ActionResult.fail(MsgCode.FA003.get());

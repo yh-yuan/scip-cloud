@@ -32,6 +32,11 @@ public class LogApiFallback implements LogApi {
     }
 
     @Override
+    public void writeLogAsync(String dbId, String dbName, boolean isAssign, String userId, String userName, String account, String abstracts, String authorization) {
+
+    }
+
+    @Override
     public void writeLogRequest(LogEntity logEntity) {
 
     }

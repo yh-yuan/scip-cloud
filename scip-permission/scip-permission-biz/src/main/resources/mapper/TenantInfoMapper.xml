@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.permission.mapper.TenantInfoMapper">
+    <sql id="Base_Column_List">
+        select F_ID,
+        F_ENCODE,
+        F_TYPE,
+        F_STATUS,
+        F_FULLNAME,
+        F_COMPANYNAME,
+        F_COMPANYCREDITCODE,
+        F_ADDRESS,
+        F_CONTACTS,
+        F_PHONE,
+        F_EMAIL,
+        F_IDCARD,
+        F_STARTTIME,
+        F_EXPIRESTIME,
+        F_DESCRIPTION,
+        F_DATASCHEMA,
+        F_SORTCODE,
+        F_ENABLEDMARK,
+        F_CREATORTIME,
+        F_CREATORUSERID,
+        F_LASTMODIFYTIME,
+        F_LASTMODIFYUSERID,
+        F_DELETEMARK,
+        F_DELETETIME,
+        F_DELETEUSERID
+    </sql>
+    <resultMap id="BaseResultMap" type="scip.permission.entity.TenantInfoEntity">
+        <result column="F_ID" property="fId"/>
+        <result column="F_ENCODE" property="fEnCode"/>
+        <result column="F_TYPE" property="fType"/>
+        <result column="F_STATUS" property="fStatus"/>
+        <result column="F_FULLNAME" property="fFullName"/>
+        <result column="F_COMPANYNAME" property="fCompanyName"/>
+        <result column="F_COMPANYCREDITCODE" property="fCompanyCreditCode"/>
+        <result column="F_ADDRESS" property="fAddress"/>
+        <result column="F_CONTACTS" property="fContacts"/>
+        <result column="F_PHONE" property="fPhone"/>
+        <result column="F_EMAIL" property="fEmail"/>
+        <result column="F_IDCARD" property="fIdCard"/>
+        <result column="F_STARTTIME" property="fStartTime"/>
+        <result column="F_EXPIRESTIME" property="fExpiresTime"/>
+        <result column="F_DESCRIPTION" property="fDescription"/>
+        <result column="F_DATASCHEMA" property="fDataSchema"/>
+        <result column="F_SORTCODE" property="fSortCode"/>
+        <result column="F_ENABLEDMARK" property="fEnabledMark"/>
+        <result column="F_CREATORTIME" property="fCreatorTime"/>
+        <result column="F_CREATORUSERID" property="fCreatorUserId"/>
+        <result column="F_LASTMODIFYTIME" property="fLastModifyTime"/>
+        <result column="F_LASTMODIFYUSERID" property="fLastModifyUserId"/>
+        <result column="F_DELETEMARK" property="fDeleteMark"/>
+        <result column="F_DELETETIME" property="fDeleteTime"/>
+        <result column="F_DELETEUSERID" property="fDeleteUserId"/>
+    </resultMap>
+
+    <select id="getListId" resultType="java.lang.String">
+        select F_Id
+        from base_tenant
+        where F_DeleteMark = 1
+    </select>
+
+    <select id="queryTenantInfo" resultMap="BaseResultMap" resultType="java.lang.String">
+        <include refid="Base_Column_List"/>
+        from base_tenant where F_Id = #{fId}
+    </select>
+
+</mapper>

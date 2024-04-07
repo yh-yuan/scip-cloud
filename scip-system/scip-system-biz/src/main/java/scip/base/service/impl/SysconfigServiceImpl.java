@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
+import scip.base.UserInfo;
 import scip.base.entity.SysConfigEntity;
 import scip.base.mapper.SysconfigMapper;
 import scip.base.service.SysconfigService;
@@ -12,6 +14,7 @@ import scip.model.BaseSystemInfo;
 import scip.util.CacheKeyUtil;
 import scip.util.JsonUtil;
 import scip.util.RedisUtil;
+import scip.util.UserProvider;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,6 +36,8 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
     private RedisUtil redisUtil;
     @Autowired
     private CacheKeyUtil cacheKeyUtil;
+    @Autowired
+    private UserProvider userProvider;
 
     @Override
     public List<SysConfigEntity> getList(String type) {
@@ -44,7 +49,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
                 list = this.list(queryWrapper).stream().filter(t -> "QYHConfig".equals(t.getCategory()) || "MPConfig".equals(t.getCategory())).collect(Collectors.toList());
-                redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                if(list.size()>0){
+                    redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                }
             }
         }
         if ("SysConfig".equals(type)) {
@@ -54,7 +61,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
                 list = this.list(queryWrapper).stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())).collect(Collectors.toList());
-                redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                if(list.size()>0) {
+                    redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                }
             }
         }
         return list;
@@ -91,11 +100,19 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
     @Override
     @Transactional
     public void save(List<SysConfigEntity> entitys) {
+        UserInfo userInfo = userProvider.get();
         String cacheKey = cacheKeyUtil.getSystemInfo();
         redisUtil.remove(cacheKey);
-        this.baseMapper.deleteFig();
+        String tenantId = "";
+        if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+            tenantId = userInfo.getTenantId();
+        }
+        this.baseMapper.deleteFig(tenantId);
         for (SysConfigEntity entity : entitys) {
             entity.setCategory("SysConfig");
+            if(!ObjectUtils.isEmpty(tenantId)){
+                entity.setTenantId(tenantId);
+            }
             this.baseMapper.insert(entity);
         }
     }
@@ -103,12 +120,20 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
     @Override
     @Transactional
     public boolean saveMp(List<SysConfigEntity> entitys) {
+        UserInfo userInfo = userProvider.get();
         String cacheKey = cacheKeyUtil.getWechatConfig();
         int flag = 0;
         redisUtil.remove(cacheKey);
-        this.baseMapper.deleteMpFig();
+        String tenantId = "";
+        if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+            tenantId = userInfo.getTenantId();
+        }
+        this.baseMapper.deleteMpFig(tenantId);
         for (SysConfigEntity entity : entitys) {
             entity.setCategory("MPConfig");
+            if(!ObjectUtils.isEmpty(tenantId)){
+                entity.setTenantId(tenantId);
+            }
             if (this.baseMapper.insert(entity) > 0) {
                 flag++;
             }
@@ -122,11 +147,19 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
     @Override
     @Transactional
     public void saveQyh(List<SysConfigEntity> entitys) {
+        UserInfo userInfo = userProvider.get();
         String cacheKey = cacheKeyUtil.getWechatConfig();
         redisUtil.remove(cacheKey);
-        this.baseMapper.deleteQyhFig();
+        String tenantId = "";
+        if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+            tenantId = userInfo.getTenantId();
+        }
+        this.baseMapper.deleteQyhFig(tenantId);
         for (SysConfigEntity entity : entitys) {
             entity.setCategory("QYHConfig");
+            if(!ObjectUtils.isEmpty(tenantId)){
+                entity.setTenantId(tenantId);
+            }
             this.baseMapper.insert(entity);
         }
     }
@@ -165,7 +198,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
                     // 现在firstKey就是Map的第一个键
                     list = map.get(firstKey);
                 }
-                redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                if(list.size()>0){
+                    redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                }
             }
         }
         if ("SysConfig".equals(type)) {
@@ -180,7 +215,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
                 System.out.println(allList.size());
                 list =allList.stream()
                         .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) &&tenantId.equals(t.getTenantId())).collect(Collectors.toList());
-                redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                if(list.size()>0){
+                    redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                }
             }
         }
         return list;
@@ -213,7 +250,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
                 list = this.list(queryWrapper).stream().filter(t ->( "QYHConfig".equals(t.getCategory()) || "MPConfig".equals(t.getCategory()))&&t.getTenantId()==null).collect(Collectors.toList());
-                redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                if(list.size()>0) {
+                    redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                }
             }
         }
         if ("SysConfig".equals(type)) {
@@ -223,7 +262,9 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
                 list = this.list(queryWrapper).stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())&&t.getTenantId()==null).collect(Collectors.toList());
-                redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                if(list.size()>0) {
+                    redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
+                }
             }
         }
         return list;

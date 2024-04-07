@@ -4,29 +4,35 @@ import cn.hutool.core.io.FileUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.base.CaseFormat;
+import org.apache.dubbo.config.annotation.DubboReference;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 import scip.base.DataSourceApi;
 import scip.base.UserInfo;
 import scip.base.entity.VisualdevEntity;
 import scip.base.mapper.VisualdevMapper;
-import scip.base.model.*;
+import scip.base.model.ColumnDataModel;
+import scip.base.model.DownloadCodeForm;
 import scip.base.service.VisualdevService;
+import scip.base.util.VisualUtils;
 import scip.base.util.genUtil.app.AppGenModel;
 import scip.base.util.genUtil.app.AppGenUtil;
 import scip.base.util.genUtil.custom.VelocityEnum;
-import scip.base.util.VisualUtils;
+import scip.base.util.genUtil.functionForm.CodeGenerateUtil;
 import scip.base.util.genUtil.workFlow.WorkGenModel;
 import scip.base.util.genUtil.workFlow.WorkGenUtil;
 import scip.config.ConfigValueUtil;
 import scip.constant.FileTypeConstant;
+import scip.database.model.entity.DbLinkEntity;
+import scip.database.util.DataSourceUtil;
 import scip.file.FileApi;
 import scip.file.FileUploadApi;
 import scip.generater.factory.CodeGenerateFactory;
 import scip.generater.service.VisualdevGenService;
-import scip.database.model.entity.DbLinkEntity;
-import scip.base.util.genUtil.functionForm.CodeGenerateUtil;
 import scip.model.FileListVO;
 import scip.model.upload.UploadFileModel;
-import scip.database.util.*;
 import scip.model.visualJson.FieLdsModel;
 import scip.model.visualJson.FormDataModel;
 import scip.model.visualJson.TableModel;
@@ -34,9 +40,6 @@ import scip.provider.file.FileUploadProvider;
 import scip.util.JsonUtil;
 import scip.util.StringUtil;
 import scip.util.UserProvider;
-import org.apache.dubbo.config.annotation.DubboReference;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import java.util.*;
 
@@ -75,9 +78,9 @@ public class VisualdevGenServiceImpl extends ServiceImpl<VisualdevMapper, Visual
     public String codeGengerate(String id, DownloadCodeForm downloadCodeForm) throws Exception {
         UserInfo userInfo = userProvider.get();
         VisualdevEntity entity = visualdevService.getInfo(id);
-        DbLinkEntity linkEntity = dataSourceApi.getInfo(entity.getDbLinkId());
-        if (entity.getDbLinkId() == null) {
-            linkEntity = null;
+        DbLinkEntity linkEntity = null;
+        if (!ObjectUtils.isEmpty(entity) && !ObjectUtils.isEmpty(entity.getDbLinkId())) {
+            linkEntity = dataSourceApi.getInfo(entity.getDbLinkId());
         }
         if (entity != null) {
             if (!StringUtil.isEmpty(entity.getVisualTables())) {

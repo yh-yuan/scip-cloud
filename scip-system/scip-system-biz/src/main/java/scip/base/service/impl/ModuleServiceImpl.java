@@ -196,6 +196,7 @@ public class ModuleServiceImpl extends ServiceImpl<ModuleMapper, ModuleEntity> i
             entity.setId(RandomUtil.uuId());
 //            flag = true;
 //        }
+        entity.setDeleteMark(0);
         this.save(entity);
         //添加默认按钮
         if (StringNumber.THREE.equals(String.valueOf(entity.getType()))) {
@@ -270,6 +271,7 @@ public class ModuleServiceImpl extends ServiceImpl<ModuleMapper, ModuleEntity> i
                 moduleButtonEntity.setModuleId(entity.getId());
                 moduleButtonEntity.setEnabledMark(1);
                 moduleButtonEntity.setIcon(icon);
+                moduleButtonEntity.setDeleteMark(0);
                 moduleButtonService.save(moduleButtonEntity);
             }
 
@@ -280,6 +282,7 @@ public class ModuleServiceImpl extends ServiceImpl<ModuleMapper, ModuleEntity> i
     public boolean update(String id, ModuleEntity entity) {
         entity.setId(id);
         entity.setLastModifyTime(DateUtil.getNowDate());
+        entity.setDeleteMark(0);
         return this.updateById(entity);
     }
 

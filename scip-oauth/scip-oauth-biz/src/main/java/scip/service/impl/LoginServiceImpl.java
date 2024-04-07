@@ -6,9 +6,11 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 import scip.base.SysConfigApi;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
+import scip.base.entity.SysConfigEntity;
 import scip.base.entity.SystemEntity;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
@@ -16,6 +18,7 @@ import scip.base.model.column.ColumnModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
+import scip.base.service.SysconfigService;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
 import scip.database.enums.TenantDbSchema;
@@ -25,66 +28,28 @@ import scip.exception.LoginException;
 import scip.granter.UserDetailsServiceBuilder;
 import scip.model.BaseSystemInfo;
 import scip.model.UserMenuModel;
-import scip.model.login.AllMenuSelectVO;
-import scip.model.login.AllUserMenuModel;
-import scip.model.login.MenuTreeVO;
-import scip.model.login.PcUserVO;
-import scip.model.login.PermissionModel;
-import scip.model.login.PermissionVO;
-import scip.model.login.SystemInfo;
-import scip.model.login.UserCommonInfoVO;
-import scip.model.login.UserPositionVO;
-import scip.model.login.UserSystemVO;
-import scip.permission.AuthorizeApi;
-import scip.permission.OrganizeApi;
-import scip.permission.OrganizeRelationApi;
-import scip.permission.PositionApi;
-import scip.permission.RoleApi;
-import scip.permission.UserApi;
-import scip.permission.UserRelationApi;
+import scip.model.login.*;
+import scip.permission.*;
 import scip.permission.constant.PermissionConst;
-import scip.permission.entity.OrganizeEntity;
-import scip.permission.entity.PositionEntity;
-import scip.permission.entity.RoleEntity;
-import scip.permission.entity.SignEntity;
-import scip.permission.entity.UserEntity;
-import scip.permission.entity.UserRelationEntity;
+import scip.permission.entity.*;
 import scip.permission.model.authorize.AuthorizeVO;
 import scip.permission.model.organizerelation.AutoGetMajorOrgIdModel;
 import scip.permission.model.role.RoleInfoModel;
 import scip.permission.model.user.UserUpdateModel;
 import scip.permission.service.SignService;
+import scip.permission.service.UserService;
 import scip.permissions.PermissionInterfaceImpl;
 import scip.portal.PortalApi;
 import scip.portal.model.PortalSelectModel;
 import scip.service.LoginService;
-import scip.util.CacheKeyUtil;
-import scip.util.DateUtil;
-import scip.util.IpUtil;
-import scip.util.JsonUtil;
-import scip.util.RandomUtil;
-import scip.util.RedisUtil;
-import scip.util.ServletUtil;
-import scip.util.StringUtil;
-import scip.util.UploaderUtil;
-import scip.util.UserProvider;
+import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import scip.util.treeutil.ListToTreeUtil;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
 import scip.utils.LoginHolder;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -128,6 +93,10 @@ public class LoginServiceImpl implements LoginService {
     private UserDetailsServiceBuilder userDetailsServiceBuilder;
     @Autowired
     private SignService signService;
+    @Autowired
+    private SysconfigService sysconfigService;
+    @Autowired
+    private UserService userService;
 
     @Override
     public UserInfo getTenantAccount(UserInfo userInfo) throws LoginException {
@@ -181,7 +150,22 @@ public class LoginServiceImpl implements LoginService {
             LoginHolder.setUserEntity(userEntity);
         }
 
-        checkUser(userEntity, userInfo, sysConfigInfo);
+        //安全设置验证
+        String platformType = configValueUtil.getPlatformType();
+        if ("LOCAL".equals(platformType)) { //读本身的系统配置
+            checkUser(userEntity, userInfo, sysConfigInfo);
+        } else if ("CLOUD".equals(platformType)) { //读超级管理员的系统配置
+            List<SysConfigEntity> allList = sysconfigService.selectAllBaseInfo();
+            List<SysConfigEntity> list = allList.stream()
+                    .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) && t.getTenantId()==null)
+                    .collect(Collectors.toList());
+            Map<String, String> objModel = new HashMap<>();
+            for (SysConfigEntity entity : list) {
+                objModel.put(entity.getFkey(), entity.getValue());
+            }
+            BaseSystemInfo baseSystemInfo = JsonUtil.getJsonToBean(objModel, BaseSystemInfo.class);
+            checkUser(userEntity, userInfo, baseSystemInfo);
+        }
 
 //        userInfo.setIsAdministrator(BooleanUtil.toBoolean(String.valueOf(userEntity.getIsAdministrator())));
         userInfo.setUserId(userEntity.getId());
@@ -313,6 +297,16 @@ public class LoginServiceImpl implements LoginService {
         infoVO.setDepartmentId(organizeId);
         // 部门名称
         infoVO.setDepartmentName(organizeName);
+        // 租户信息
+        if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
+            infoVO.setTenantId(userInfo.getTenantId());
+        }
+        if(!ObjectUtils.isEmpty(userInfo.getTenantName())){
+            infoVO.setTenantName(userInfo.getTenantName());
+        }
+        if(!ObjectUtils.isEmpty(userInfo.getTenantCode())){
+            infoVO.setTenantCode(userInfo.getTenantCode());
+        }
 
         return infoVO;
     }
@@ -322,46 +316,89 @@ public class LoginServiceImpl implements LoginService {
      *
      * @param userEntity
      */
-    private void getSystemVO(UserInfo userInfo, UserEntity userEntity, List<UserSystemVO> systemIds) {
+    private void getSystemVO(UserInfo userInfo, UserEntity userEntity, List<UserSystemVO> systemIds) throws Exception {
         List<String> roleIds = userInfo.getRoleIds();
         List<SystemBaeModel> systemList = new ArrayList<>(16);
-        if (!userInfo.getIsAdministrator()) {
+        if (!userInfo.getIsAdministrator()) { //租户-根据角色权限
             if (roleIds != null && roleIds.size() > 0) {
                 systemList = authorizeApi.findSystem(roleIds);
             }
-        } else {
-            List<SystemEntity> systemLists = systemApi.getList(null, false);
+        } else { //系统管理员-根据系统是否禁用
+            List<SystemEntity> systemLists = systemApi.getList(null, false); //filterEnableMark false查所有 true查启用
             systemList = JsonUtil.getJsonToList(systemLists, SystemBaeModel.class);
         }
+        //没有主系统加上主系统信息
         SystemEntity entity = systemApi.getInfoById(userInfo.getSystemId());
-        if (entity != null) {
-            SystemBaeModel jsonToBean = JsonUtil.getJsonToBean(entity, SystemBaeModel.class);
-            SystemBaeModel systemBaeModel = systemList.stream().filter(t -> t.getId().equals(jsonToBean.getId())).findFirst().orElse(null);
-            if (systemBaeModel == null) {
-                systemList.add(jsonToBean);
+        if(ObjectUtils.isEmpty(entity.getEnabledMark()) || entity.getEnabledMark().equals(1)){ //登录系统未被禁用
+            if (entity != null) {
+                SystemBaeModel jsonToBean = JsonUtil.getJsonToBean(entity, SystemBaeModel.class);
+                SystemBaeModel systemBaeModel = systemList.stream().filter(t -> t.getId().equals(jsonToBean.getId())).findFirst().orElse(null);
+                if (systemBaeModel == null) {
+                    systemList.add(jsonToBean);
+                }
             }
         }
         List<String> collect = systemList.stream().map(SystemBaeModel::getId).collect(Collectors.toList());
         if (collect.size() > 0) {
-            List<SystemEntity> list1 = systemApi.getListByIds(collect);
-            list1.forEach(t -> {
+            List<SystemEntity> sysEntityList = systemApi.getListByIds(collect);
+            String systemId = userEntity.getSystemId();
+            if(!ObjectUtils.isEmpty(entity.getEnabledMark()) && entity.getEnabledMark().equals(0)){ //登录系统已被禁用
+                systemId = systemList.get(0).getId();
+            }
+            //主系统被禁用，切换成其他系统
+           /* boolean changeSysId = false;
+            boolean changeTenantId = true;
+            String secSysId = "";
+            for(SystemEntity item: sysEntityList){
+                if(!item.getId().equals(systemId) && ObjectUtils.isEmpty(secSysId) && item.getEnabledMark().equals(1)){
+                    secSysId = item.getId(); //主系统被禁用时用子系统
+                }
+                if(item.getId().equals(systemId) && item.getEnabledMark().equals(0)){
+                    changeSysId = true; //系统是否禁用-通用
+                }
+                if(item.getId().equals(systemId)){
+                    changeTenantId = false; //权限是否禁用-仅租户用
+                }
+            }
+            if (!userInfo.getIsAdministrator()) { //租户要验证系统和权限
+                if(changeTenantId || changeSysId){
+                    if(secSysId.equals("") && sysEntityList.size()>0){ //有权限但系统被禁用
+                        systemId = sysEntityList.get(0).getId();
+                    }else{
+                        systemId = secSysId;
+                    }
+                }
+            }else{ //系统管理员只需要验证系统
+                if(changeSysId && !secSysId.equals("")){
+                    systemId = secSysId;
+                }
+            }*/
+            String finalSystemId = systemId;
+            sysEntityList.forEach(t -> {
                 UserSystemVO userSystemVO = new UserSystemVO();
                 userSystemVO.setId(t.getId());
                 userSystemVO.setName(t.getFullName());
                 userSystemVO.setIcon(t.getIcon());
-                String systemId = userEntity.getSystemId();
-                if (StringUtil.isEmpty(systemId)) {
+                userSystemVO.setEnabledMark(t.getEnabledMark());
+                if (ObjectUtils.isEmpty(finalSystemId)) {
                     SystemEntity mainSystem = systemApi.getMainSystem();
                     if (mainSystem.getId().equals(t.getId())) {
                         userSystemVO.setCurrentSystem(true);
                         userInfo.setSystemId(mainSystem.getId());
                     }
-                } else if (t.getId().equals(userEntity.getSystemId())) {
+                } else if (t.getId().equals(finalSystemId)) {
                     userSystemVO.setCurrentSystem(true);
                     userInfo.setSystemId(t.getId());
                 }
                 systemIds.add(userSystemVO);
             });
+            if(!ObjectUtils.isEmpty(entity.getEnabledMark()) && entity.getEnabledMark().equals(0)){ //登录系统已被禁用
+                String userId = UserProvider.getLoginUserId();
+                UserEntity updateUser = new UserEntity();
+                updateUser.setId(userId);
+                updateUser.setSystemId(finalSystemId);
+                userService.updateById(updateUser);
+            }
         }
     }
 
@@ -418,7 +455,7 @@ public class LoginServiceImpl implements LoginService {
         if (userEntity.getDeleteMark() != null && userEntity.getDeleteMark() == 1) {
             throw new LoginException(MsgCode.LOG007.get());
         }
-        //todo 登录IP不对。
+
         //安全验证
         String ipAddr = IpUtil.getIpAddr();
         userInfo.setLoginIpAddress(IpUtil.getIpAddr());

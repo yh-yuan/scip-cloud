@@ -23,6 +23,7 @@ import scip.engine.entity.FlowTaskEntity;
 import scip.engine.entity.FlowTemplateJsonEntity;
 import scip.exception.DataException;
 import scip.exception.WorkFlowException;
+import scip.model.visualJson.TableModel;
 import scip.model.visualJson.TemplateJsonModel;
 import scip.model.visualJson.config.RegListModel;
 import scip.onlinedev.OnlineDevApi;
@@ -1528,7 +1529,9 @@ public class GeneraterSwapUtil {
 					//验证唯一
 					SqlTable sqlTable = SqlTable.of(tableName);
 					@Cleanup Connection connection = DynamicDataSourceUtil.getCurrentConnection();
-					String key = onlineDevDbUtil.getKey(connection, tableName, 1);
+					TableModel mainTable = new TableModel();
+					mainTable.setTable(tableName);
+					String key = onlineDevDbUtil.getKey(connection, mainTable, 1);
 					String name = scipField.tableName().substring(0, 1).toUpperCase() + scipField.tableName().substring(1);
 					Class<?> aClass = Class.forName("scip.entity." +name + "Entity");
 					Field declaredField = aClass.getDeclaredField(scipField.vModel());

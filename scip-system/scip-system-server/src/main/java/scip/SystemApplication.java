@@ -14,7 +14,18 @@ public class SystemApplication {
     }
 
 
+    //@Bean
+   /* public MybatisPlusInterceptor mybatisPlusInterceptor() {
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
 
+        // 数据权限
+//        TenantLineInnerInterceptor tenantLineInnerInterceptor=new TenantLineInnerInterceptor();
+        ScipTenantHandler scipTenantHandler = new ScipTenantHandler();
+        ScipTenantLineInnerInterceptor tenantLineInnerInterceptor =  new ScipTenantLineInnerInterceptor(scipTenantHandler);
+        interceptor.addInnerInterceptor(tenantLineInnerInterceptor);
+        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        return interceptor;
+    }*/
 
 
 

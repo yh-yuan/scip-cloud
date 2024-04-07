@@ -63,6 +63,7 @@ public class ModuleDataAuthorizeServiceImpl extends ServiceImpl<ModuleDataAuthor
             entity.setEnabledMark(1);
             entity.setSortCode(RandomUtil.parses());
 //        }
+        entity.setDeleteMark(0);
         this.save(entity);
     }
 
@@ -70,6 +71,7 @@ public class ModuleDataAuthorizeServiceImpl extends ServiceImpl<ModuleDataAuthor
     public boolean update(String id, ModuleDataAuthorizeEntity entity) {
         entity.setId(id);
         entity.setLastModifyTime(DateUtil.getNowDate());
+        entity.setDeleteMark(0);
        return this.updateById(entity);
     }
 

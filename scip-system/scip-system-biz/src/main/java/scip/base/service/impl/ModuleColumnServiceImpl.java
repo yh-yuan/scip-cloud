@@ -132,6 +132,7 @@ public class ModuleColumnServiceImpl extends ServiceImpl<ModuleColumnMapper, Mod
 //            entity.setSortCode(entity.getSortCode());
             entity.setId(RandomUtil.uuId());
 //        }
+        entity.setDeleteMark(0);
         this.save(entity);
     }
 
@@ -144,6 +145,7 @@ public class ModuleColumnServiceImpl extends ServiceImpl<ModuleColumnMapper, Mod
             entity.setSortCode(sortCode++);
             entity.setEnabledMark("1".equals(String.valueOf(entity.getEnabledMark()))?0:1);
             entity.setCreatorUserId(userId);
+            entity.setDeleteMark(0);
             this.save(entity);
         }
     }
@@ -152,6 +154,7 @@ public class ModuleColumnServiceImpl extends ServiceImpl<ModuleColumnMapper, Mod
     public boolean update(String id, ModuleColumnEntity entity) {
         entity.setId(id);
         entity.setLastModifyTime(DateUtil.getNowDate());
+        entity.setDeleteMark(0);
         return this.updateById(entity);
     }
 

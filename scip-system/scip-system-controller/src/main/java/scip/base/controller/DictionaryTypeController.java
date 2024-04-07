@@ -32,7 +32,7 @@ import java.util.List;
 @Api(tags = "数据字典分类", value = "DictionaryType")
 @RestController
 @RequestMapping("/DictionaryType")
-public class DictionaryTypeController {
+public class DictionaryTypeController  implements DictionaryTyepApi{
 
     @Autowired
     private DictionaryTypeService dictionaryTypeService;

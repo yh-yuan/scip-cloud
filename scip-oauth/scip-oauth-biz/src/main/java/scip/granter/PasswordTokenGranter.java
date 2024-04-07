@@ -4,6 +4,7 @@ import cn.dev33.satoken.context.SaHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.util.ObjectUtils;
 import scip.base.ActionResult;
 import scip.base.UserInfo;
 import scip.constant.MsgCode;
@@ -12,23 +13,15 @@ import scip.consts.DeviceType;
 import scip.exception.LoginException;
 import scip.message.UserDeviceApi;
 import scip.message.entity.UserDeviceEntity;
-import scip.model.BaseSystemInfo;
-import scip.model.LoginForm;
-import scip.model.LoginTicketModel;
-import scip.model.LoginVO;
-import scip.model.SocialUnbindModel;
+import scip.model.*;
 import scip.permission.SocialsUserApi;
 import scip.permission.UserApi;
+import scip.permission.entity.TenantInfoEntity;
 import scip.permission.entity.UserEntity;
+import scip.permission.mapper.TenantInfoMapper;
 import scip.permission.model.user.UserUpdateModel;
 import scip.service.impl.UserDetailsByUserAccountServiceImpl;
-import scip.util.DateUtil;
-import scip.util.JsonUtil;
-import scip.util.Md5Util;
-import scip.util.RandomUtil;
-import scip.util.StringUtil;
-import scip.util.TicketUtil;
-import scip.util.UserProvider;
+import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import scip.utils.LoginHolder;
 
@@ -72,6 +65,9 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
     @Autowired
     private UserDeviceApi userDeviceApi;
 
+    @Autowired
+    private TenantInfoMapper tenantInfoMapper;
+
 
     @Override
     public ActionResult granter(Map<String, String> loginParameters) throws LoginException {
@@ -109,10 +105,18 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
         userInfo.setUserAccount(loginForm.getAccount());
         //切换租户
         switchTenant(userInfo);
+        if(!ObjectUtils.isEmpty(userInfo) && !ObjectUtils.isEmpty(userInfo.getTenantId())){
+            TenantInfoEntity tenantInfo = tenantInfoMapper.queryTenantInfo(userInfo.getTenantId());
+            if(!ObjectUtils.isEmpty(tenantInfo)){
+                userInfo.setTenantName(tenantInfo.getFFullName());
+                userInfo.setTenantCode(tenantInfo.getFEnCode());
+            }
+        }
+
         BaseSystemInfo baseSystemInfo=new BaseSystemInfo();
         if(!userInfo.getUserAccount().equals("admin")) {
             //获取系统配置
-             baseSystemInfo = getSysconfig(userInfo);
+            baseSystemInfo = getSysconfig(userInfo);
         }else{
             baseSystemInfo = getSysconfig();
         }

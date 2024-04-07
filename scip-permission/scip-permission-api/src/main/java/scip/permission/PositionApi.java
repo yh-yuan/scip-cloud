@@ -53,4 +53,6 @@ public interface PositionApi {
     @GetMapping("/getPosMap")
     Map<String, Object> getPosMap(@RequestParam ("type") String type);
 
+
+    //todo  通过组织id获取岗位列表 getListByOrganizeIds
 }

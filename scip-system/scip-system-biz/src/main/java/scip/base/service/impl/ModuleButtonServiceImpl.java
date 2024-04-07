@@ -119,6 +119,7 @@ public class ModuleButtonServiceImpl extends ServiceImpl<ModuleButtonMapper, Mod
 //        if (entity.getId() == null) {
             entity.setId(RandomUtil.uuId());
 //        }
+        entity.setDeleteMark(0);
         this.save(entity);
     }
 
@@ -126,7 +127,8 @@ public class ModuleButtonServiceImpl extends ServiceImpl<ModuleButtonMapper, Mod
     public boolean update(String id, ModuleButtonEntity entity) {
         entity.setId(id);
         entity.setLastModifyTime(DateUtil.getNowDate());
-       return this.updateById(entity);
+        entity.setDeleteMark(0);
+        return this.updateById(entity);
     }
 
     @Override

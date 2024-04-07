@@ -1,14 +1,11 @@
 package scip.controller;
 
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.util.BooleanUtil;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.ObjectUtils;
 import org.springframework.web.bind.annotation.*;
 import scip.annotation.OrganizeAdminIsTrator;
 import scip.base.*;
@@ -16,16 +13,16 @@ import scip.base.entity.*;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
-import scip.base.model.dictionarytype.*;
+import scip.base.model.dictionarytype.DictionaryTypeCrForm;
+import scip.base.model.dictionarytype.DictionaryTypeUpForm;
+import scip.base.model.dictionarytype.DictionaryTypeVO;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
-import scip.base.vo.ListVO;
 import scip.constant.MsgCode;
 import scip.entity.TenantEntity;
 import scip.exception.DataException;
 import scip.intercept.IgnoreTenant;
-import scip.model.TenantVO;
 import scip.permission.TenantAuthorizeApi;
 import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
@@ -113,84 +110,50 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
         AuthorizeVO authorizeModel = authorizeService.getAuthorize(false,dataValuesQuery.getTenantId());
         List<AuthorizeEntity> list = authorizeService.list(new QueryWrapper<AuthorizeEntity>().lambda().eq(AuthorizeEntity::getTenantId, dataValuesQuery.getTenantId()));
         if (!StringUtil.isEmpty(dataValuesQuery.getType())) {
+            List<String> systemId = new ArrayList<>();
+            if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
+                systemId = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
+            }
             switch (dataValuesQuery.getType()) {
                 case "system":
-                    AuthorizeDataReturnVO authorizeDataReturnVO = this.system(list, authorizeModel);
+                    AuthorizeDataReturnVO authorizeDataReturnVO = this.system(list, authorizeModel, dataValuesQuery.getTenantId());
                     return ActionResult.success(authorizeDataReturnVO);
+
                 case "module":
-                    List<String> systemId = new ArrayList<>();
-                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
-                        systemId = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
-                    }
 //                    List<ModuleEntity> moduleList = moduleApi.getList().stream().filter(
 //                            m -> "1".equals(String.valueOf(m.getEnabledMark()))  && StringUtil.isEmpty(m.getTenantId())
 //                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVO = this.module1(null, null, authorizeModel, systemId);
+                    AuthorizeDataReturnVO dataReturnVO = this.module1(null, null, authorizeModel, systemId, dataValuesQuery.getTenantId());
                     return ActionResult.success(dataReturnVO);
-                case "button":
-                    List<ModuleEntity> moduleList1 = moduleApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty( m.getTenantId())
-                    ).collect(Collectors.toList());
 
-                    //挑选出的list
-                    List<ModuleEntity> selectList1 = new ArrayList<>();
-                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
-                        List<String> moduleId1 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
-                        selectList1 = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
-                    }
+                case "button":
 //                    List<ModuleButtonEntity> moduleButtonList = buttonApi.getList().stream().filter(
 //                            m -> "1".equals(String.valueOf(m.getEnabledMark()) ) && StringUtil.isEmpty( m.getTenantId())
 //                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo1 = this.moduleButton(selectList1, null, null, authorizeModel);
+                    AuthorizeDataReturnVO dataReturnVo1 = this.moduleButton(null, null, authorizeModel, systemId, dataValuesQuery.getTenantId());
                     return ActionResult.success(dataReturnVo1);
 
                 case "column":
-                    List<ModuleEntity> moduleList2 = moduleApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty( m.getTenantId())
-                    ).collect(Collectors.toList());
-                    //挑选出的list
-                    List<ModuleEntity> selectList2 = new ArrayList<>();
-                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
-                        List<String> moduleId2 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
-                        selectList2 = moduleList2.stream().filter(t -> moduleId2.contains(t.getId())).collect(Collectors.toList());
-                    }
 //                    List<ModuleColumnEntity> moduleColumnList = columnApi.getList().stream().filter(
 //                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
 //                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo2 = this.moduleColumn(selectList2, null, null, authorizeModel);
+                    AuthorizeDataReturnVO dataReturnVo2 = this.moduleColumn(null, null, authorizeModel, systemId, dataValuesQuery.getTenantId());
                     return ActionResult.success(dataReturnVo2);
 
                 case "resource":
-                    List<ModuleEntity> moduleList3 = moduleApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
-                    ).collect(Collectors.toList());
-                    //挑选出的list
-                    List<ModuleEntity> selectList3 = new ArrayList<>();
-                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
-                        List<String> moduleId3 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
-                        selectList3 = moduleList3.stream().filter(t -> moduleId3.contains(t.getId())).collect(Collectors.toList());
-                    }
 //                    List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList = schemeApi.getList().stream().filter(
 //                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
 //                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo3 = this.resourceData(selectList3, null, null, authorizeModel);
+                    AuthorizeDataReturnVO dataReturnVo3 = this.resourceData(null, null, authorizeModel, systemId, dataValuesQuery.getTenantId());
                     return ActionResult.success(dataReturnVo3);
 
                 case "form":
-                    List<ModuleEntity> moduleList4 = moduleApi.getList().stream().filter(
-                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty(m.getTenantId())
-                    ).collect(Collectors.toList());
-                    //挑选出的list
-                    List<ModuleEntity> selectList4 = new ArrayList<>();
-                    if (!StringUtil.isEmpty(dataValuesQuery.getModuleIds())) {
-                        List<String> moduleId4 = Arrays.asList(dataValuesQuery.getModuleIds().split(","));
-                        selectList4 = moduleList4.stream().filter(t -> moduleId4.contains(t.getId())).collect(Collectors.toList());
-                    }
 //                    List<ModuleFormEntity> moduleFormList = formApi.getList().stream().filter(
 //                            m -> "1".equals(String.valueOf(m.getEnabledMark())) && StringUtil.isEmpty( m.getTenantId())
 //                    ).collect(Collectors.toList());
-                    AuthorizeDataReturnVO dataReturnVo4 = this.moduleForm(selectList4, null, null, authorizeModel);
+                    AuthorizeDataReturnVO dataReturnVo4 = this.moduleForm(null, null, authorizeModel, systemId, dataValuesQuery.getTenantId());
                     return ActionResult.success(dataReturnVo4);
+
                 case "project":
                     List<ProjectEntity> projectEntities = projectMapper.query(true);
                     AuthorizeDataReturnVO dataReturnVo5 = new AuthorizeDataReturnVO();
@@ -211,7 +174,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                 case "dictionary":
                     List<DictionaryTypeVO> dictionaryTypeVOS = authorizeModel.getDictionaryList();
                     List<DictionaryTypeEntity> data = JsonUtil.getJsonToList(dictionaryTypeVOS, DictionaryTypeEntity.class);
-                    return authorizeService.treeView(data,dataValuesQuery.getTenantId());
+                    return authorizeService.treeView(data, dataValuesQuery.getTenantId());
                 default:
             }
         }
@@ -257,7 +220,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @OrganizeAdminIsTrator
     @ApiOperation("保存权限")
     @PutMapping("/Data/{objectId}")
-    public ActionResult save(@PathVariable("objectId") String objectId, @RequestBody AuthorizeDataUpForm authorizeDataUpForm) {
+    public ActionResult save(@PathVariable("objectId") String objectId, @RequestBody AuthorizeDataUpForm authorizeDataUpForm) throws Exception {
         authorizeService.save(objectId, authorizeDataUpForm);
         return ActionResult.success(MsgCode.SU005.get());
     }
@@ -270,7 +233,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @OrganizeAdminIsTrator
     @ApiOperation("批量保存权限")
     @PostMapping("/Data/Batch")
-    public ActionResult saveBatch(@RequestBody SaveBatchForm saveBatchForm) {
+    public ActionResult saveBatch(@RequestBody SaveBatchForm saveBatchForm) throws Exception {
         // TODO 全局角色权限
         authorizeService.saveBatch(saveBatchForm, true);
         return ActionResult.success(MsgCode.SU005.get());
@@ -313,25 +276,35 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @param authorizeList 已有权限
      * @return
      */
-    private AuthorizeDataReturnVO system(List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+    private AuthorizeDataReturnVO system(List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel, String tenantId) {
         AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
         List<SystemBaeModel> systemList = authorizeModel.getSystemList();
-        List<SystemBaeModel> systemMainList = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<SystemBaeModel> systemCheckedList = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,SystemBaeModel> moduleModelMap = systemCheckedList.stream().collect(Collectors.toMap(SystemBaeModel::getTemplateId,SystemBaeModel->SystemBaeModel));
+        //系统库
+        List<SystemBaeModel> systemMainList = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream()
+                .filter(a->ObjectUtils.isEmpty(a.getTenantId())
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的系统
+        List<SystemBaeModel> systemCheckedList = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        Map<String,SystemBaeModel> moduleModelMap = systemCheckedList.stream()
+                .collect(Collectors.toMap(SystemBaeModel::getTemplateId,SystemBaeModel->SystemBaeModel));
         List<String> parentIds = new ArrayList<>();
         systemMainList.forEach(t -> {
             SystemBaeModel systemBaeModel = moduleModelMap.get(t.getId());
             t.setNewFullName(systemBaeModel!=null?systemBaeModel.getFullName():null);
             t.setFullName(t.getFullName());
             t.setDeleteMark(systemBaeModel!=null?systemBaeModel.getDeleteMark():null);
-            if (systemBaeModel!=null && systemBaeModel.getDeleteMark().equals(0)){
+            if (systemBaeModel!=null){
                 parentIds.add(t.getId());
             }
         });
 
         // 哪些是系统的
-        List<AuthorizeEntity> collect = authorizeList.stream().filter(t -> AuthorizeConst.SYSTEM.equals(t.getItemType())).collect(Collectors.toList());
+//        List<AuthorizeEntity> collect = authorizeList.stream().filter(t -> AuthorizeConst.SYSTEM.equals(t.getItemType())).collect(Collectors.toList());
         vo.setAll(systemMainList.stream().map(SystemBaeModel::getId).collect(Collectors.toList()));
         vo.setIds(parentIds);
         List<AuthorizeDataReturnModel> jsonToList = JsonUtil.getJsonToList(systemMainList, AuthorizeDataReturnModel.class);
@@ -348,12 +321,23 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @param systemId       系统id
      * @return
      */
-    private AuthorizeDataReturnVO module1(List<ModuleEntity> moduleListAll, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel, List<String> systemId) {
+    private AuthorizeDataReturnVO module1(List<ModuleEntity> moduleListAll, List<AuthorizeEntity> authorizeList,
+                                          AuthorizeVO authorizeModel, List<String> systemId, String tenantId) {
         AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
         List<ModuleModel> moduleList = authorizeModel.getModuleList();
-        List<ModuleModel> moduleModelMainList = Optional.ofNullable(moduleList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ModuleModel> moduleModelCheckedList = Optional.ofNullable(moduleList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ModuleModel> moduleModelMap = moduleModelCheckedList.stream().collect(Collectors.toMap(ModuleModel::getTemplateId,ModuleModel->ModuleModel));
+        //系统菜单库
+        List<ModuleModel> moduleModelMainList = Optional.ofNullable(moduleList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的系统菜单
+        List<ModuleModel> moduleModelCheckedList = Optional.ofNullable(moduleList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        Map<String,ModuleModel> moduleModelMap = moduleModelCheckedList.stream()
+                .collect(Collectors.toMap(ModuleModel::getTemplateId,ModuleModel->ModuleModel));
 
         List<String> parentIds = new ArrayList<>();
         // 给顶级菜单设置父级节点
@@ -372,9 +356,10 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
             }
         });
 
-        // 得到系统信息放到菜单列表树种
+        // 得到系统信息放到菜单列表树
         List<SystemBaeModel> systemList = authorizeModel.getSystemList();
-        systemList = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
+        systemList = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(a.getTenantId()))).collect(Collectors.toList());
 
         List<SystemBaeModel> collect = systemList.stream().filter(t -> systemId.contains(t.getId())).collect(Collectors.toList());
         List<ModuleModel> jsonToList = JsonUtil.getJsonToList(collect, ModuleModel.class);
@@ -437,45 +422,66 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     /**
      * 按钮权限
      *
-     * @param moduleList     功能
      * @param moduleButton   按钮
      * @param authorizeList  已有权限
      * @param authorizeModel 权限集合
+     * @param systemId       上一步选中ids
      * @return
      */
-    AuthorizeDataReturnVO moduleButton(List<ModuleEntity> moduleList, List<ModuleButtonEntity> moduleButton, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+    AuthorizeDataReturnVO moduleButton(List<ModuleButtonEntity> moduleButton, List<AuthorizeEntity> authorizeList,
+                                       AuthorizeVO authorizeModel, List<String> systemId, String tenantId) {
+
+        List<ModuleEntity> moduleList1 = moduleApi.getList().stream()
+                .filter(a->(ObjectUtils.isEmpty(a.getTemplateId()))).collect(Collectors.toList());
+
+        //已选的系统菜单
+        List<ModuleEntity> moduleSelectList = new ArrayList<>();
+        if (!StringUtil.isEmpty(systemId)) {
+            List<String> moduleId1 = systemId;
+            moduleSelectList = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
+        }
+
         List<AuthorizeModel> treeList = new ArrayList<>();
         List<String> ids = new ArrayList<>();
-        //appid
-        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         List<ButtonModel> buttonList = authorizeModel.getButtonList();
-        List<ButtonModel> templateList = Optional.ofNullable(buttonList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ButtonModel> tenantList = Optional.ofNullable(buttonList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ButtonModel> modelMap = tenantList.stream().collect(Collectors.toMap(ButtonModel::getTemplateId,ButtonModel->ButtonModel));
-        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
-        List<String> buttonModeId = templateList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        //按钮库
+        List<ButtonModel> mainList = Optional.ofNullable(buttonList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的按钮
+        List<ButtonModel> checkedList = Optional.ofNullable(buttonList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+
+        Map<String,ButtonModel> modelMap = checkedList.stream()
+                .collect(Collectors.toMap(ButtonModel::getTemplateId,ButtonModel->ButtonModel));
+
+        List<String> moduleModeId = moduleSelectList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> buttonModeId = mainList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
         moduleModeId.addAll(buttonModeId);
 //        List<String> ids = authorizeList.stream().filter(t -> "button".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
-
         //获取按钮的菜单id
-        for (ModuleEntity moduleEntity : moduleList) {
-            for (ButtonModel buttonModel : templateList) {
+        for (ModuleEntity moduleEntity : moduleSelectList) {
+            for (ButtonModel buttonModel : mainList) {
                 if (buttonModel.getModuleId().equals(moduleEntity.getId())) {
                     AuthorizeModel treeModel = new AuthorizeModel();
                     treeModel.setId(buttonModel.getId());
                     treeModel.setFullName(buttonModel.getFullName());
                     treeModel.setIcon(buttonModel.getIcon());
-                    ButtonModel model = modelMap.get(buttonModel.getId());
-                    treeModel.setNewFullName((model!=null?model.getFullName():null));
-                    treeModel.setDeleteMark(model!=null?model.getDeleteMark():null);
+                    ButtonModel btnModel = modelMap.get(buttonModel.getId());
+                    treeModel.setNewFullName((btnModel!=null?btnModel.getFullName():null));
+                    treeModel.setDeleteMark(btnModel!=null?btnModel.getDeleteMark():null);
 
-                    if (model!=null && model.getDeleteMark().equals(0)){
+                    if (btnModel!=null){
                         ids.add(treeModel.getId());
                     }
                     if ("-1".equals(buttonModel.getParentId())) {
                         treeModel.setParentId(moduleEntity.getId());
                     } else {
-                        boolean contains = templateList.contains(buttonModel.getParentId());
+                        boolean contains = mainList.contains(buttonModel.getParentId());
                         if (!contains) {
                             continue;
                         }
@@ -485,14 +491,16 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                 }
             }
         }
-        List<ModuleEntity> list = moduleList.stream().filter(t -> buttonModeId.contains(t.getId())).collect(Collectors.toList());
-        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        List<ModuleEntity> list = moduleSelectList.stream().filter(t -> buttonModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleSelectList), AuthorizeModel.class);
         treeList.addAll(moduleListAll);
         treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
         List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
         List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
         List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
         List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        //appid
+        List<String> appId = moduleSelectList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         for (AuthorizeDataReturnModel model : data) {
             if (appId.contains(model.getId())) {
                 appChildList.add(model);
@@ -518,28 +526,50 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     /**
      * 列表权限
      *
-     * @param moduleList       功能
      * @param moduleColumnList 列表
      * @param authorizeList    已有权限
      * @param authorizeModel   权限集合
+     * @param systemId       上一步选中ids
      * @return
      */
-    AuthorizeDataReturnVO moduleColumn(List<ModuleEntity> moduleList, List<ModuleColumnEntity> moduleColumnList, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+    AuthorizeDataReturnVO moduleColumn(List<ModuleColumnEntity> moduleColumnList, List<AuthorizeEntity> authorizeList,
+                                       AuthorizeVO authorizeModel, List<String> systemId, String tenantId) {
+
+        List<ModuleEntity> moduleList1 = moduleApi.getList().stream()
+                .filter(a->(ObjectUtils.isEmpty(a.getTemplateId()))).collect(Collectors.toList());
+
+        //已选的系统菜单
+        List<ModuleEntity> moduleSelectList = new ArrayList<>();
+        if (!StringUtil.isEmpty(systemId)) {
+            List<String> moduleId1 = systemId;
+            moduleSelectList = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
+        }
+
         List<AuthorizeModel> treeList = new ArrayList<>();
         List<String> ids = new ArrayList<>();
-        //appid
-        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         List<ColumnModel> columnList = authorizeModel.getColumnList();
-        List<ColumnModel> templateList = Optional.ofNullable(columnList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ColumnModel> tenantList = Optional.ofNullable(columnList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ColumnModel> modelMap = tenantList.stream().collect(Collectors.toMap(ColumnModel::getTemplateId,ColumnModel->ColumnModel));
-        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
-        List<String> columnModeId = templateList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        //列表库
+        List<ColumnModel> mainList = Optional.ofNullable(columnList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的列表
+        List<ColumnModel> checkedList = Optional.ofNullable(columnList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+
+        Map<String,ColumnModel> modelMap = checkedList.stream()
+                .collect(Collectors.toMap(ColumnModel::getTemplateId,ColumnModel->ColumnModel));
+
+        List<String> moduleModeId = moduleSelectList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> columnModeId = mainList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
         moduleModeId.addAll(columnModeId);
 //        List<String> ids = authorizeList.stream().filter(t -> "column".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
         //获取按钮的菜单id
-        for (ModuleEntity moduleEntity : moduleList) {
-            for (ColumnModel columnModel : templateList) {
+        for (ModuleEntity moduleEntity : moduleSelectList) {
+            for (ColumnModel columnModel : mainList) {
                 if (columnModel.getModuleId().equals(moduleEntity.getId())) {
                     AuthorizeModel treeModel = new AuthorizeModel();
                     treeModel.setId(columnModel.getId());
@@ -551,20 +581,22 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                     treeModel.setDeleteMark(model!=null?model.getDeleteMark():null);
 
                     treeList.add(treeModel);
-                    if (model!=null && model.getDeleteMark().equals(0)){
+                    if (model!=null){
                         ids.add(treeModel.getId());
                     }
                 }
             }
         }
-        List<ModuleEntity> list = moduleList.stream().filter(t -> columnModeId.contains(t.getId())).collect(Collectors.toList());
-        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        List<ModuleEntity> list = moduleSelectList.stream().filter(t -> columnModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleSelectList), AuthorizeModel.class);
         treeList.addAll(moduleListAll);
         treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
         List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
         List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
         List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
         List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        //appid
+        List<String> appId = moduleSelectList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         for (AuthorizeDataReturnModel model : data) {
             if (appId.contains(model.getId())) {
                 appChildList.add(model);
@@ -590,30 +622,51 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     /**
      * 表单权限
      *
-     * @param moduleList     功能
      * @param moduleFormList 表单列表
      * @param authorizeList  已有权限
      * @param authorizeModel 权限集合
+     * @param systemId       上一步选中ids
      * @return
      */
-    AuthorizeDataReturnVO moduleForm(List<ModuleEntity> moduleList, List<ModuleFormEntity> moduleFormList, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+    AuthorizeDataReturnVO moduleForm(List<ModuleFormEntity> moduleFormList, List<AuthorizeEntity> authorizeList,
+                                     AuthorizeVO authorizeModel, List<String> systemId, String tenantId) {
+
+        List<ModuleEntity> moduleList1 = moduleApi.getList().stream()
+                .filter(a->(ObjectUtils.isEmpty(a.getTemplateId()))).collect(Collectors.toList());
+
+        //已选的系统菜单
+        List<ModuleEntity> moduleSelectList = new ArrayList<>();
+        if (!StringUtil.isEmpty(systemId)) {
+            List<String> moduleId1 = systemId;
+            moduleSelectList = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
+        }
+
         List<AuthorizeModel> treeList = new ArrayList<>();
         List<String> ids = new ArrayList<>();
-        //appid
-        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         List<ModuleFormModel> formList = authorizeModel.getFormsList();
 
-        List<ModuleFormModel> templateList = Optional.ofNullable(formList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ModuleFormModel> tenantList = Optional.ofNullable(formList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ModuleFormModel> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleFormModel::getTemplateId,ModuleFormModel->ModuleFormModel));
+        //表单库
+        List<ModuleFormModel> mainList = Optional.ofNullable(formList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的表单
+        List<ModuleFormModel> checkedList = Optional.ofNullable(formList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
 
-        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
-        List<String> formModeId = templateList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        Map<String,ModuleFormModel> modelMap = checkedList.stream()
+                .collect(Collectors.toMap(ModuleFormModel::getTemplateId,ModuleFormModel->ModuleFormModel));
+
+        List<String> moduleModeId = moduleSelectList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> formModeId = mainList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
         moduleModeId.addAll(formModeId);
 //        List<String> ids = authorizeList.stream().filter(t -> "form".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
         //获取按钮的菜单id
-        for (ModuleEntity moduleEntity : moduleList) {
-            for (ModuleFormModel columnModel : templateList) {
+        for (ModuleEntity moduleEntity : moduleSelectList) {
+            for (ModuleFormModel columnModel : mainList) {
                 if (columnModel.getModuleId().equals(moduleEntity.getId())) {
                     AuthorizeModel treeModel = new AuthorizeModel();
                     treeModel.setId(columnModel.getId());
@@ -624,20 +677,22 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                     treeModel.setNewFullName((model!=null?model.getFullName():null));
                     treeModel.setDeleteMark(model!=null?model.getDeleteMark():null);
                     treeList.add(treeModel);
-                    if (model!=null && model.getDeleteMark().equals(0)){
+                    if (model!=null){
                         ids.add(treeModel.getId());
                     }
                 }
             }
         }
-        List<ModuleEntity> list = moduleList.stream().filter(t -> formModeId.contains(t.getId())).collect(Collectors.toList());
-        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        List<ModuleEntity> list = moduleSelectList.stream().filter(t -> formModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleSelectList), AuthorizeModel.class);
         treeList.addAll(moduleListAll);
         treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
         List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
         List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
         List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
         List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        //appid
+        List<String> appId = moduleSelectList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         for (AuthorizeDataReturnModel model : data) {
             if (appId.contains(model.getId())) {
                 appChildList.add(model);
@@ -663,29 +718,51 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     /**
      * 数据权限
      *
-     * @param moduleList           功能
      * @param moduleDataSchemeList 数据方案
      * @param authorizeList        已有权限
      * @param authorizeModel       权限集合
+     * @param systemId       上一步选中ids
      * @return
      */
-    AuthorizeDataReturnVO resourceData(List<ModuleEntity> moduleList, List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel) {
+    AuthorizeDataReturnVO resourceData(List<ModuleDataAuthorizeSchemeEntity> moduleDataSchemeList, List<AuthorizeEntity> authorizeList,
+                                       AuthorizeVO authorizeModel, List<String> systemId, String tenantId) {
+
+        List<ModuleEntity> moduleList1 = moduleApi.getList().stream()
+                .filter(a->(ObjectUtils.isEmpty(a.getTemplateId()))).collect(Collectors.toList());
+
+        //已选的系统菜单
+        List<ModuleEntity> moduleSelectList = new ArrayList<>();
+        if (!StringUtil.isEmpty(systemId)) {
+            List<String> moduleId1 = systemId;
+            moduleSelectList = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
+        }
+
         List<AuthorizeModel> treeList = new ArrayList<>();
         List<String> ids = new ArrayList<>();
-        //appid
-        List<String> appId = moduleList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         List<ResourceModel> resourceList = authorizeModel.getResourceList();
-        List<ResourceModel> templateList = Optional.ofNullable(resourceList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()==null).collect(Collectors.toList());
-        List<ResourceModel> tenantList = Optional.ofNullable(resourceList).orElse(new ArrayList<>()).stream().filter(a->a.getTenantId()!=null).collect(Collectors.toList());
-        Map<String,ResourceModel> modelMap = tenantList.stream().collect(Collectors.toMap(ResourceModel::getTemplateId,ResourceModel->ResourceModel));
 
-        List<String> moduleModeId = moduleList.stream().map(t -> t.getId()).collect(Collectors.toList());
-        List<String> resourceModeId = templateList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        //资源库
+        List<ResourceModel> mainList = Optional.ofNullable(resourceList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
+                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的资源
+        List<ResourceModel> checkedList = Optional.ofNullable(resourceList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+
+        Map<String,ResourceModel> modelMap = checkedList.stream()
+                .collect(Collectors.toMap(ResourceModel::getTemplateId,ResourceModel->ResourceModel));
+
+        List<String> moduleModeId = moduleSelectList.stream().map(t -> t.getId()).collect(Collectors.toList());
+        List<String> resourceModeId = mainList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
         moduleModeId.addAll(resourceModeId);
 //        List<String> ids = authorizeList.stream().filter(t -> "resource".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
         //获取按钮的菜单id
-        for (ModuleEntity moduleEntity : moduleList) {
-            for (ResourceModel resourceModel : templateList) {
+        for (ModuleEntity moduleEntity : moduleSelectList) {
+            for (ResourceModel resourceModel : mainList) {
                 if (resourceModel.getModuleId().equals(moduleEntity.getId())) {
                     AuthorizeModel treeModel = new AuthorizeModel();
                     treeModel.setId(resourceModel.getId());
@@ -696,20 +773,22 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
                     treeModel.setNewFullName((model!=null?model.getFullName():null));
                     treeModel.setDeleteMark(model!=null?model.getDeleteMark():null);
                     treeList.add(treeModel);
-                    if (model!=null && model.getDeleteMark().equals(0)){
+                    if (model!=null){
                         ids.add(treeModel.getId());
                     }
                 }
             }
         }
-        List<ModuleEntity> list = moduleList.stream().filter(t -> resourceModeId.contains(t.getId())).collect(Collectors.toList());
-        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleList), AuthorizeModel.class);
+        List<ModuleEntity> list = moduleSelectList.stream().filter(t -> resourceModeId.contains(t.getId())).collect(Collectors.toList());
+        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleSelectList), AuthorizeModel.class);
         treeList.addAll(moduleListAll);
         treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
         List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
         List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
         List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
         List<AuthorizeDataReturnModel> appChildList = new LinkedList<>();
+        //appid
+        List<String> appId = moduleSelectList.stream().filter(t -> "App".equals(t.getCategory())).map(t -> t.getId()).collect(Collectors.toList());
         for (AuthorizeDataReturnModel model : data) {
             if (appId.contains(model.getId())) {
                 appChildList.add(model);
