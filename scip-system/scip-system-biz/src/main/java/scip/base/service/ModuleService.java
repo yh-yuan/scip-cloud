@@ -81,6 +81,14 @@ public interface ModuleService extends IService<ModuleEntity> {
     List<ModuleEntity> getInfoByFullName(String fullName, String systemId);
 
     /**
+     * 信息
+     *
+     * @param templateId tenantId
+     * @return ignore
+     */
+    List<ModuleEntity> getListByTemplateId(String templateId, String tenantId);
+
+    /**
      * 验证编码
      *
      * @param entity   实体

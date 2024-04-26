@@ -21,6 +21,7 @@
             <artifactId>scip-system-api</artifactId>
             <version>${scip.version}</version>
         </dependency>
+
         <dependency>
             <groupId>com.scip</groupId>
             <artifactId>scip-common-scheduletask</artifactId>

@@ -115,4 +115,5 @@ public interface DbLinkService extends IService<DbLinkEntity> {
      */
     DbLinkEntity getResource(String dbLinkId) throws Exception;
 
+    List<String> getAllTables(String id);
 }

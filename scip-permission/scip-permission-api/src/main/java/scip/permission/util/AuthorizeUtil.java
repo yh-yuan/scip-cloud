@@ -8,6 +8,7 @@ import scip.base.model.advancedquery.OnlineDynamicSqlModel;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.land.ProjectModel;
 import scip.base.model.module.ModuleModel;
@@ -97,6 +98,7 @@ public class AuthorizeUtil {
         List<ColumnModel> columnList = new ArrayList<>();
         List<ResourceModel> resourceList = new ArrayList<>();
         List<ModuleFormModel> formsList = new ArrayList<>();
+        List<EngineFormModel> engineFormList = new ArrayList<>();
         List<SystemBaeModel> systemList = new ArrayList<>();
         Boolean isAdmin = userInfo.getIsAdministrator();
         if (!isAdmin) {
@@ -116,6 +118,7 @@ public class AuthorizeUtil {
                 columnList = authorizeApi.findColumn(roleIdsStr);
                 resourceList = authorizeApi.findResource(roleIdsStr);
                 formsList = authorizeApi.findForms(roleIdsStr);
+                engineFormList = authorizeApi.findEngineForm(roleIdsStr);
             }
 
         } else {
@@ -124,9 +127,10 @@ public class AuthorizeUtil {
             columnList = authorizeApi.findColumnAdmin(1);
             resourceList = authorizeApi.findResourceAdmin(1);
             formsList = authorizeApi.findFormsAdmin(1);
+            engineFormList = authorizeApi.findEngineFormAdmin(1);
             systemList = JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class);
         }
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList,null);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList,null);
     }
 
     /**

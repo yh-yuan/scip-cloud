@@ -110,6 +110,20 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
     }
 
     @Override
+    public List<DictionaryDataEntity> getListByTemplateId(String templateId, String tenantId) {
+        QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(DictionaryDataEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().and(
+                t -> t.eq(DictionaryDataEntity::getTemplateId, templateId)
+        );
+        queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode)
+                .orderByDesc(DictionaryDataEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public List<DictionaryDataEntity> getDicList(String dictionaryTypeId) {
         QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().and(

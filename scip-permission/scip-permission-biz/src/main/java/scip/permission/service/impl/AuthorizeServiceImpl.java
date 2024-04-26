@@ -26,6 +26,7 @@ import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
@@ -158,6 +159,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         List<ColumnModel> columnList = new ArrayList<>();
         List<ResourceModel> resourceList = new ArrayList<>();
         List<ModuleFormModel> formsList = new ArrayList<>();
+        List<EngineFormModel> engineFormList = new ArrayList<>();
         List<SystemBaeModel> systemList = new ArrayList<>();
         List<DictionaryTypeVO> dictionaryList = new ArrayList<>();
 
@@ -181,6 +183,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                 columnList = this.baseMapper.findColumn(roleIdsStr);
                 resourceList = this.baseMapper.findResource(roleIdsStr);
                 formsList = this.baseMapper.findForms(roleIdsStr);
+                engineFormList = this.baseMapper.findEngineForm(roleIdsStr);
                 //        projectList = this.baseMapper.findProject(roleIdsStr);
             }
 
@@ -190,10 +193,11 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             columnList = this.baseMapper.findColumnAdmin(1);
             resourceList = this.baseMapper.findResourceAdmin(1);
             formsList = this.baseMapper.findFormsAdmin(1);
+            engineFormList = this.baseMapper.findEngineFormAdmin(1);
             systemList = JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class);
             // projectList = this.baseMapper.findProjectAdmin(1);
         }
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList, null,null);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList, null,null);
     }
 
     @Override
@@ -884,6 +888,11 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     }
 
     @Override
+    public List<EngineFormModel> findEngineForm(String objectId) {
+        return this.baseMapper.findEngineForm(objectId);
+    }
+
+    @Override
     public List<SystemBaeModel> findSystem(String objectId) {
         return this.baseMapper.findSystem(objectId);
     }
@@ -911,6 +920,11 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Override
     public List<ModuleFormModel> findFormsAdmin(Integer mark) {
         return this.baseMapper.findFormsAdmin(mark);
+    }
+
+    @Override
+    public List<EngineFormModel> findEngineFormAdmin(Integer mark) {
+        return this.baseMapper.findEngineFormAdmin(mark);
     }
 
     @Override

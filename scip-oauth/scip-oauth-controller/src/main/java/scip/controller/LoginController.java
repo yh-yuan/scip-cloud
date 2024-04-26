@@ -39,15 +39,7 @@ import scip.permission.entity.WxUserEntity;
 import scip.permission.model.socails.SocialsUserVo;
 import scip.service.AuthService;
 import scip.service.LoginService;
-import scip.util.CodeUtil;
-import scip.util.DownUtil;
-import scip.util.Md5Util;
-import scip.util.NoDataSourceBind;
-import scip.util.RedisUtil;
-import scip.util.ServletUtil;
-import scip.util.StringUtil;
-import scip.util.TicketUtil;
-import scip.util.UserProvider;
+import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import scip.utils.JwtUtil;
 import scip.wx.WxService;
@@ -158,6 +150,7 @@ public class LoginController implements AuthApi {
      *
      * @return
      */
+    @Override
     @ApiOperation("获取用户登录信息")
     @GetMapping("/CurrentUser")
     public ActionResult<PcUserVO> currentUser(String type) throws LoginException {
@@ -227,6 +220,9 @@ public class LoginController implements AuthApi {
             userInfo.setUserAccount(loginForm.getAccount());
             userInfo = loginService.getTenantAccount(userInfo);
             tenantId = userInfo.getTenantId();
+            if(tenantId.equals("admin")){
+                tenantId = "";
+            }
             tenantDbConnectionString = userInfo.getTenantDbConnectionString();
             isAssignDataSource = userInfo.isAssignDataSource();
         }
@@ -363,5 +359,24 @@ public class LoginController implements AuthApi {
         } else {
             return ActionResult.success("解绑失败");
         }
+    }
+
+
+    @ApiOperation("通过密钥获取token")
+    @RequestMapping(value = "/Login/getTokenByKey", method = {RequestMethod.GET, RequestMethod.POST})
+    public ActionResult getTokenByKey(@RequestParam String key) {
+        // 解码
+        String decodedString = DesUtil.base64Decode(key);
+        if (!StringUtil.isEmpty(decodedString)){
+            String[] parts = decodedString.split(":");
+            String value =  String.valueOf(redisUtil.getString(parts[2]));
+            if(StringUtil.isEmpty(value)) {
+                return ActionResult.success(value);
+            } else {
+                return ActionResult.success(value);
+            }
+        }
+        return ActionResult.success();
+
     }
 }

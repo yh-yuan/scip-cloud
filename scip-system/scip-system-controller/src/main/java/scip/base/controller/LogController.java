@@ -39,7 +39,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("/Log")
 @Slf4j
-public class LogController implements LogApi{
+public class LogController {
 
     @Autowired
     private LogService logService;
@@ -167,52 +167,6 @@ public class LogController implements LogApi{
     }
 
 
-    /**
-     * 写入日志
-     *
-     * @param dbId
-     * @param dbName
-     * @param isAssign
-     * @param userId
-     * @param userName
-     * @param account
-     * @param abstracts
-     */
-    @Override
-    public void writeLogAsync(String dbId, String dbName, boolean isAssign, String userId, String userName, String account, String abstracts) {
-
-    }
-
-    /**
-     * 写入日志 - 带权限
-     *
-     * @param dbId
-     * @param dbName
-     * @param isAssign
-     * @param userId
-     * @param userName
-     * @param account
-     * @param abstracts
-     * @param Authorization
-     */
-    @Override
-    public void writeLogAsync(String dbId, String dbName, boolean isAssign, String userId, String userName, String account, String abstracts, String Authorization) {
-
-    }
-
-    /**
-     * 写入请求日志
-     */
-
-    @Override
-    @PostMapping("/writeLogRequest")
-    public void writeLogRequest(@RequestBody LogEntity logEntity) {
-        try {
-            logService.save(logEntity);
-        } catch (Exception e) {
-            log.error(e.getMessage());
-        }
-    }
 
 
     @PostMapping("/getList")

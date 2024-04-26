@@ -79,22 +79,26 @@ public class FlowFormController implements FlowFormApi {
     public ActionResult getList(FlowFormPage flowFormPage) {
         List<FlowFormEntity> list = flowFormService.getList(flowFormPage);
         List<FlowFormVo> listVo = JsonUtil.getJsonToList(list, FlowFormVo.class);
+        List<FlowFormVo> flowEngineForm = new ArrayList<>();
         listVo.stream().forEach(item -> {
-            if (StringUtil.isNotEmpty(item.getCreatorUserId())) {
-                UserInfoVO info = userService.getInfo(item.getCreatorUserId()).getData();
-                if(info != null) {
-                    item.setCreatorUser(info.getRealName() + "/" + info.getAccount());
+            if(item.getDeleteMark()==null || item.getDeleteMark()==0) {
+                if (StringUtil.isNotEmpty(item.getCreatorUserId())) {
+                    UserInfoVO info = userService.getInfo(item.getCreatorUserId()).getData();
+                    if(info != null) {
+                        item.setCreatorUser(info.getRealName() + "/" + info.getAccount());
+                    }
                 }
-            }
-            if (StringUtil.isNotEmpty(item.getLastModifyUserId())) {
-                UserInfoVO info = userService.getInfo(item.getLastModifyUserId()).getData();
-                if(info != null) {
-                    item.setLastModifyUser(info.getRealName() + "/" + info.getAccount());
+                if (StringUtil.isNotEmpty(item.getLastModifyUserId())) {
+                    UserInfoVO info = userService.getInfo(item.getLastModifyUserId()).getData();
+                    if(info != null) {
+                        item.setLastModifyUser(info.getRealName() + "/" + info.getAccount());
+                    }
                 }
+                flowEngineForm.add(item);
             }
         });
         PaginationVO paginationVO = JsonUtil.getJsonToBean(flowFormPage, PaginationVO.class);
-        return ActionResult.page(listVo, paginationVO);
+        return ActionResult.page(flowEngineForm, paginationVO);
     }
 
     @ApiOperation("表单下拉列表")

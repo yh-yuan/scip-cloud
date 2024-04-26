@@ -15,8 +15,9 @@
     </resultMap>
 
     <select id="getMessageList" parameterType="map" resultMap="Message">
-        SELECT  m.F_Id, m.F_Title, m.F_Type, r.F_IsRead, m.F_CreatorTime, m.F_CreatorUserId, m.F_LastModifyTime, m.F_LastModifyUserId, u.F_RealName,u.F_Account FROM base_message m
-        LEFT JOIN base_messagereceive r ON r.F_MessageId = m.F_Id  LEFT JOIN base_user u ON u.F_Id = m.F_CreatorUserId where 1 = 1
+        SELECT DISTINCT m.F_Id, m.F_Title, m.F_Type, r.F_IsRead, m.F_CreatorTime, m.F_CreatorUserId, m.F_LastModifyTime, m.F_LastModifyUserId, u.F_RealName,u.F_Account
+        FROM base_message m LEFT JOIN base_messagereceive r ON r.F_MessageId = m.F_Id
+        LEFT JOIN base_user u ON u.F_Id = m.F_CreatorUserId where 1 = 1
         <if test="map.userId != null">
             AND r.F_UserId= #{map.userId}
         </if>
@@ -29,7 +30,10 @@
         <if test="map.isRead != null">
             AND r.F_IsRead = #{map.isRead}
         </if>
-        ORDER BY  F_LastModifyTime desc
+        <if test="map.enabledMark != null">
+            AND m.F_EnabledMark = #{map.enabledMark}
+        </if>
+        ORDER BY F_LastModifyTime desc
     </select>
 
     <select id="getUnreadNoticeCount" parameterType="string" resultType="int">

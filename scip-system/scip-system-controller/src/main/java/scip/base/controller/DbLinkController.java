@@ -128,23 +128,27 @@ public class DbLinkController implements DataSourceApi {
         List<UserEntity> lastUserIdEntities = userApi.getUserName(lastUserId);
         List<DictionaryDataEntity> typeList = dictionaryDataService.getList(dictionaryTypeService.getInfoByEnCode(DictionaryDataEnum.SYSTEM_DBLINK.getDictionaryTypeId()).getId());
         List<DbLinkListVO> jsonToList = JsonUtil.getJsonToList(data, DbLinkListVO.class);
+        List<DbLinkListVO> dbLinkList = new ArrayList<>();
         for (DbLinkListVO vo : jsonToList) {
-            //存在类型的字典对象
-            DictionaryDataEntity dataEntity = typeList.stream().filter(t -> t.getEnCode().equals(vo.getDbType())).findFirst().orElse(null);
-            if (dataEntity != null) {
-                vo.setDbType(dataEntity.getFullName());
-            } else {
-                vo.setDbType("");
+            if(vo.getDeleteMark()==null || vo.getDeleteMark()==0) {
+                //存在类型的字典对象
+                DictionaryDataEntity dataEntity = typeList.stream().filter(t -> t.getEnCode().equals(vo.getDbType())).findFirst().orElse(null);
+                if (dataEntity != null) {
+                    vo.setDbType(dataEntity.getFullName());
+                } else {
+                    vo.setDbType("");
+                }
+                //创建者
+                UserEntity creatorUser = userEntities.stream().filter(t -> t.getId().equals(vo.getCreatorUser())).findFirst().orElse(null);
+                vo.setCreatorUser(creatorUser != null ? creatorUser.getRealName() + "/" + creatorUser.getAccount() : vo.getCreatorUser());
+                //修改人
+                UserEntity lastModifyUser = lastUserIdEntities.stream().filter(t -> t.getId().equals(vo.getLastModifyUser())).findFirst().orElse(null);
+                vo.setLastModifyUser(lastModifyUser != null ? lastModifyUser.getRealName() + "/" + lastModifyUser.getAccount() : vo.getLastModifyUser());
+                dbLinkList.add(vo);
             }
-            //创建者
-            UserEntity creatorUser = userEntities.stream().filter(t -> t.getId().equals(vo.getCreatorUser())).findFirst().orElse(null);
-            vo.setCreatorUser(creatorUser != null ? creatorUser.getRealName() + "/" + creatorUser.getAccount() : vo.getCreatorUser());
-            //修改人
-            UserEntity lastModifyUser = lastUserIdEntities.stream().filter(t -> t.getId().equals(vo.getLastModifyUser())).findFirst().orElse(null);
-            vo.setLastModifyUser(lastModifyUser != null ? lastModifyUser.getRealName() + "/" + lastModifyUser.getAccount() : vo.getLastModifyUser());
         }
         PaginationVO paginationVO = JsonUtil.getJsonToBean(page, PaginationVO.class);
-        return ActionResult.page(jsonToList, paginationVO);
+        return ActionResult.page(dbLinkList, paginationVO);
     }
 
     /**
@@ -273,5 +277,11 @@ public class DbLinkController implements DataSourceApi {
             }
         }
         return dblinkService.getInfo(id) != null ? dblinkService.getInfo(id) : JsonUtil.getJsonToBean(dataSourceUtil, DbLinkEntity.class);
+    }
+
+    @Override
+    @GetMapping("/getAllTables/{id}")
+    public List<String> getAllTables(String id) {
+        return dblinkService.getAllTables(id);
     }
 }

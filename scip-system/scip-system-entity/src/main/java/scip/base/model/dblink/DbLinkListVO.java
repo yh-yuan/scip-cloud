@@ -32,6 +32,7 @@ public class DbLinkListVO {
     private Integer enabledMark;
     @ApiModelProperty(value = "排序码")
     private Long sortCode;
-
+    @ApiModelProperty(value = "删除标志")
+    private Integer deleteMark;
 
 }

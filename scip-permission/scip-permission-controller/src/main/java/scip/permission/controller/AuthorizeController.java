@@ -15,6 +15,7 @@ import scip.base.model.dictionarytype.DictionaryTypeCrForm;
 import scip.base.model.dictionarytype.DictionaryTypeListVO;
 import scip.base.model.dictionarytype.DictionaryTypeModel;
 import scip.base.model.dictionarytype.DictionaryTypeUpForm;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
@@ -859,6 +860,12 @@ public class AuthorizeController implements AuthorizeApi {
     }
 
     @Override
+    @GetMapping("/findEngineForm")
+    public List<EngineFormModel> findEngineForm(String objectId) {
+        return authorizeService.findEngineForm(objectId);
+    }
+
+    @Override
     @GetMapping("/findSystem")
     public List<SystemBaeModel> findSystem(String objectId) {
         return authorizeService.findSystem(objectId);
@@ -894,4 +901,9 @@ public class AuthorizeController implements AuthorizeApi {
         return authorizeService.findFormsAdmin(mark);
     }
 
+    @Override
+    @GetMapping("/findEngineFormAdmin")
+    public List<EngineFormModel> findEngineFormAdmin(Integer mark) {
+        return authorizeService.findEngineFormAdmin(mark);
+    }
 }

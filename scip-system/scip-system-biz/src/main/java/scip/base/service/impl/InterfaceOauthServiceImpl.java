@@ -109,4 +109,11 @@ public class InterfaceOauthServiceImpl extends ServiceImpl<InterfaceOauthMapper,
         queryWrapper.lambda().eq(InterfaceOauthEntity::getAppId, appId);
         return this.getOne(queryWrapper);
     }
+
+    @Override
+    public List<InterfaceOauthEntity> getListByIds(List<String> ids) {
+        QueryWrapper<InterfaceOauthEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().in(InterfaceOauthEntity::getId, ids);
+        return this.list(queryWrapper);
+    }
 }

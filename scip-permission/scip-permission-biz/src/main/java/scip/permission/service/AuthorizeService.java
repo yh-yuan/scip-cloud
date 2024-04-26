@@ -6,6 +6,7 @@ import scip.base.model.advancedquery.OnlineDynamicSqlModel;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
@@ -122,6 +123,8 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
 
     List<ModuleFormModel> findForms(String objectId);
 
+    List<EngineFormModel> findEngineForm(String objectId);
+
     List<SystemBaeModel> findSystem(String objectId);
 
     List<ModuleModel> findModuleAdmin(Integer mark);
@@ -133,6 +136,8 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
     List<ResourceModel> findResourceAdmin(Integer mark);
 
     List<ModuleFormModel> findFormsAdmin(Integer mark);
+
+    List<EngineFormModel> findEngineFormAdmin(Integer mark);
 
     List<ButtonModel> findButtonAdminByTenant(String mark, String tenantId);
 

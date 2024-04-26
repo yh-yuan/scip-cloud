@@ -1,5 +1,6 @@
 package scip.base.model.module;
 
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -30,6 +31,5 @@ public class ModuleModel implements Serializable {
     private String newFullName;
 //    private Integer isChecked;
     private String itemId;
-
-
+    private String key;
 }

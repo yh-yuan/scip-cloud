@@ -5,6 +5,7 @@ import scip.base.UserInfo;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
@@ -100,6 +101,8 @@ public interface AuthorizeApi {
     List<ResourceModel> findResource(@RequestParam("objectId") String objectId);
     @GetMapping("/findForms")
     List<ModuleFormModel> findForms(@RequestParam("objectId") String objectId);
+    @GetMapping("/findEngineForm")
+    List<EngineFormModel> findEngineForm(@RequestParam("objectId") String objectId);
     @GetMapping("/findSystem")
     List<SystemBaeModel> findSystem(@RequestParam("objectId") String objectId);
     @GetMapping("/findModuleAdmin")
@@ -112,4 +115,6 @@ public interface AuthorizeApi {
     List<ResourceModel> findResourceAdmin(@RequestParam("mark") Integer mark);
     @GetMapping("/findFormsAdmin")
     List<ModuleFormModel> findFormsAdmin(@RequestParam("mark") Integer mark);
+    @GetMapping("/findEngineFormAdmin")
+    List<EngineFormModel> findEngineFormAdmin(@RequestParam("mark") Integer mark);
 }

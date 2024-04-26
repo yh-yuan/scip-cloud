@@ -88,6 +88,12 @@
             <artifactId>scip-file-core</artifactId>
             <version>3.4.5-RELEASE</version>
         </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-visualdev-base-biz</artifactId>
+            <version>3.4.5-RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
 

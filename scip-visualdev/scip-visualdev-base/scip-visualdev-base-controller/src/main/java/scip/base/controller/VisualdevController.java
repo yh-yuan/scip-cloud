@@ -2,9 +2,12 @@ package scip.base.controller;
 
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.base.DictionaryDataApi;
 import scip.base.ModuleApi;
 import scip.base.VisualdevApi;
@@ -12,6 +15,7 @@ import scip.base.entity.ModuleEntity;
 import scip.base.entity.VisualdevReleaseEntity;
 import scip.base.model.VisualDevUpForm;
 import scip.base.model.online.VisualMenuModel;
+import scip.base.service.ModuleService;
 import scip.base.service.VisualdevReleaseService;
 import scip.base.vo.PageListVO;
 import scip.base.vo.PaginationVO;
@@ -25,7 +29,11 @@ import scip.model.visualJson.analysis.RecursionForm;
 import scip.model.visualJson.TableModel;
 import scip.onlinedev.model.PaginationModel;
 import scip.permission.UserApi;
+import scip.permission.entity.AuthorizeEntity;
+import scip.permission.entity.RoleEntity;
 import scip.permission.entity.UserEntity;
+import scip.permission.service.RoleService;
+import scip.permission.service.TenantAuthorizeService;
 import scip.util.JsonUtil;
 import scip.util.JsonUtilEx;
 import scip.util.RandomUtil;
@@ -63,6 +71,12 @@ public class VisualdevController implements VisualdevApi {
     @Autowired
     private VisualdevService visualdevService;
     @Autowired
+    private RoleService roleService;
+    @Autowired
+    private TenantAuthorizeService authorizeService;
+    @Autowired
+    private ModuleService moduleService;
+    @Autowired
     private UserApi userApi;
     @Autowired
     private DictionaryDataApi dictionaryDataApi;
@@ -88,27 +102,29 @@ public class VisualdevController implements VisualdevApi {
         List<VisualFunctionModel> modelAll = new LinkedList<>();
 
         for (VisualdevEntity entity : data) {
-            VisualFunctionModel model = JsonUtil.getJsonToBean(entity, VisualFunctionModel.class);
-            // 是否在表单类型中存在，若存在进行装配
-            DictionaryDataEntity dataEntity = dictionList.stream().filter(t -> t.getId().equals(entity.getCategory())).findFirst().orElse(null);
-            //避免导入的功能丢失
-            model.setCategory(dataEntity != null ? dataEntity.getFullName() : null);
-            UserEntity creatorUser = userEntities.stream().filter(t -> t.getId().equals(model.getCreatorUser())).findFirst().orElse(null);
-            model.setCreatorUser(creatorUser != null ? creatorUser.getRealName() + "/" + creatorUser.getAccount() : "");
-            UserEntity lastmodifyuser = lastUserIdEntities.stream().filter(t -> t.getId().equals(model.getLastModifyUser())).findFirst().orElse(null);
-            model.setLastModifyUser(lastmodifyuser != null ? lastmodifyuser.getRealName() + "/" + lastmodifyuser.getAccount() : "");
-            List<ModuleEntity> moduleList = moduleApi.getModuleList(entity.getId());
-            model.setAppIsRelease(0);
-            model.setPcIsRelease(0);
-            if (moduleList.size()>0){
-                ModuleEntity appModuleEntity = moduleList.stream().filter(module -> "app".equalsIgnoreCase(module.getCategory())).findFirst().orElse(null);
-                ModuleEntity pcModuleEntity = moduleList.stream().filter(module -> "web".equalsIgnoreCase(module.getCategory())).findFirst().orElse(null);
-                model.setAppIsRelease(Objects.nonNull(appModuleEntity) ?  1 : 0);
-                model.setPcIsRelease(Objects.nonNull(pcModuleEntity) ?  1 : 0);
+            if(entity.getDeleteMark()==null || entity.getDeleteMark()==0) {
+                VisualFunctionModel model = JsonUtil.getJsonToBean(entity, VisualFunctionModel.class);
+                // 是否在表单类型中存在，若存在进行装配
+                DictionaryDataEntity dataEntity = dictionList.stream().filter(t -> t.getId().equals(entity.getCategory())).findFirst().orElse(null);
+                //避免导入的功能丢失
+                model.setCategory(dataEntity != null ? dataEntity.getFullName() : null);
+                UserEntity creatorUser = userEntities.stream().filter(t -> t.getId().equals(model.getCreatorUser())).findFirst().orElse(null);
+                model.setCreatorUser(creatorUser != null ? creatorUser.getRealName() + "/" + creatorUser.getAccount() : "");
+                UserEntity lastmodifyuser = lastUserIdEntities.stream().filter(t -> t.getId().equals(model.getLastModifyUser())).findFirst().orElse(null);
+                model.setLastModifyUser(lastmodifyuser != null ? lastmodifyuser.getRealName() + "/" + lastmodifyuser.getAccount() : "");
+                List<ModuleEntity> moduleList = moduleApi.getModuleList(entity.getId());
+                model.setAppIsRelease(0);
+                model.setPcIsRelease(0);
+                if (moduleList.size()>0){
+                    ModuleEntity appModuleEntity = moduleList.stream().filter(module -> "app".equalsIgnoreCase(module.getCategory())).findFirst().orElse(null);
+                    ModuleEntity pcModuleEntity = moduleList.stream().filter(module -> "web".equalsIgnoreCase(module.getCategory())).findFirst().orElse(null);
+                    model.setAppIsRelease(Objects.nonNull(appModuleEntity) ?  1 : 0);
+                    model.setPcIsRelease(Objects.nonNull(pcModuleEntity) ?  1 : 0);
+                }
+                boolean released = visualdevReleaseService.beenReleased(entity.getId()) > 0;
+                model.setIsRelease(released ? 1 : 0);
+                modelAll.add(model);
             }
-            boolean released = visualdevReleaseService.beenReleased(entity.getId()) > 0;
-            model.setIsRelease(released ? 1 : 0);
-            modelAll.add(model);
         }
         PaginationVO paginationVO = JsonUtil.getJsonToBean(paginationVisualdev, PaginationVO.class);
         return ActionResult.page(modelAll, paginationVO);
@@ -389,7 +405,7 @@ public class VisualdevController implements VisualdevApi {
         }
         //线上
         VisualdevEntity clone = new VisualdevEntity();
-         BeanUtil.copyProperties(visualdevEntity,clone);
+        BeanUtil.copyProperties(visualdevEntity,clone);
 
         //将线上版本发布
         VisualMenuModel visual = VisualUtil.getVisual(clone,visualDevPubModel);
@@ -410,6 +426,38 @@ public class VisualdevController implements VisualdevApi {
         visualdevService.update(id,visualdevEntity);
         VisualdevReleaseEntity releaseEntity = JsonUtil.getJsonToBean(clone, VisualdevReleaseEntity.class);
         visualdevReleaseService.saveOrUpdate(releaseEntity);
+        //菜单创建成功后 更新权限
+        LambdaQueryWrapper<ModuleEntity> queryModule = new LambdaQueryWrapper<>();
+        queryModule.eq(ModuleEntity::getModuleId, id);
+        List<ModuleEntity> moduleList = moduleService.getBaseMapper().selectList(queryModule);
+        if (!ObjectUtils.isEmpty(moduleList)) {
+            ModuleEntity module = moduleList.get(0);
+            List<AuthorizeEntity> checkList = authorizeService.getListByItemId(id);
+            if (checkList.size() == 0) {
+                LambdaQueryWrapper<RoleEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+                lambdaQueryWrapper.eq(RoleEntity::getTenantId, visualdevEntity.getTenantId());
+                lambdaQueryWrapper.eq(RoleEntity::getEnCode, "TENANTADMIN");
+                RoleEntity roleEntity = roleService.getBaseMapper().selectOne(lambdaQueryWrapper);
+                if (roleEntity == null) {
+                    LambdaQueryWrapper<RoleEntity> queryWrapper = new LambdaQueryWrapper<>();
+                    queryWrapper.eq(RoleEntity::getEnCode, "TENANTADMIN");
+                    List<RoleEntity> list = roleService.getBaseMapper().selectList(queryWrapper);
+                    if (CollectionUtil.isNotEmpty(list)) {
+                        roleEntity = list.get(0);
+                    }
+                }
+                AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+                authorizeEntity.setItemId(module.getId());
+                authorizeEntity.setItemType("module");
+                authorizeEntity.setObjectType("Role");
+                authorizeEntity.setObjectId(roleEntity.getId());
+                authorizeEntity.setTenantId(visualdevEntity.getTenantId());
+                authorizeEntity.setCreatorTime(new Date());
+                authorizeEntity.setId(RandomUtil.uuId());
+                authorizeEntity.setSortCode(module.getSortCode());
+                authorizeService.save(authorizeEntity);
+            }
+        }
         // 启用流程 在表单新增一条 提供给流程使用
         if (1 == visualdevEntity.getEnableFlow()) {
             FlowFormEntity flowFormEntity = Optional.ofNullable(flowFormApi.getById(clone.getId())).orElse(new FlowFormEntity());

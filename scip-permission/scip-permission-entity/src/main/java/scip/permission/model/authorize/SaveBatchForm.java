@@ -12,6 +12,7 @@ public class SaveBatchForm {
     private String[] column;
     private String[] resource;
     private String[] form;
+    private String[] engineForm;
     private String[] projectCodes;
     private String[] systemIds;
     private String[] dictionary;

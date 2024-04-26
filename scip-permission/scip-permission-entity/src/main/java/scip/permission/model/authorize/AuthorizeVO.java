@@ -5,6 +5,7 @@ import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.land.ProjectModel;
@@ -31,6 +32,8 @@ public class AuthorizeVO implements Serializable {
     private List<ResourceModel> resourceList;
     //表单
     private List<ModuleFormModel> formsList;
+    //流程表单
+    private List<EngineFormModel> engineFormList;
 
     private List<ProjectModel> projectList;
     /**
@@ -48,25 +51,28 @@ public class AuthorizeVO implements Serializable {
 
     public AuthorizeVO(List<ModuleModel> moduleList, List<ButtonModel> buttonList,
                        List<ColumnModel> columnList, List<ResourceModel> resourceList,
-                       List<ModuleFormModel> formsList, List<SystemBaeModel> systemList, List<DictionaryTypeVO> dictionaryList) {
+                       List<ModuleFormModel> formsList, List<EngineFormModel> engineFormList,
+                       List<SystemBaeModel> systemList, List<DictionaryTypeVO> dictionaryList) {
         this.moduleList = moduleList;
         this.buttonList = buttonList;
         this.columnList = columnList;
         this.resourceList = resourceList;
         this.formsList = formsList;
+        this.engineFormList = engineFormList;
         this.systemList = systemList;
         this.dictionaryList = dictionaryList;
     }
 
     public AuthorizeVO(List<ModuleModel> moduleList, List<ButtonModel> buttonList,
                        List<ColumnModel> columnList, List<ResourceModel> resourceList,
-                       List<ModuleFormModel> formsList, List<SystemBaeModel> systemList,
-                       List<ProjectModel> projectList, List<DictionaryTypeVO> dictionaryList) {
+                       List<ModuleFormModel> formsList, List<EngineFormModel> engineFormList,
+                       List<SystemBaeModel> systemList, List<ProjectModel> projectList, List<DictionaryTypeVO> dictionaryList) {
         this.moduleList = moduleList;
         this.buttonList = buttonList;
         this.columnList = columnList;
         this.resourceList = resourceList;
         this.formsList = formsList;
+        this.engineFormList = engineFormList;
         this.systemList = systemList;
         this.projectList = projectList;
         this.dictionaryList = dictionaryList;

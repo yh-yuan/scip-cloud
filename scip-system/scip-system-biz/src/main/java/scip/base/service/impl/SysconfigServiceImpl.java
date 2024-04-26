@@ -190,9 +190,15 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
                 list = JsonUtil.getJsonToList(String.valueOf(redisUtil.getString(cacheKey)), SysConfigEntity.class);
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
-                Map<String, List<SysConfigEntity>> map = this.list(queryWrapper).stream()
-                        .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) && t.getTenantId().equals(tenantId))
-                        .collect(Collectors.groupingBy(SysConfigEntity::getTenantId));
+                Map<String, List<SysConfigEntity>> map = new HashMap<>();
+                if(ObjectUtils.isEmpty(tenantId)){
+                    map = this.list(queryWrapper).stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())
+                                    && t.getTenantId()==null).collect(Collectors.groupingBy(SysConfigEntity::getTenantId));
+                }else{
+                    map = this.list(queryWrapper).stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())
+                                    && t.getTenantId().equals(tenantId)).collect(Collectors.groupingBy(SysConfigEntity::getTenantId));
+                }
+
                 if (!map.keySet().isEmpty()) { // 检查Map是否为空，防止NullPointerException
                     String firstKey = map.keySet().iterator().next();
                     // 现在firstKey就是Map的第一个键
@@ -213,8 +219,14 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
 
                 List<SysConfigEntity>  allList=this.list(queryWrapper);
                 System.out.println(allList.size());
-                list =allList.stream()
-                        .filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory()) &&tenantId.equals(t.getTenantId())).collect(Collectors.toList());
+                if(ObjectUtils.isEmpty(tenantId)){
+                    list =allList.stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())
+                            && t.getTenantId()==null).collect(Collectors.toList());
+                }else{
+                    list =allList.stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())
+                            && tenantId.equals(t.getTenantId())).collect(Collectors.toList());
+                }
+
                 if(list.size()>0){
                     redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
                 }

@@ -82,4 +82,13 @@ public interface InterfaceOauthService extends IService<InterfaceOauthEntity> {
      * @return ignore
      */
     InterfaceOauthEntity getInfoByAppId(String appId);
+
+
+    /**
+     * 获取接口列表(分页)
+     *
+     * @param
+     * @return ignore
+     */
+    List<InterfaceOauthEntity> getListByIds(List<String> ids);
 }

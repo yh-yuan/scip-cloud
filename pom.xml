@@ -26,6 +26,8 @@
         <module>scip-provider</module>
         <module>scip-app</module>
         <module>scip-form</module>
+        <module>scip-esb</module>
+        <module>scip-seatunnel</module>
     </modules>
 
     <properties>
@@ -180,11 +182,11 @@
             </dependency>
 
             <!-- mybatisplus -->
-<!--            <dependency>-->
-<!--                <groupId>com.baomidou</groupId>-->
-<!--                <artifactId>mybatis-plus-boot-starter</artifactId>-->
-<!--                <version>${mybatis-plus.vesion}</version>-->
-<!--            </dependency>-->
+            <!--            <dependency>-->
+            <!--                <groupId>com.baomidou</groupId>-->
+            <!--                <artifactId>mybatis-plus-boot-starter</artifactId>-->
+            <!--                <version>${mybatis-plus.vesion}</version>-->
+            <!--            </dependency>-->
             <!-- mybatisplus - dynamic -->
 
             <dependency>
@@ -238,11 +240,11 @@
                 <artifactId>poi-ooxml</artifactId>
                 <version>${poi.version}</version>
             </dependency>
-<!--            <dependency>-->
-<!--                <groupId>org.apache.poi</groupId>-->
-<!--                <artifactId>poi-ooxml</artifactId>-->
-<!--                <version>${easypoi-base.version}</version>-->
-<!--            </dependency>-->
+            <!--            <dependency>-->
+            <!--                <groupId>org.apache.poi</groupId>-->
+            <!--                <artifactId>poi-ooxml</artifactId>-->
+            <!--                <version>${easypoi-base.version}</version>-->
+            <!--            </dependency>-->
 
             <!-- JSON 解析器和生成器 -->
             <dependency>

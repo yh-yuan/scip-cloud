@@ -1,0 +1,58 @@
+spring:
+  main:
+    allow-circular-references: true
+  application:
+    # 应用名称
+    name: scip-esb
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+      enabled: true
+  mvc:
+    servlet:
+      #  启动之后立即加载servlet
+      load-on-startup: 0
+  cloud:
+    nacos:
+      username: nacos
+      password: nacos
+      discovery:
+        # 服务注册地址
+        server-addr: 192.168.123.246:30099
+        namespace: 69c4eecb-05bd-4041-81fe-1473f95f578c
+      config:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        file-extension: yaml
+        group: DEFAULT_GROUP
+        namespace: ${spring.cloud.nacos.discovery.namespace}
+        extension-configs:
+          - # 数据源及Redis配置
+            data-id: datasource.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 静态资源配置
+            data-id: resources.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 系统配置
+            data-id: system-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+          - # 框架中间件配置
+            data-id: frame-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+server:
+  port: 30125
+
+esb:
+  source_path: /home/jky/jky-esb/apache-karaf/apache-karaf-4.4.6/esb_source
+  xml_path: /home/jky/jky-esb/apache-karaf/apache-karaf-4.4.6/deploy
+  log_path: /home/jky/jky-esb/apache-karaf/apache-karaf-4.4.6/data/log/karaf.log

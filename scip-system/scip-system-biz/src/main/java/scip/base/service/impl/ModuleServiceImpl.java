@@ -134,6 +134,16 @@ public class ModuleServiceImpl extends ServiceImpl<ModuleMapper, ModuleEntity> i
     }
 
     @Override
+    public List<ModuleEntity> getListByTemplateId(String templateId, String tenantId) {
+        QueryWrapper<ModuleEntity> queryWrapper = new QueryWrapper<>();
+        if (tenantId!=null&&!"".equals(tenantId)){
+            queryWrapper.lambda().eq(ModuleEntity::getTenantId,tenantId);
+        }
+        queryWrapper.lambda().eq(ModuleEntity::getTemplateId, templateId);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public boolean isExistByFullName(ModuleEntity entity, String category, String systemId) {
         QueryWrapper<ModuleEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ModuleEntity::getFullName, entity.getFullName()).eq(ModuleEntity::getCategory, category);

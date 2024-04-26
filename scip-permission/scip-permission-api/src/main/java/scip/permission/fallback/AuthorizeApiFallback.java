@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
@@ -49,10 +50,11 @@ public class AuthorizeApiFallback implements AuthorizeApi {
         List<ColumnModel> columnList = new ArrayList<>();
         List<ResourceModel> resourceList = new ArrayList<>();
         List<ModuleFormModel> formsList = new ArrayList<>();
+        List<EngineFormModel> engineFormList = new ArrayList<>();
         List<SystemBaeModel> systemBaeModels = new ArrayList<>();
 //        List<SystemBaeModel> systemBaeModels = new ArrayList<>();
 
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemBaeModels,null);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemBaeModels,null);
     }
 
     @Override
@@ -101,6 +103,11 @@ public class AuthorizeApiFallback implements AuthorizeApi {
     }
 
     @Override
+    public List<EngineFormModel> findEngineForm(String objectId) {
+        return null;
+    }
+
+    @Override
     public List<SystemBaeModel> findSystem(String objectId) {
         return null;
     }
@@ -127,6 +134,11 @@ public class AuthorizeApiFallback implements AuthorizeApi {
 
     @Override
     public List<ModuleFormModel> findFormsAdmin(Integer mark) {
+        return null;
+    }
+
+    @Override
+    public List<EngineFormModel> findEngineFormAdmin(Integer mark) {
         return null;
     }
 }

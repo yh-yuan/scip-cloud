@@ -126,7 +126,13 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
         super.loginAccount(userInfo, baseSystemInfo);
         //返回登录信息
         LoginVO loginResult = getLoginVo(userInfo);
+        //设置token
+        setTokenByUser(loginResult,userInfo);
         return ActionResult.success(loginResult);
+    }
+
+    public void setTokenByUser(LoginVO loginResult,UserInfo userInfo){
+        redisUtil.insert(userInfo.getId(), loginResult, userInfo.getTokenTimeout()*60);
     }
 
 

@@ -1,5 +1,6 @@
 package scip.service.impl;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.BooleanUtil;
 import com.alibaba.fastjson.JSON;
 import lombok.SneakyThrows;
@@ -10,6 +11,7 @@ import org.springframework.util.ObjectUtils;
 import scip.base.SysConfigApi;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
+import scip.base.entity.InterfaceOauthEntity;
 import scip.base.entity.SysConfigEntity;
 import scip.base.entity.SystemEntity;
 import scip.base.model.base.SystemBaeModel;
@@ -18,6 +20,7 @@ import scip.base.model.column.ColumnModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
+import scip.base.service.InterfaceOauthService;
 import scip.base.service.SysconfigService;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
@@ -97,7 +100,8 @@ public class LoginServiceImpl implements LoginService {
     private SysconfigService sysconfigService;
     @Autowired
     private UserService userService;
-
+    @Autowired
+    private InterfaceOauthService interfaceOauthService;
     @Override
     public UserInfo getTenantAccount(UserInfo userInfo) throws LoginException {
         String tenantCode = "";
@@ -530,6 +534,8 @@ public class LoginServiceImpl implements LoginService {
         sysInfo.setPlatformType(platformType);
         // 获取菜单权限
         List<ModuleModel> moduleList = authorizeModel.getModuleList();
+        List<SystemBaeModel> systemBaeModelList = authorizeModel.getSystemList();
+        Map<String,SystemBaeModel> systemBaeModelMap = Optional.ofNullable(systemBaeModelList).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
         // 判断是否为Web
         moduleList = moduleList.stream().filter(t -> t.getSystemId() != null && t.getSystemId().equals(userInfo.getSystemId())).collect(Collectors.toList());
         List<ModuleModel> menuList = moduleList.stream().filter(t -> type.equals(t.getCategory())).sorted(Comparator.comparing(ModuleModel::getSortCode)).collect(Collectors.toList());
@@ -659,6 +665,33 @@ public class LoginServiceImpl implements LoginService {
 //
 //            }
 //        }
+
+        if (!CollectionUtil.isEmpty(list)){
+            Map<String,InterfaceOauthEntity> map = new HashMap<>();
+            List<String> ids = Optional.ofNullable(systemBaeModelList).orElse(new ArrayList<>()).stream().filter(a->StringUtil.isNotEmpty(a.getInterfaceoauthId())).map(SystemBaeModel::getInterfaceoauthId).collect(Collectors.toList());
+            if (CollectionUtil.isNotEmpty(ids)){
+                List<InterfaceOauthEntity> interfaceOauthEntities = interfaceOauthService.getListByIds(ids);
+                map = Optional.ofNullable(interfaceOauthEntities).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(InterfaceOauthEntity::getId,InterfaceOauthEntity->InterfaceOauthEntity));
+            }
+
+            for (MenuTreeVO menuTreeVO:list) {
+                if (menuTreeVO.getType().equals(7)){
+                    SystemBaeModel systemBaeModel = systemBaeModelMap.get(menuTreeVO.getSystemId());
+                    if (systemBaeModel.getInterfaceoauthId()!=null){
+                        InterfaceOauthEntity interfaceOauthEntity = map.get(systemBaeModel.getInterfaceoauthId());
+                        if (interfaceOauthEntity!=null){
+                            String str = interfaceOauthEntity.getAppId()+":"+interfaceOauthEntity.getAppSecret()+":"+userInfo.getId();
+                            // 编码
+                            String encodedString = DesUtil.base64Encode(str);
+//                            String encodedString = Base64.getEncoder().encodeToString(str.getBytes());
+                            menuTreeVO.setKey(encodedString);
+                        }
+                    }
+                }
+            }
+        }
+
+
         PcUserVO userVO = new PcUserVO(list, models, infoVO, jsonToBean, menuSelectVOS, null);
         userVO.setPermissionList(models);
         userVO.getUserInfo().setHeadIcon(UploaderUtil.uploaderImg(userInfo.getUserIcon()));

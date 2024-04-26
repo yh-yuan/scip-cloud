@@ -151,4 +151,10 @@ public class SystemEntity {
      */
     @TableField("F_URLADDRESS")
     private String urlAddress;
+
+    /**
+     * 接口认证id
+     */
+    @TableField("F_InterfaceoauthId")
+    private String interfaceoauthId;
 }

@@ -5,14 +5,17 @@ import com.xxl.job.core.handler.annotation.XxlJob;
 import scip.base.DataInterFaceApi;
 import scip.base.DataSourceApi;
 import scip.base.entity.DataInterfaceEntity;
+
 import scip.util.JsonUtil;
 import scip.util.StringUtil;
 import scip.scheduletask.entity.TimeTaskEntity;
 import scip.scheduletask.model.ContentNewModel;
 import scip.scheduletask.model.TaskParameterModel;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -22,7 +25,6 @@ import java.util.Map;
  * @author ：scip开发平台组
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Component
 public class ScheduleTaskHandler {

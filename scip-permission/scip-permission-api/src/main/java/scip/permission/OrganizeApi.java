@@ -101,6 +101,10 @@ public interface OrganizeApi {
     @PutMapping("/updateOrganizeEntity/{organizeId}")
     void updateOrganizeEntity(@PathVariable("organizeId") String organizeId, @RequestBody OrganizeEntity organizeEntity);
 
+    /**
+     * @param organize
+     * @return {@link List}<{@link OrganizeEntity}>
+     */
     @GetMapping("/getOrganizeDepartmentAll/{organize}")
     List<OrganizeEntity> getOrganizeDepartmentAll(@PathVariable("organize") String organize);
 

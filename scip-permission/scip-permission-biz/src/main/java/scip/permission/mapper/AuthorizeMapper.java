@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.dictionarydata.DictionaryDataInfoVO;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.land.ProjectModel;
 import scip.permission.entity.AuthorizeEntity;
@@ -39,6 +40,8 @@ public interface AuthorizeMapper extends BaseMapper<AuthorizeEntity> {
 
     List<ModuleFormModel> findForms(@Param("objectId") String objectId);
 
+    List<EngineFormModel> findEngineForm(@Param("objectId") String objectId);
+
     List<SystemBaeModel> findSystem(@Param("objectId") String objectId);
 
     List<ProjectModel> findProject(@Param("objectId") String objectId);
@@ -53,6 +56,7 @@ public interface AuthorizeMapper extends BaseMapper<AuthorizeEntity> {
 
     List<ModuleFormModel> findFormsAdmin(@Param("mark") Integer mark);
 
+    List<EngineFormModel> findEngineFormAdmin(@Param("mark") Integer mark);
 
     List<ProjectModel> findProjectAdmin(@Param("mark") Integer mark);
 
@@ -83,6 +87,8 @@ public interface AuthorizeMapper extends BaseMapper<AuthorizeEntity> {
     List<ResourceModel> findResourceAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
 
     List<ModuleFormModel> findFormsAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
+
+    List<EngineFormModel> findEngineFormAdminByTenant(@Param("mark") String mark, @Param("tenantId") String tenantId);
 
     List<SystemBaeModel> findSystemAdminByTenant(@Param("mark") String mark,@Param("tenantId") String tenantId);
 

@@ -56,6 +56,10 @@ public class SysConfigModel {
      * App图标
      */
     private String appIcon;
+    /**
+     * 登录背景图
+     */
+    private String loginBg;
 
     /**
      * 1--后登陆踢出先登录

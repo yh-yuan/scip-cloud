@@ -16,6 +16,7 @@ import scip.base.model.column.ColumnModel;
 import scip.base.model.dictionarytype.DictionaryTypeCrForm;
 import scip.base.model.dictionarytype.DictionaryTypeUpForm;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
@@ -24,7 +25,6 @@ import scip.entity.TenantEntity;
 import scip.exception.DataException;
 import scip.intercept.IgnoreTenant;
 import scip.permission.TenantAuthorizeApi;
-import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
 import scip.permission.mapper.AuthorizeMapper;
 import scip.permission.mapper.ProjectMapper;
@@ -153,6 +153,10 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
 //                    ).collect(Collectors.toList());
                     AuthorizeDataReturnVO dataReturnVo4 = this.moduleForm(null, null, authorizeModel, systemId, dataValuesQuery.getTenantId());
                     return ActionResult.success(dataReturnVo4);
+
+                case "engineForm":
+                    AuthorizeDataReturnVO dataReturnForm = this.moduleEngineForm(authorizeModel, systemId, dataValuesQuery.getTenantId());
+                    return ActionResult.success(dataReturnForm);
 
                 case "project":
                     List<ProjectEntity> projectEntities = projectMapper.query(true);
@@ -666,13 +670,13 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
 //        List<String> ids = authorizeList.stream().filter(t -> "form".equals(t.getItemType())).map(t -> t.getItemId()).collect(Collectors.toList());
         //获取按钮的菜单id
         for (ModuleEntity moduleEntity : moduleSelectList) {
-            for (ModuleFormModel columnModel : mainList) {
-                if (columnModel.getModuleId().equals(moduleEntity.getId())) {
+            for (ModuleFormModel formModel : mainList) {
+                if (formModel.getModuleId().equals(moduleEntity.getId())) {
                     AuthorizeModel treeModel = new AuthorizeModel();
-                    treeModel.setId(columnModel.getId());
-                    treeModel.setFullName(columnModel.getFullName());
+                    treeModel.setId(formModel.getId());
+                    treeModel.setFullName(formModel.getFullName());
                     treeModel.setIcon("fa fa-binoculars resource");
-                    treeModel.setParentId(columnModel.getModuleId());
+                    treeModel.setParentId(formModel.getModuleId());
                     ModuleFormModel model = modelMap.get(treeModel.getId());
                     treeModel.setNewFullName((model!=null?model.getFullName():null));
                     treeModel.setDeleteMark(model!=null?model.getDeleteMark():null);
@@ -712,6 +716,79 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
         vo.setAll(moduleModeId);
         vo.setIds(ids);
         vo.setList(dataList);
+        return vo;
+    }
+
+    /**
+     * 表单设计权限
+     *
+     * @param authorizeModel 权限集合
+     * @param systemId       上一步选中ids
+     * @return
+     */
+    AuthorizeDataReturnVO moduleEngineForm(AuthorizeVO authorizeModel, List<String> systemId, String tenantId) {
+
+        List<ModuleEntity> moduleList1 = moduleApi.getList().stream()
+                .filter(a->(ObjectUtils.isEmpty(a.getTemplateId()))).collect(Collectors.toList());
+
+        //已选的系统菜单
+        List<ModuleEntity> moduleSelectList = new ArrayList<>();
+        if (!StringUtil.isEmpty(systemId)) {
+            List<String> moduleId1 = systemId;
+            moduleSelectList = moduleList1.stream().filter(t -> moduleId1.contains(t.getId())).collect(Collectors.toList());
+        }
+
+        List<AuthorizeModel> treeList = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        List<EngineFormModel> engineFormList = authorizeModel.getEngineFormList();
+
+        //流程表单库，admin创建的所有流程表单
+        List<EngineFormModel> mainList = Optional.ofNullable(engineFormList).orElse(new ArrayList<>()).stream()
+                .filter(a->ObjectUtils.isEmpty(a.getTenantId())
+                        && (a.getFlowType()!=1 || a.getFormType()!=2)
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        //已选中的流程表单
+        List<EngineFormModel> checkedList = Optional.ofNullable(engineFormList).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getDeleteMark()) || "0".equals(a.getDeleteMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+
+        Map<String, EngineFormModel> modelMap = checkedList.stream()
+                .collect(Collectors.toMap(EngineFormModel::getTemplateId, ModuleFormModel->ModuleFormModel));
+//        List<String> formModeId = mainList.stream().map(t -> t.getModuleId()).collect(Collectors.toList());
+        List<String> moduleModeId = moduleSelectList.stream().map(t -> t.getId()).collect(Collectors.toList());
+//        moduleModeId.addAll(formModeId);
+        //获取流程表单
+        for (EngineFormModel item : mainList) {
+            AuthorizeModel treeModel = new AuthorizeModel();
+            treeModel.setId(item.getId());
+            treeModel.setFullName(item.getFullName());
+            treeModel.setIcon("fa fa-binoculars resource");
+            treeModel.setParentId("-1");
+            EngineFormModel model = modelMap.get(treeModel.getId());
+            treeModel.setNewFullName((model!=null?model.getFullName():null));
+            treeModel.setDeleteMark(model!=null?model.getDeleteMark():null);
+            treeList.add(treeModel);
+            if (model!=null){
+                ids.add(treeModel.getId());
+            }
+        }
+//        List<ModuleEntity> list = moduleSelectList.stream().filter(t -> formModeId.contains(t.getId())).collect(Collectors.toList());
+//        List<AuthorizeModel> moduleListAll = JsonUtil.getJsonToList(ListToTreeUtil.treeWhere(list, moduleSelectList), AuthorizeModel.class);
+//        treeList.addAll(moduleListAll);
+        treeList = treeList.stream().sorted(Comparator.comparing(AuthorizeModel::getSortCode)).collect(Collectors.toList());
+        List<SumTree<AuthorizeModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
+        List<AuthorizeDataReturnModel> data = JsonUtil.getJsonToList(trees, AuthorizeDataReturnModel.class);
+        List<AuthorizeDataReturnModel> dataList = new LinkedList<>();
+        for (AuthorizeDataReturnModel model : data) {
+            dataList.add(model);
+        }
+        AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
+        vo.setAll(moduleModeId); // 选择的菜单ids
+        vo.setIds(ids); // 已选的流程表单ids
+        vo.setList(dataList); // 所有流程表单tree
         return vo;
     }
 

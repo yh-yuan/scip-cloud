@@ -90,6 +90,18 @@
         <result column="F_TemplateId" property="templateId"/>
     </resultMap>
 
+    <resultMap id="EngineFormVO" type="scip.base.model.engineForm.EngineFormModel">
+        <id column="F_Id" property="id"/>
+        <result column="F_FullName" property="fullName"/>
+        <result column="F_EnCode" property="enCode"/>
+        <result column="F_EnabledMark" property="enabledMark"/>
+        <result column="F_DELETEMARK" property="deleteMark"/>
+        <result column="F_TenantId" property="tenantId"/>
+        <result column="F_TemplateId" property="templateId"/>
+        <result column="F_FlowType" property="flowType"/>
+        <result column="F_FormType" property="formType"/>
+    </resultMap>
+
     <resultMap id="SystemVO" type="scip.base.model.base.SystemBaeModel">
         <id column="F_Id" property="id"/>
         <result column="F_FullName" property="fullName"/>
@@ -102,6 +114,7 @@
         <result column="F_DELETEMARK" property="deleteMark"/>
         <result column="F_TenantId" property="tenantId"/>
         <result column="F_TemplateId" property="templateId"/>
+        <result column="F_InterfaceoauthId" property="interfaceoauthId"/>
     </resultMap>
 
 
@@ -167,6 +180,10 @@
         SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
+    <select id="findEngineForm" parameterType="String" resultMap="FormVO">
+        SELECT * FROM flow_engineform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'engineForm') and F_EnabledMark = 1  Order by F_SortCode asc
+    </select>
+
     <select id="findSystem" parameterType="String" resultMap="SystemVO">
         SELECT * FROM base_system WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'system') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
@@ -190,6 +207,10 @@
 
     <select id="findFormsAdmin" parameterType="Integer" resultMap="FormVO">
        SELECT * FROM base_moduleform WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
+    </select>
+
+    <select id="findEngineFormAdmin" parameterType="Integer" resultMap="EngineFormVO">
+        SELECT * FROM flow_engineform WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
     <select id="findResourceAdmin" parameterType="Integer" resultMap="ResourceVO">
@@ -279,6 +300,10 @@
         SELECT * FROM base_moduleform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId}  Order by F_SortCode asc
     </select>
 
+    <select id="findEngineFormAdminByTenant" parameterType="String" resultMap="EngineFormVO">
+        SELECT * FROM flow_engineform WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId}  Order by F_SortCode asc
+    </select>
+
     <select id="findResourceAdminByTenant" parameterType="String" resultMap="ResourceVO">
         SELECT * FROM base_moduledataauthorizescheme WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
@@ -326,7 +351,7 @@
 
 
     <update id="updateByTenant" parameterType="String">
-        update ${tableName} set F_DELETEMARK =1 where F_TenantId =#{tenantId}
+        update ${tableName} set F_DELETEMARK =1 where F_TenantId =#{tenantId} and F_TEMPLATEID IS NOT NULL
     </update>
 
     <update id="updateDeleteMarkByTenant" parameterType="String">

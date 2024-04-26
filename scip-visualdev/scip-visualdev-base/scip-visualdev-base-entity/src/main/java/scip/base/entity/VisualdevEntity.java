@@ -57,6 +57,8 @@ public class VisualdevEntity {
     @TableField(value = "F_LASTMODIFYUSERID",fill = FieldFill.UPDATE)
     private String lastModifyUser;
 
+    @TableField("F_ENABLEDMARK")
+    private Integer enabledMark;
 
     @TableField("F_DELETEMARK")
     private Integer deleteMark;
@@ -149,4 +151,10 @@ public class VisualdevEntity {
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    /**
+     * 模型id
+     */
+    @TableField("F_TEMPLATEID")
+    private String templateId;
 }

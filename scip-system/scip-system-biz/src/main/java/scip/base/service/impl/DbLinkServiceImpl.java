@@ -7,12 +7,19 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import scip.base.LogApi;
+import scip.base.LogSortEnum;
+import scip.base.UserInfo;
+import scip.base.ZY.DataReportFeignClient;
 import scip.base.ZY.DesUtil;
 import scip.base.ZY.VisualDataFeignClient;
 import scip.base.ZY.dto.DataSourceEncryptDTO;
 import scip.base.ZY.dto.DatasourceDTO;
+import scip.base.ZY.dto.FeignResponse;
+import scip.base.entity.LogEntity;
 import scip.base.model.dblink.PaginationDbLink;
 import scip.base.service.DbTableService;
+import scip.base.service.LogService;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
 import scip.database.model.dto.PrepSqlDTO;
@@ -22,10 +29,7 @@ import scip.base.service.DbLinkService;
 import scip.database.source.DbBase;
 import scip.database.util.*;
 import scip.exception.DataException;
-import scip.util.RandomUtil;
-import scip.util.StringUtil;
-import scip.util.UserProvider;
-import scip.util.data.DataSourceContextHolder;
+import scip.util.*;
 import lombok.Cleanup;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.InitializingBean;
@@ -35,10 +39,10 @@ import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.*;
 
 /**
  * 数据连接
@@ -67,11 +71,15 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     @Autowired
     private VisualDataFeignClient visualDataFeignClient;
 
+    @Autowired
+    private DataReportFeignClient dataReportFeignClient;
+    @Autowired
+    private LogService logService;
+
     @Override
     public List<DbLinkEntity> getList() {
         QueryWrapper<DbLinkEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().orderByAsc(DbLinkEntity::getSortCode)
-                .orderByDesc(DbLinkEntity::getCreatorTime);
+        queryWrapper.lambda().orderByAsc(DbLinkEntity::getSortCode).orderByDesc(DbLinkEntity::getCreatorTime);
         return this.list(queryWrapper);
     }
 
@@ -82,16 +90,13 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         QueryWrapper<DbLinkEntity> queryWrapper = new QueryWrapper<>();
         if (StringUtil.isNotEmpty(pagination.getKeyword())) {
             flag = true;
-            queryWrapper.lambda().and(
-                    t -> t.like(DbLinkEntity::getFullName, pagination.getKeyword())
-            );
+            queryWrapper.lambda().and(t -> t.like(DbLinkEntity::getFullName, pagination.getKeyword()));
         }
         if (StringUtil.isNotEmpty(pagination.getDbType())) {
             flag = true;
             queryWrapper.lambda().eq(DbLinkEntity::getDbType, pagination.getDbType());
         }
-        queryWrapper.lambda().orderByAsc(DbLinkEntity::getSortCode)
-                .orderByDesc(DbLinkEntity::getCreatorTime);
+        queryWrapper.lambda().orderByAsc(DbLinkEntity::getSortCode).orderByDesc(DbLinkEntity::getCreatorTime);
         if (flag) {
             queryWrapper.lambda().orderByDesc(DbLinkEntity::getLastModifyTime);
         }
@@ -142,13 +147,13 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         transform.put("Oracle", new String[]{"oracle", "oracle.jdbc.driver.OracleDriver"});
         transform.put("PostgreSQL", new String[]{"postgresql", "org.postgresql.Driver"});
         transform.put("SQLServe", new String[]{"sqlserver", "com.microsoft.sqlserver.jdbc.SQLServerDriver"});
-
+        String url = ConnUtil.getUrl(entity);
         String[] typeStr = transform.get(entity.getDbType());
         DatasourceDTO datasource = new DatasourceDTO();
         datasource.setSourceName(entity.getDbName());
         datasource.setSourceType(typeStr[0]);
         datasource.setDriverClassName(typeStr[1]);
-        datasource.setUrl("");
+        datasource.setUrl(url);
         datasource.setUsername(entity.getUserName());
         datasource.setRemark("");
         datasource.setPassword(entity.getPassword());
@@ -159,7 +164,44 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         DataSourceEncryptDTO dto = new DataSourceEncryptDTO();
         dto.setAppID("");
         dto.setData(data);
-        visualDataFeignClient.dataSourceSaveOrUpdate(dto);
+        visualDataFeign(dto);
+        dataReportFeign(dto);
+    }
+
+    public void visualDataFeign(DataSourceEncryptDTO dto) {
+        FeignResponse response = visualDataFeignClient.dataSourceSaveOrUpdate(dto);
+        UserInfo userInfo = userProvider.get();
+
+        LogEntity logEntity = new LogEntity() {{
+            setUserId(userInfo.getUserId());
+            setUserName(userInfo.getUserName());
+            setAbstracts("智尧的同步数据源接口");
+            setJsons(String.valueOf(response));
+            setRequestUrl(ServletUtil.getServletPath());
+            setRequestMethod(ServletUtil.getRequest().getMethod());
+            setIpAddress(IpUtil.getIpAddr());
+            setPlatForm(ServletUtil.getUserAgent());
+            setCategory(LogSortEnum.Operate.getCode());
+        }};
+        logService.WriteLogAsync(logEntity);
+    }
+
+    public void dataReportFeign(DataSourceEncryptDTO dto) {
+        FeignResponse response = dataReportFeignClient.saveOrUpdate(dto);
+        UserInfo userInfo = userProvider.get();
+
+        LogEntity logEntity = new LogEntity() {{
+            setUserId(userInfo.getUserId());
+            setUserName(userInfo.getUserName());
+            setAbstracts("智尧的报表同步数据源接口");
+            setJsons(String.valueOf(response));
+            setRequestUrl(ServletUtil.getServletPath());
+            setRequestMethod(ServletUtil.getRequest().getMethod());
+            setIpAddress(IpUtil.getIpAddr());
+            setPlatForm(ServletUtil.getUserAgent());
+            setCategory(LogSortEnum.Operate.getCode());
+        }};
+        logService.WriteLogAsync(logEntity);
     }
 
     @Override
@@ -171,9 +213,7 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         Long upSortCode = upEntity.getSortCode() == null ? 0 : upEntity.getSortCode();
         //查询上几条记录
         QueryWrapper<DbLinkEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda()
-                .lt(DbLinkEntity::getSortCode, upSortCode)
-                .orderByDesc(DbLinkEntity::getSortCode);
+        queryWrapper.lambda().lt(DbLinkEntity::getSortCode, upSortCode).orderByDesc(DbLinkEntity::getSortCode);
         List<DbLinkEntity> downEntity = this.list(queryWrapper);
         if (downEntity.size() > 0) {
             //交换两条记录的sort值
@@ -196,9 +236,7 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         Long upSortCode = downEntity.getSortCode() == null ? 0 : downEntity.getSortCode();
         //查询下几条记录
         QueryWrapper<DbLinkEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda()
-                .gt(DbLinkEntity::getSortCode, upSortCode)
-                .orderByAsc(DbLinkEntity::getSortCode);
+        queryWrapper.lambda().gt(DbLinkEntity::getSortCode, upSortCode).orderByAsc(DbLinkEntity::getSortCode);
         List<DbLinkEntity> upEntity = this.list(queryWrapper);
         if (upEntity.size() > 0) {
             //交换两条记录的sort值
@@ -250,6 +288,27 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         }
         // 添加并且切换数据源
         return dbLinkEntity;
+    }
+
+    @Override
+    public List<String> getAllTables(String id) {
+        DbLinkEntity entity = getInfo(id);
+        List<String> tables = new ArrayList<>();
+        try {
+            Connection conn = ConnUtil.getConn(entity.getUserName(), entity.getPassword(), ConnUtil.getUrl(entity));
+
+            Statement stmt = conn.createStatement();
+            ResultSet rs = stmt.executeQuery(
+                    "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE()  AND TABLE_ROWS > 0");
+
+            while (rs.next()) {
+                tables.add(rs.getString("TABLE_NAME"));
+            }
+            conn.close();
+        } catch (SQLException e) {
+
+        }
+        return tables;
     }
 
     @Override

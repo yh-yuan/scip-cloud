@@ -53,6 +53,14 @@ public interface DictionaryDataService extends IService<DictionaryDataEntity> {
     /**
      * 列表
      *
+     * @param templateId 模型id
+     * @param tenantId 租户id
+     * @return
+     */
+    List<DictionaryDataEntity> getListByTemplateId(String templateId, String tenantId);
+    /**
+     * 列表
+     *
      * @param dictionaryTypeId 类别主键(在线开发数据转换)
      * @return ignore
      */

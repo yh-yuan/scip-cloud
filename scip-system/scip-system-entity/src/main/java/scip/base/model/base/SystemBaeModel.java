@@ -18,5 +18,7 @@ public class SystemBaeModel extends SystemCrModel implements Serializable {
     private String tenantId;
     private String templateId;
     private String newFullName;
+    private String interfaceoauthId;
+
 
 }

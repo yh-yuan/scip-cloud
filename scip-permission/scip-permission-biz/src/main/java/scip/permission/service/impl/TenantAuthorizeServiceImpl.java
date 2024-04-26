@@ -2,8 +2,9 @@ package scip.permission.service.impl;
 
 
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.lang.Snowflake;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -34,24 +35,25 @@ import scip.base.model.dictionarytype.DictionaryTypeListVO;
 import scip.base.model.dictionarytype.DictionaryTypeModel;
 import scip.base.model.dictionarytype.DictionaryTypeVO;
 import scip.base.model.dictionarytype.DictonaryTypeReturnVO;
+import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.base.service.*;
-import scip.config.ConfigValueUtil;
+import scip.database.model.entity.DbLinkEntity;
 import scip.database.util.DataSourceUtil;
 import scip.database.util.DbTypeUtil;
 import scip.emnus.SearchMethodEnum;
+import scip.entity.FlowFormEntity;
 import scip.entity.TenantEntity;
 import scip.permission.entity.*;
 import scip.permission.mapper.AuthorizeMapper;
-import scip.permission.mapper.ProjectMapper;
 import scip.permission.model.authorize.*;
 import scip.permission.service.*;
+import scip.service.FlowFormService;
 import scip.util.*;
 import scip.util.treeutil.SumTree;
 
-import javax.sql.DataSource;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -79,30 +81,13 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
     @Autowired
     private RedisUtil redisUtil;
     @Autowired
-    private UserService userService;
-    @Autowired
     private RoleService roleService;
     @Autowired
     private OrganizeService organizeService;
     @Autowired
     private OrganizeAdministratorService organizeAdminIsTratorService;
     @Autowired
-    private ConfigValueUtil configValueUtil;
-    @Autowired
     private SystemApi systemApi;
-    @Autowired
-    private DataSource dataSource;
-
-    private Snowflake snowflake = new Snowflake(5, 5);
-
-    @Autowired
-    private ProjectMapper projectMapper;
-
-    @Autowired
-    private ProjectOrganizeService projectOrganizeService;
-
-    @Autowired
-    private ProjectOrganizeRelationService projectOrganizeRelationService;
 
     @Autowired
     TenantAuthorizeService authorizeService;
@@ -118,6 +103,9 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
 
     @Autowired
     private ModuleFormService moduleFormService;
+
+    @Autowired
+    private FlowFormService flowFormService;
 
     @Autowired
     private SystemService systemService;
@@ -136,6 +124,13 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
 
     @Autowired
     private OrganizeRelationService organizeRelationService;
+
+    @Autowired
+    private DbLinkService dbLinkService;
+    @Autowired
+    private VisualdevService visualdevService;
+    @Autowired
+    private VisualdevReleaseService visualdevReleaseService;
 
 
     @Override
@@ -170,15 +165,16 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         List<ColumnModel> columnList = new ArrayList<>();
         List<ResourceModel> resourceList = new ArrayList<>();
         List<ModuleFormModel> formsList = new ArrayList<>();
+        List<EngineFormModel> engineFormList = new ArrayList<>();
         List<SystemBaeModel> systemList = new ArrayList<>();
         List<DictionaryTypeVO> dictionaryTypeList = new ArrayList<>();
-        List<DictionaryDataInfoVO> dictionaryDataInfoVOs = new ArrayList<>();
+//        List<DictionaryDataInfoVO> dictionaryDataInfoVOs = new ArrayList<>();
 
 
-        Boolean isAdmin = userInfo.getIsAdministrator();
+//        Boolean isAdmin = userInfo.getIsAdministrator();
 //        if (!isAdmin) {
 //            List<String> roleIds = new ArrayList<>();
-//            roleService.getRoleIdsByCurrentUser(userInfo.getOrganizeId()).forEach(role -> {
+//            roleService.getRoleIdsBybuilder.addTextBodyser(userInfo.getOrganizeId()).forEach(role -> {
 //                RoleEntity info = roleService.getInfo(role);
 //                //判断角色状态是否为有效，显示当前组织内角色的并集
 //                if (info != null && info.getEnabledMark() == 1) {
@@ -204,10 +200,11 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
             columnList = this.baseMapper.findColumnAdminByTenant("1",tenantId);
             resourceList = this.baseMapper.findResourceAdminByTenant("1",tenantId);
             formsList = this.baseMapper.findFormsAdminByTenant("1",tenantId);
+            engineFormList = this.baseMapper.findEngineFormAdminByTenant("1",tenantId);
             systemList = this.baseMapper.findSystemAdminByTenant("1",tenantId);
             dictionaryTypeList = this.baseMapper.findDictionarytypeByTenant("1",tenantId);
 //        }
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, systemList, null,dictionaryTypeList);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList, null,dictionaryTypeList);
     }
 
     @Override
@@ -261,23 +258,299 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
             LambdaQueryWrapper<AuthorizeEntity> authorizeEntityQueryWrapper = new LambdaQueryWrapper<>();
             authorizeEntityQueryWrapper.eq(AuthorizeEntity::getTenantId,saveBatchForm.getTenantId());
             authorizeEntityQueryWrapper.eq(AuthorizeEntity::getObjectId,String.valueOf(roleEntity.getId()));
-            List<String> stringList = Arrays.asList("system", "button", "module","column","resource","form");
+            List<String> stringList = Arrays.asList("system", "button", "module", "column", "resource", "form", "engineForm");
             authorizeEntityQueryWrapper.in(AuthorizeEntity::getItemType,stringList);
             authorizeService.getBaseMapper().delete(authorizeEntityQueryWrapper);
 
             List<SystemEntity> systemEntitys = updateSystemIds(saveBatchForm.getSystemIds(),saveBatchForm.getTenantId(),roleEntity.getId());
-            List<ModuleEntity> moduleEntitys = updateModule(saveBatchForm.getModule(),saveBatchForm.getTenantId(),systemEntitys,roleEntity.getId());
+
+            Map<String ,String> stringMap = systemEntitys.stream().collect(Collectors.toMap(SystemEntity::getTemplateId,SystemEntity::getId));
+            LambdaQueryWrapper<ModuleEntity> queryWrapper = new LambdaQueryWrapper<>();
+            List<ModuleEntity> moduleEntities = moduleService.getBaseMapper().selectList(queryWrapper);
+            List<ModuleEntity> templateList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream()
+                    .filter(a->(ObjectUtils.isEmpty(saveBatchForm.getTenantId())?ObjectUtils.isEmpty(a.getTenantId()):
+                            (saveBatchForm.getTenantId().equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
+                            && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                            && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+            Map<String,ModuleEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleEntity::getId,ModuleEntity->ModuleEntity));
+            List<ModuleEntity> tenantList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream()
+                    .filter(a->(ObjectUtils.isEmpty(saveBatchForm.getTenantId())?ObjectUtils.isEmpty(a.getTenantId()):saveBatchForm.getTenantId().equals(a.getTenantId()))
+                            && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                            && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+            Map<String,ModuleEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleEntity::getTemplateId,ModuleEntity->ModuleEntity));
+
+            List<ModuleEntity> moduleEntitys = updateModule(saveBatchForm.getModule(), saveBatchForm.getTenantId(), roleEntity.getId(),
+                    stringMap, modelMap, templatelMap);
             updateButton(saveBatchForm.getButton(),saveBatchForm.getTenantId(),moduleEntitys,roleEntity.getId());
             updateColumn(saveBatchForm.getColumn(),saveBatchForm.getTenantId(),moduleEntitys,roleEntity.getId());
             updateForm(saveBatchForm.getForm(),saveBatchForm.getTenantId(),moduleEntitys,roleEntity.getId());
+            //流程表单
+            if(!ObjectUtils.isEmpty(saveBatchForm.getEngineForm()) && saveBatchForm.getEngineForm().length>0) {
+                updateEngineForm(saveBatchForm.getEngineForm(),saveBatchForm.getTenantId(),roleEntity.getId());
+            }
             updateResource(saveBatchForm.getResource(),saveBatchForm.getTenantId(),moduleEntitys,roleEntity.getId());
             List<DictionaryTypeEntity> dictionaryTypeEntities = updateDictionary(saveBatchForm.getDictionary(),saveBatchForm.getTenantId());
             updateDictionarydata(saveBatchForm.getDictionarDatay(),saveBatchForm.getTenantId(),dictionaryTypeEntities);
+            //菜单类型F_Type 3功能类型
+            if(!ObjectUtils.isEmpty(saveBatchForm.getTenantId()) && !ObjectUtils.isEmpty(saveBatchForm.getModule())
+                    && saveBatchForm.getModule().length>0) {
+                updateDbLinkAndVisual(saveBatchForm.getModule(), saveBatchForm.getTenantId(), templatelMap);
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
             log.error("权限报错:" + e.getMessage());
             throw new Exception("权限报错:" + e.getMessage());
+        }
+    }
+    public void updateDbLinkAndVisual(String[] strings, String tenantId, Map<String,ModuleEntity> templatelMap) {
+        List<VisualdevReleaseEntity> rList = visualdevReleaseService.list();
+        List<VisualdevEntity> vList = visualdevService.list();
+        List<DbLinkEntity> dbLinkList = dbLinkService.list();
+        //有效的标记2
+        updateDeleteMark(2, tenantId, rList, vList, dbLinkList);
+        //已选的菜单
+        for (String id: strings) {
+            ModuleEntity moduleModeltemplate = templatelMap.get(id);
+            if (!ObjectUtils.isEmpty(moduleModeltemplate) && !ObjectUtils.isEmpty(moduleModeltemplate.getModuleId())
+                    && moduleModeltemplate.getType().equals(3)){
+                //DbLink
+                String category = null; String dbLinkId = "0"; String visualId = "";
+                List<VisualdevReleaseEntity> adminRList = rList.stream().filter(v->v.getId().equals(moduleModeltemplate.getModuleId())).collect(Collectors.toList());
+                adminRList = adminRList.stream().filter(v->(v.getEnabledMark()==null || v.getEnabledMark()==1)
+                        && (v.getDeleteMark()==null || v.getDeleteMark()==0)).collect(Collectors.toList());
+                if(adminRList.size()>0){
+                    if(!ObjectUtils.isEmpty(adminRList.get(0).getDbLinkId())){
+                        List<VisualdevReleaseEntity> finalAdminRList = adminRList;
+                        List<DbLinkEntity> tenantDbList = dbLinkList.stream().filter(v->v.getTemplateId()!=null && v.getTemplateId().equals(finalAdminRList.get(0).getDbLinkId())
+                                && v.getTenantId()!=null && v.getTenantId().equals(tenantId)).collect(Collectors.toList());
+                        List<DbLinkEntity> adminDbList = dbLinkList.stream().filter(v->v.getId().equals(finalAdminRList.get(0).getDbLinkId())).collect(Collectors.toList());
+                        DbLinkEntity dbLinkEntity = new DbLinkEntity();
+                        if(adminDbList.size()>0) {
+                            DbLinkEntity bean = adminDbList.get(0);
+                            BeanUtils.copyProperties(bean, dbLinkEntity);
+                            dbLinkEntity.setTemplateId(bean.getId());
+                            dbLinkEntity.setTenantId(tenantId);
+                            dbLinkEntity.setEnabledMark(1);
+                            dbLinkEntity.setDeleteMark(0);
+                        }
+                        if(tenantDbList.size()>0){ //已存在
+                            if(!tenantDbList.get(0).getEnabledMark().equals(0) && !tenantDbList.get(0).getDeleteMark().equals(1)){
+                                //并且未删除，不处理
+                                dbLinkId = tenantDbList.get(0).getId();
+                                DbLinkEntity entity = new DbLinkEntity();
+                                entity.setId(dbLinkId);
+                                entity.setEnabledMark(1);
+                                entity.setDeleteMark(0);
+                                dbLinkService.updateById(entity);
+                            }else{
+                                if(adminDbList.size()>0) {
+                                    dbLinkId = tenantDbList.get(0).getId();
+                                    dbLinkEntity.setId(dbLinkId);
+                                    dbLinkService.updateById(dbLinkEntity);
+                                }
+                            }
+                        }else{
+                            if(adminDbList.size()>0){
+                                QueryWrapper<DbLinkEntity> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.lambda().eq(DbLinkEntity::getTenantId, tenantId);
+                                queryWrapper.lambda().eq(DbLinkEntity::getTemplateId, dbLinkEntity.getTemplateId());
+                                List<DbLinkEntity> list = dbLinkService.list(queryWrapper);
+                                if(list.size()==0) {
+                                    dbLinkId = RandomUtil.uuId();
+                                    dbLinkEntity.setId(dbLinkId);
+                                    dbLinkService.save(dbLinkEntity);
+                                }
+                            }
+                        }
+                    }
+
+                    //VisualdevRelease
+                    List<VisualdevReleaseEntity> tenantRList = rList.stream().filter(v->v.getTemplateId()!=null && v.getTemplateId().equals(moduleModeltemplate.getModuleId())
+                            && v.getTenantId()!=null && v.getTenantId().equals(tenantId)).collect(Collectors.toList());
+                    VisualdevReleaseEntity visualdevReleaseEntity = new VisualdevReleaseEntity();
+                    if(adminRList.size()>0) {
+                        VisualdevReleaseEntity bean = adminRList.get(0);
+                        BeanUtils.copyProperties(bean, visualdevReleaseEntity);
+                        visualdevReleaseEntity.setTemplateId(bean.getId());
+                        visualdevReleaseEntity.setTenantId(tenantId);
+                        visualdevReleaseEntity.setEnableFlow(0);
+                        visualdevReleaseEntity.setFlowId(null);
+                        visualdevReleaseEntity.setEnabledMark(1);
+                        visualdevReleaseEntity.setDeleteMark(0);
+                        visualdevReleaseEntity.setDbLinkId(dbLinkId);
+                        if(!ObjectUtils.isEmpty(adminRList.get(0).getCategory())){
+                            List<DictionaryDataEntity> dictList = dictionaryDataService.getListByTemplateId(adminRList.get(0).getCategory(), tenantId);
+                            if(dictList.size()>0){
+                                category = dictList.get(0).getId();
+                            }
+                        }
+                        visualdevReleaseEntity.setCategory(category);
+                        visualId = RandomUtil.uuId();
+                        //Visualdev
+                        updateVisualdev(vList, moduleModeltemplate, category, dbLinkId, visualId, tenantId);
+                    }
+                    if(tenantRList.size()>0){ //已存在
+                        if(!tenantRList.get(0).getEnabledMark().equals(0) && !tenantRList.get(0).getDeleteMark().equals(1)){
+                            //并且未删除，不处理
+                            VisualdevReleaseEntity entity = new VisualdevReleaseEntity();
+                            entity.setId(tenantRList.get(0).getId());
+                            entity.setEnabledMark(1);
+                            entity.setDeleteMark(0);
+                            visualdevReleaseService.updateById(entity);
+                        }else{
+                            if(adminRList.size()>0) {
+                                visualdevReleaseEntity.setId(tenantRList.get(0).getId());
+                                visualdevReleaseService.updateById(visualdevReleaseEntity);
+                            }
+                        }
+                        visualId = tenantRList.get(0).getId();
+                    }else{
+                        if(adminRList.size()>0){
+                            QueryWrapper<VisualdevReleaseEntity> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.lambda().eq(VisualdevReleaseEntity::getTenantId, tenantId);
+                            queryWrapper.lambda().eq(VisualdevReleaseEntity::getTemplateId, visualdevReleaseEntity.getTemplateId());
+                            List<VisualdevReleaseEntity> list = visualdevReleaseService.list(queryWrapper);
+                            if(list.size()==0) {
+                                visualdevReleaseEntity.setId(visualId);
+                                visualdevReleaseService.save(visualdevReleaseEntity);
+                            }
+                        }
+                    }
+
+                    List<ModuleEntity> moduleList = moduleService.getListByTemplateId(id, tenantId);
+                    if(moduleList.size()>0){
+                        ModuleEntity moduleEntity = moduleList.get(0);
+                        moduleEntity.setModuleId(visualId);
+                        String formData = moduleEntity.getPropertyJson();
+                        if(!ObjectUtils.isEmpty(formData) && formData.contains("moduleId")){
+                            JSONObject formDataObj = JSONUtil.parseObj(formData);
+                            formDataObj.set("moduleId",visualId);
+                            moduleEntity.setPropertyJson(formDataObj+"");
+                        }
+                        moduleService.updateById(moduleEntity);
+                    }
+                }
+
+            }
+        }
+        //把未选的置为无效1
+        updateDeleteMark(1, tenantId, rList, vList, null);
+        //把标志位置为空
+        QueryWrapper<DbLinkEntity> dQueryWrapper = new QueryWrapper<>();
+        dQueryWrapper.lambda().eq(DbLinkEntity::getEngineFormType, "engineForm_mark");
+        List<DbLinkEntity> dbLinkListPro = dbLinkService.list(dQueryWrapper);
+        for(DbLinkEntity item: dbLinkListPro) {
+            item.setEngineFormType("");
+            dbLinkService.updateById(item);
+        }
+    }
+    public void updateDeleteMark(int deleteMark, String tenantId, List<VisualdevReleaseEntity> rList, List<VisualdevEntity> vList, List<DbLinkEntity> dbLinkList) {
+        if(deleteMark==2 || deleteMark==1) {
+            List<VisualdevReleaseEntity> rListPro = new ArrayList<>();
+            List<VisualdevEntity> vListPro = new ArrayList<>();
+            List<DbLinkEntity> dbLinkListPro = new ArrayList<>();
+            if(deleteMark==2) { // 查有效的标记2
+                if(!ObjectUtils.isEmpty(rList)) {
+                    rListPro = rList.stream().filter(v -> v.getTemplateId() != null && v.getTenantId() != null
+                            && v.getTenantId().equals(tenantId) && (v.getEnabledMark() == null || v.getEnabledMark() == 1)
+                            && (v.getDeleteMark() == null || v.getDeleteMark() == 0)).collect(Collectors.toList());
+                }
+
+                if(!ObjectUtils.isEmpty(vList)) {
+                    vListPro = vList.stream().filter(v->v.getTemplateId()!=null && v.getTenantId()!=null
+                            && v.getTenantId().equals(tenantId) && (v.getEnabledMark()==null || v.getEnabledMark()==1)
+                            && (v.getDeleteMark()==null || v.getDeleteMark()==0)).collect(Collectors.toList());
+                }
+
+                dbLinkListPro = dbLinkList.stream().filter(v->v.getTemplateId()!=null && v.getTenantId()!=null
+                        && v.getTenantId().equals(tenantId) && (v.getEnabledMark()==null || v.getEnabledMark()==1)
+                        && (v.getDeleteMark()==null || v.getDeleteMark()==0)).collect(Collectors.toList());
+
+            }else if(deleteMark==1) { // 查标记2的置为无效1
+                if(!ObjectUtils.isEmpty(rList)) {
+                    QueryWrapper<VisualdevReleaseEntity> rQueryWrapper = new QueryWrapper<>();
+                    rQueryWrapper.lambda().isNotNull(VisualdevReleaseEntity::getTemplateId);
+                    rQueryWrapper.lambda().eq(VisualdevReleaseEntity::getTenantId, tenantId);
+                    rQueryWrapper.lambda().eq(VisualdevReleaseEntity::getDeleteMark, 2);
+                    rListPro = visualdevReleaseService.list(rQueryWrapper);
+                }
+
+                if(!ObjectUtils.isEmpty(vList)) {
+                    QueryWrapper<VisualdevEntity> vQueryWrapper = new QueryWrapper<>();
+                    vQueryWrapper.lambda().isNotNull(VisualdevEntity::getTemplateId);
+                    vQueryWrapper.lambda().eq(VisualdevEntity::getTenantId, tenantId);
+                    vQueryWrapper.lambda().eq(VisualdevEntity::getDeleteMark, 2);
+                    vListPro = visualdevService.list(vQueryWrapper);
+                }
+
+                QueryWrapper<DbLinkEntity> dQueryWrapper = new QueryWrapper<>();
+                dQueryWrapper.lambda().isNotNull(DbLinkEntity::getTemplateId);
+                dQueryWrapper.lambda().eq(DbLinkEntity::getTenantId, tenantId);
+                dQueryWrapper.lambda().eq(DbLinkEntity::getDeleteMark, 2);
+                dbLinkListPro = dbLinkService.list(dQueryWrapper);
+            }
+            for(VisualdevReleaseEntity item: rListPro) {
+                item.setDeleteMark(deleteMark);
+                visualdevReleaseService.updateById(item);
+            }
+            for(VisualdevEntity item: vListPro) {
+                item.setDeleteMark(deleteMark);
+                visualdevService.updateById(item);
+            }
+            for(DbLinkEntity item: dbLinkListPro) {
+                if(deleteMark==2 && !ObjectUtils.isEmpty(item.getEngineFormType()) && item.getEngineFormType().equals("engineForm_mark")) {
+                }else{
+                    item.setDeleteMark(deleteMark);
+                    dbLinkService.updateById(item);
+                }
+            }
+        }
+    }
+    public void updateVisualdev(List<VisualdevEntity> vList, ModuleEntity moduleModeltemplate, String category, String dbLinkId,
+                                String visualId, String tenantId) {
+        //Visualdev
+        List<VisualdevEntity> tenantVList = vList.stream().filter(v->v.getTemplateId()!=null && v.getTemplateId().equals(moduleModeltemplate.getModuleId())
+                && v.getTenantId()!=null && v.getTenantId().equals(tenantId)).collect(Collectors.toList());
+        List<VisualdevEntity> adminVList = vList.stream().filter(v->v.getId().equals(moduleModeltemplate.getModuleId())).collect(Collectors.toList());
+        VisualdevEntity visualdevEntity = new VisualdevEntity();
+        if(adminVList.size()>0) {
+            VisualdevEntity bean = adminVList.get(0);
+            BeanUtils.copyProperties(bean, visualdevEntity);
+            visualdevEntity.setTemplateId(bean.getId());
+            visualdevEntity.setTenantId(tenantId);
+            visualdevEntity.setEnableFlow(0);
+            visualdevEntity.setFlowId(null);
+            visualdevEntity.setEnabledMark(1);
+            visualdevEntity.setDeleteMark(0);
+            visualdevEntity.setDbLinkId(dbLinkId);
+            visualdevEntity.setCategory(category);
+        }
+        if(tenantVList.size()>0){ //已存在
+            if(!tenantVList.get(0).getEnabledMark().equals(0) && !tenantVList.get(0).getDeleteMark().equals(1)){
+                //并且未删除，不处理
+                VisualdevEntity entity = new VisualdevEntity();
+                entity.setId(tenantVList.get(0).getId());
+                entity.setEnabledMark(1);
+                entity.setDeleteMark(0);
+                visualdevService.updateById(entity);
+            }else{
+                if(adminVList.size()>0) {
+                    visualdevEntity.setId(tenantVList.get(0).getId());
+                    visualdevService.updateById(visualdevEntity);
+                }
+            }
+        }else{
+            if(adminVList.size()>0){
+                QueryWrapper<VisualdevEntity> queryWrapper = new QueryWrapper<>();
+                queryWrapper.lambda().eq(VisualdevEntity::getTenantId, tenantId);
+                queryWrapper.lambda().eq(VisualdevEntity::getTemplateId, visualdevEntity.getTemplateId());
+                List<VisualdevEntity> list = visualdevService.list(queryWrapper);
+                if(list.size()==0) {
+                    visualdevEntity.setId(visualId);
+                    visualdevService.save(visualdevEntity);
+                }
+            }
         }
     }
 
@@ -352,22 +625,9 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         }
 
     }
-    public List<ModuleEntity> updateModule(String[] strings,String tenantId,List<SystemEntity> entities,String roleId) {
+    public List<ModuleEntity> updateModule(String[] strings, String tenantId, String roleId, Map<String ,String> stringMap,
+                                           Map<String,ModuleEntity> modelMap, Map<String,ModuleEntity> templatelMap) {
 
-        Map<String ,String> stringMap = entities.stream().collect(Collectors.toMap(SystemEntity::getTemplateId,SystemEntity::getId));
-        LambdaQueryWrapper<ModuleEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        List<ModuleEntity> moduleEntities = moduleService.getBaseMapper().selectList(lambdaQueryWrapper);
-        List<ModuleEntity> templateList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream()
-                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):
-                        (tenantId.equals(a.getTenantId()) || ObjectUtils.isEmpty(a.getTenantId())))
-                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
-                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
-        List<ModuleEntity> tenantList = Optional.ofNullable(moduleEntities).orElse(new ArrayList<>()).stream()
-                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
-                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
-                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
-        Map<String,ModuleEntity> modelMap = tenantList.stream().collect(Collectors.toMap(ModuleEntity::getTemplateId,ModuleEntity->ModuleEntity));
-        Map<String,ModuleEntity> templatelMap = templateList.stream().collect(Collectors.toMap(ModuleEntity::getId,ModuleEntity->ModuleEntity));
         baseMapper.updateByTenant("base_module",tenantId);
         List<ModuleEntity> saveOrUpdates = new ArrayList<>();
         List<AuthorizeEntity> saveOrUpdateAuthorizeEntitys = new ArrayList<>();
@@ -376,13 +636,13 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         for (String id : strings) {
             ModuleEntity moduleModelTenant = modelMap.get(id);
             if (moduleModelTenant==null){
-                ModuleEntity ModuleModeltemplate = templatelMap.get(id);
-                if (ModuleModeltemplate!=null){
+                ModuleEntity moduleModeltemplate = templatelMap.get(id);
+                if (moduleModeltemplate!=null){
                     ModuleEntity moduleModel = new ModuleEntity();
-                    BeanUtils.copyProperties(ModuleModeltemplate,moduleModel);
+                    BeanUtils.copyProperties(moduleModeltemplate,moduleModel);
                     moduleModel.setId(RandomUtil.uuId());
                     moduleModel.setTenantId(tenantId);
-                    moduleModel.setTemplateId(ModuleModeltemplate.getId());
+                    moduleModel.setTemplateId(moduleModeltemplate.getId());
                     moduleModel.setDeleteMark(0);
                     moduleModel.setSystemId(stringMap.get(moduleModel.getSystemId()));
                     saveOrUpdates.add(moduleModel);
@@ -648,7 +908,129 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
         if (CollectionUtil.isNotEmpty(saveOrUpdateAuthorizeEntitys)){
             authorizeService.saveOrUpdateBatch(saveOrUpdateAuthorizeEntitys);
         }
+    }
+    public void updateEngineForm(String[] strings,String tenantId,String roleId) {
 
+        LambdaQueryWrapper<FlowFormEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        List<FlowFormEntity> moduleEngineForm = flowFormService.getBaseMapper().selectList(lambdaQueryWrapper);
+        List<FlowFormEntity> templateList = Optional.ofNullable(moduleEngineForm).orElse(new ArrayList<>()).stream()
+                .filter(a->ObjectUtils.isEmpty(a.getTenantId())
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        List<FlowFormEntity> tenantList = Optional.ofNullable(moduleEngineForm).orElse(new ArrayList<>()).stream()
+                .filter(a->(ObjectUtils.isEmpty(tenantId)?ObjectUtils.isEmpty(a.getTenantId()):tenantId.equals(a.getTenantId()))
+                        && (ObjectUtils.isEmpty(a.getEnabledMark()) || "1".equals(a.getEnabledMark()+""))
+                        && !ObjectUtils.isEmpty(a.getTemplateId())).collect(Collectors.toList());
+        Map<String,FlowFormEntity> tenantMap = tenantList.stream().collect(Collectors.toMap(FlowFormEntity::getTemplateId,FlowFormEntity->FlowFormEntity));
+        Map<String,FlowFormEntity> templatelMap = templateList.stream().collect(Collectors.toMap(FlowFormEntity::getId,FlowFormEntity->FlowFormEntity));
+        baseMapper.updateByTenant("flow_engineform",tenantId);
+
+        List<FlowFormEntity> saveOrUpdates = new ArrayList<>();
+        List<AuthorizeEntity> saveOrUpdateAuthorizeEntitys = new ArrayList<>();
+        List<DbLinkEntity> dbLinkList = dbLinkService.list();
+
+        updateDeleteMark(2, tenantId, null, null, dbLinkList);
+
+        for (String id: strings) {
+            String dbLinkId = "0"; String category = null;
+            FlowFormEntity tenantEntity = tenantMap.get(id);
+            if (tenantEntity==null){
+                FlowFormEntity moduletemplate = templatelMap.get(id);
+                if (moduletemplate!=null){
+                    FlowFormEntity model = new FlowFormEntity();
+                    BeanUtils.copyProperties(moduletemplate,model);
+                    model.setId(RandomUtil.uuId());
+                    model.setTenantId(tenantId);
+                    model.setTemplateId(moduletemplate.getId());
+                    model.setDeleteMark(0);
+                    model.setFlowId(null);
+                    if(!ObjectUtils.isEmpty(moduletemplate.getDbLinkId()) && !moduletemplate.getDbLinkId().equals(0)){
+                        List<DbLinkEntity> dbList = dbLinkList.stream().filter(v->v.getTemplateId()!=null && v.getTemplateId().equals(moduletemplate.getDbLinkId())
+                        && v.getTenantId()!=null && v.getTenantId().equals(tenantId)).collect(Collectors.toList());
+                        if(dbList.size()>0){
+                            if(!dbList.get(0).getEnabledMark().equals(0) && !dbList.get(0).getDeleteMark().equals(1)){
+                                DbLinkEntity bean = new DbLinkEntity();
+                                bean.setId(dbList.get(0).getId());
+                                bean.setEnabledMark(1);
+                                bean.setDeleteMark(0);
+                                bean.setEngineFormType("engineForm_mark");
+                                dbLinkService.updateById(bean);
+                                dbLinkId = bean.getId();
+                            }else{
+                                List<DbLinkEntity> adList = dbLinkList.stream().filter(v->v.getId().equals(moduletemplate.getDbLinkId())).collect(Collectors.toList());
+                                if(adList.size()>0){
+                                    DbLinkEntity bean = adList.get(0);
+                                    bean.setId(dbList.get(0).getId());
+                                    bean.setTenantId(tenantId);
+                                    bean.setTemplateId(adList.get(0).getId());
+                                    bean.setEngineFormType("engineForm_mark");
+                                    dbLinkService.updateById(bean);
+                                    dbLinkId = bean.getId();
+                                }
+                            }
+                        }else{
+                            List<DbLinkEntity> adList = dbLinkList.stream().filter(v->v.getId().equals(moduletemplate.getDbLinkId())).collect(Collectors.toList());
+                            if(adList.size()>0){
+                                DbLinkEntity bean = adList.get(0);
+                                bean.setId(RandomUtil.uuId());
+                                bean.setTenantId(tenantId);
+                                bean.setTemplateId(adList.get(0).getId());
+                                bean.setEngineFormType("engineForm_mark");
+                                dbLinkService.save(bean);
+                                dbLinkId = bean.getId();
+                            }
+                        }
+                    }
+
+                    if(!ObjectUtils.isEmpty(moduletemplate.getCategory())){
+                        List<DictionaryDataEntity> dictList = dictionaryDataService.getListByTemplateId(moduletemplate.getCategory(), tenantId);
+                        if(dictList.size()>0){
+                            category = dictList.get(0).getId();
+                        }
+                    }
+                    model.setCategory(category);
+                    model.setDbLinkId(dbLinkId);
+
+                    saveOrUpdates.add(model);
+
+                    AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+                    authorizeEntity.setItemId(model.getId());
+                    authorizeEntity.setItemType("engineForm");
+                    authorizeEntity.setObjectType("Role");
+                    authorizeEntity.setObjectId(roleId);
+                    authorizeEntity.setTenantId(tenantId);
+                    authorizeEntity.setCreatorTime(new Date());
+                    authorizeEntity.setId(RandomUtil.uuId());
+                    authorizeEntity.setSortCode(0l);
+                    saveOrUpdateAuthorizeEntitys.add(authorizeEntity);
+                }
+            }else {
+                tenantEntity.setDeleteMark(0);
+                tenantEntity.setFlowId(null);
+                saveOrUpdates.add(tenantEntity);
+
+                AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+                authorizeEntity.setItemId(tenantEntity.getId());
+                authorizeEntity.setItemType("engineForm");
+                authorizeEntity.setObjectType("Role");
+                authorizeEntity.setObjectId(roleId);
+                authorizeEntity.setTenantId(tenantId);
+                authorizeEntity.setCreatorTime(new Date());
+                authorizeEntity.setId(RandomUtil.uuId());
+                authorizeEntity.setSortCode(0l);
+                saveOrUpdateAuthorizeEntitys.add(authorizeEntity);
+            }
+        }
+
+        updateDeleteMark(1, tenantId, null, null, null);
+
+        if (CollectionUtil.isNotEmpty(saveOrUpdates)){
+            flowFormService.saveOrUpdateBatch(saveOrUpdates);
+        }
+
+        if (CollectionUtil.isNotEmpty(saveOrUpdateAuthorizeEntitys)){
+            authorizeService.saveOrUpdateBatch(saveOrUpdateAuthorizeEntitys);
+        }
     }
     public List<SystemEntity> updateSystemIds( String[] strings, String tenantId, String roleId) {
         LambdaQueryWrapper<SystemEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
