@@ -50,6 +50,15 @@ public interface AuthorizeApi {
     List<AuthorizeEntity> getListByObjectId(@PathVariable("objectId") String objectId,@PathVariable("type") String type);
 
     /**
+     * 根据对象类型获取列表
+     *
+     * @param objectType 对象主键
+     * @return
+     */
+    @GetMapping("/getListByObjectType/{objectType}/{type}")
+    List<AuthorizeEntity> getListByObjectType(@PathVariable("objectType") String objectType,@PathVariable("type") String type);
+
+    /**
      * 将查出来的某个对象删除
      * @param queryWrapper
      * @return

@@ -96,4 +96,6 @@ public class FlowModel extends FlowHandleModel {
      */
     private Boolean voluntarily = false;
 
+    private String flowCode;
+
 }

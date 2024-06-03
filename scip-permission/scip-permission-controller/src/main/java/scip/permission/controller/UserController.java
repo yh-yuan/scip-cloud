@@ -4,6 +4,7 @@ import cn.scip.spring.file.storage.FileInfo;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.jetbrains.annotations.NotNull;
 import scip.annotation.UserPermission;
 import scip.base.*;
 import scip.base.vo.DownloadVO;
@@ -1581,6 +1582,42 @@ public class UserController implements UserApi {
     public List<UserByRoleVO> getUserByRoleList(@PathVariable("organizeId") String organizeId) {
         List<UserByRoleVO> list = userService.getListByAuthorize(organizeId, new Page());
         return list;
+    }
+
+    @Override
+    @GetMapping("/getUserByOrg")
+    public List<UserIdListVo> getUserByOrg(@RequestBody PageUser page) {
+        String departmentId = page.getOrganizeId();
+        // 判断是否获取当前组织下的人员
+        if ("0".equals(departmentId)) {
+            departmentId = userProvider.get().getDepartmentId();
+            // 为空则取组织id
+            if (StringUtil.isEmpty(departmentId)) {
+                departmentId = userProvider.get().getOrganizeId();
+            }
+        }
+        List<UserEntity> list = userService.getListByOrganizeId(departmentId, page.getKeyword());
+        List<UserIdListVo> jsonToList = JsonUtil.getJsonToList(list, UserIdListVo.class);
+        jsonToList.forEach(t -> {
+            t.setRealName(t.getRealName() + "/" + t.getAccount());
+            t.setFullName(t.getRealName());
+            List<UserRelationEntity> listByUserId = userRelationService.getListByUserId(t.getId()).stream().filter(ur -> ur != null && PermissionConst.ORGANIZE.equals(ur.getObjectType())).collect(Collectors.toList());
+            StringBuilder stringBuilder = new StringBuilder();
+            listByUserId.forEach(tt -> {
+                OrganizeEntity organizeEntity = organizeService.getInfo(tt.getObjectId());
+                if (organizeEntity != null) {
+                    String fullNameByOrgIdTree = organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/");
+                    if (StringUtil.isNotEmpty(fullNameByOrgIdTree)) {
+                        stringBuilder.append("," + fullNameByOrgIdTree);
+                    }
+                }
+            });
+            if (stringBuilder.length() > 0) {
+                t.setOrganize(stringBuilder.toString().replaceFirst(",", ""));
+            }
+            t.setHeadIcon(UploaderUtil.uploaderImg(t.getHeadIcon()));
+        });
+        return jsonToList;
     }
 
     @Override

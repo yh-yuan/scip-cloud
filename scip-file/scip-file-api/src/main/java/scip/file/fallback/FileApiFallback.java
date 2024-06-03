@@ -1,9 +1,12 @@
 package scip.file.fallback;
 
+import scip.base.ActionResult;
 import scip.model.ExportModel;
 import scip.base.vo.DownloadVO;
 import scip.file.FileApi;
 import org.springframework.stereotype.Component;
+import scip.model.PreviewParams;
+
 /**
  * 降级处理
  * @author scip
@@ -32,5 +35,14 @@ public class FileApiFallback implements FileApi {
     @Override
     public Boolean fileExists(String type, String fileName) {
         return false;
+    }
+
+    /**
+     * @param previewParams
+     * @return
+     */
+    @Override
+    public ActionResult preview(PreviewParams previewParams) {
+        return null;
     }
 }

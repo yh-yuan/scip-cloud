@@ -2,6 +2,7 @@ package scip.oauth.fallback;
 
 import scip.base.ActionResult;
 import scip.exception.LoginException;
+import scip.model.JwtVO;
 import scip.model.LoginVO;
 import scip.model.login.PcUserVO;
 import scip.oauth.AuthApi;
@@ -27,6 +28,29 @@ public class AuthApiFallback implements AuthApi {
      */
     @Override
     public ActionResult<PcUserVO> currentUser(String type) throws LoginException {
+        return ActionResult.fail("获取失败");
+    }
+
+    /**
+     * 换取token
+     *
+     * @param key
+     * @return
+     */
+    @Override
+    public ActionResult getTokenByKey(String key) throws LoginException {
+        return ActionResult.fail("解析失败");
+    }
+
+    /**
+     * 换取用户信息
+     *
+     * @param token 用户令牌
+     * @return
+     * @throws LoginException
+     */
+    @Override
+    public ActionResult<JwtVO> tokenParse(String token)  {
         return ActionResult.fail("获取失败");
     }
 

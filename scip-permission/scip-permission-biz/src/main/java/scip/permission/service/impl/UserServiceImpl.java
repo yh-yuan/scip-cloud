@@ -592,23 +592,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return true;
     }
 
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean update(String userId, UserEntity entity) throws Exception {
-        //从用户角色关系表重新获取roleIds
-        String roleIds = "";
-        List<UserRelationEntity> userRelationList = userRelationService.getListByObjectType(userId,PermissionConst.ROLE);
-        int i=0;
-        for(UserRelationEntity userRelationEntity: userRelationList){
-            if(i==0){
-                roleIds = userRelationEntity.getObjectId();
-            }else{
-                roleIds = roleIds + "," + userRelationEntity.getObjectId();
-            }
-            i++;
+        String role = entity.getRoleId();
+        String[] spilt = role.split(",");
+        List<UserRelationEntity> relationList = userRelationService.getListByObjectType(userId,PermissionConst.ROLE);
+        for(UserRelationEntity item: relationList) {
+            userRelationService.removeById(item);
         }
-        entity.setRoleId(roleIds);
+        for(String roleId: spilt){
+            UserRelationEntity userRelationEntity = new UserRelationEntity();
+            userRelationEntity.setUserId(userId);
+            userRelationEntity.setObjectType(PermissionConst.ROLE);
+            userRelationEntity.setObjectId(roleId);
+            userRelationService.saveOrUpdate(userRelationEntity);
+        }
         //更新用户
         entity.setId(userId);
         entity.setLastModifyTime(DateUtil.getNowDate());

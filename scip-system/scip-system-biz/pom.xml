@@ -95,6 +95,18 @@
             <artifactId>scip-oauth-api</artifactId>
             <version>${scip.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-visualdev-base-biz</artifactId>
+            <version>3.4.5-RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-visualdev-onlinedev-biz</artifactId>
+            <version>3.4.5-RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
 
     </dependencies>
 

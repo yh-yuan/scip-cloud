@@ -14,13 +14,7 @@ import scip.exception.DataException;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.fallback.UserApiFallback;
-import scip.permission.model.user.UserByRoleVO;
-import scip.permission.model.user.UserCrForm;
-import scip.permission.model.user.UserInfoModel;
-import scip.permission.model.user.UserInfoVO;
-import scip.permission.model.user.UserModel;
-import scip.permission.model.user.UserUpForm;
-import scip.permission.model.user.UserUpdateModel;
+import scip.permission.model.user.*;
 import scip.utils.FeignName;
 
 import javax.validation.Valid;
@@ -191,6 +185,9 @@ public interface UserApi {
 
     @PostMapping("/getUserByRoleList/{organizeId}")
     List<UserByRoleVO> getUserByRoleList(@PathVariable("organizeId") String organizeId);
+
+    @GetMapping("/getUserByOrg")
+    List<UserIdListVo> getUserByOrg(@RequestBody PageUser page);
 
     @PostMapping("/getUserIdList")
     List<String> getUserIdList(@RequestBody List<String> userIds);

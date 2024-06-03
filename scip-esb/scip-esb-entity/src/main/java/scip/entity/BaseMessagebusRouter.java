@@ -1,6 +1,8 @@
 package scip.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,7 +26,7 @@ import java.util.Date;
 @TableName(value = "base_messagebus_router",autoResultMap = true)
 public class BaseMessagebusRouter implements Serializable {
 
-    @TableField("F_Id")
+    @TableId(value = "F_Id",type = IdType.NONE)
     private String fId;
     @TableField("F_BusId")
     private String fBusId;

@@ -1,9 +1,11 @@
 package scip.service;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.web.multipart.MultipartFile;
 import scip.entity.BaseMessagebusRouter;
 import scip.vo.FileVO;
+import scip.vo.HawtioRouteMessageVO;
 
 import java.io.IOException;
 
@@ -64,7 +66,37 @@ public interface EsbXmlService extends IService<BaseMessagebusRouter> {
 
     /**
      * 下载LOG文件
+     *
      * @return
      */
     void downloadLog();
+
+    /**
+     * 停止某个路由
+     *
+     * @param busId
+     * @param routeId
+     * @param status
+     * @param type
+     * @throws Exception
+     */
+    void put(String busId, String routeId, String status, String type) throws Exception;
+
+    /**
+     * 获取路由详情
+     *
+     * @param fBusId
+     * @param routeId
+     * @throws Exception
+     */
+    HawtioRouteMessageVO message(String fBusId, String routeId, String type) throws Exception;
+
+    /**
+     * 获取路由详情
+     * @param hawtioRouteMessageVO
+     * @return
+     * @throws Exception
+     */
+    IPage<HawtioRouteMessageVO> messagePage(HawtioRouteMessageVO hawtioRouteMessageVO) throws Exception;
+
 }

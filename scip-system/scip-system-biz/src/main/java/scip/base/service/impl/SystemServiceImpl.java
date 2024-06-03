@@ -56,6 +56,13 @@ public class SystemServiceImpl extends ServiceImpl<SystemMapper, SystemEntity> i
     }
 
     @Override
+    public SystemEntity getInfoByInterfaceId(String interfaceoauthId) {
+        QueryWrapper<SystemEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(SystemEntity::getInterfaceoauthId, interfaceoauthId);
+        return this.getOne(queryWrapper);
+    }
+
+    @Override
     public Boolean isExistFullName(String id, String fullName) {
         QueryWrapper<SystemEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(SystemEntity::getFullName, fullName);

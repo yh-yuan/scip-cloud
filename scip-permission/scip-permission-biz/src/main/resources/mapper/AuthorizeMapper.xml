@@ -152,16 +152,16 @@
 
     </resultMap>
 
-    <resultMap id="ProjectVO" type="scip.base.model.land.ProjectModel">
-        <result column="F_EnCode" property="projectCode"/>
-        <result column="F_FullName" property="projectName"/>
-    </resultMap>
+<!--    <resultMap id="ProjectVO" type="scip.base.model.land.ProjectModel">-->
+<!--        <result column="F_EnCode" property="projectCode"/>-->
+<!--        <result column="F_FullName" property="projectName"/>-->
+<!--    </resultMap>-->
 
-    <select id="findProject" parameterType="String" resultMap="ProjectVO">
-        SELECT * FROM base_project_organize WHERE F_Id IN
-        (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'project')
-        and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc
-    </select>
+<!--    <select id="findProject" parameterType="String" resultMap="ProjectVO">-->
+<!--        SELECT * FROM base_project_organize WHERE F_Id IN-->
+<!--        (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'project')-->
+<!--        and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc-->
+<!--    </select>-->
 
     <select id="findModule" parameterType="String" resultMap="ModuleVO">
         SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc
@@ -217,12 +217,12 @@
        SELECT * FROM base_moduledataauthorizescheme WHERE F_EnabledMark = #{mark}  Order by F_SortCode asc
     </select>
 
-    <select id="findProjectAdmin" parameterType="Integer" resultMap="ProjectVO">
-        select * from base_project_organize
-        WHERE F_EnabledMark = #{mark}
-        and F_Category = 'project'
-        Order by F_SortCode asc
-    </select>
+<!--    <select id="findProjectAdmin" parameterType="Integer" resultMap="ProjectVO">-->
+<!--        select * from base_project_organize-->
+<!--        WHERE F_EnabledMark = #{mark}-->
+<!--        and F_Category = 'project'-->
+<!--        Order by F_SortCode asc-->
+<!--    </select>-->
 
 
     <insert id="saveBatch" parameterType="String">

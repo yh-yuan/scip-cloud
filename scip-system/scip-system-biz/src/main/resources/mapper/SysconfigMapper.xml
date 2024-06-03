@@ -29,4 +29,22 @@
             AND F_TenantId is null
         </if>
     </delete>
+
+
+    <select id="queryPermission"  resultType="scip.base.ZY.dto.PermissionRedisModel">
+        SELECT DISTINCT
+            module.F_Id AS moduleId,
+            role.f_id AS roleId,
+            api.F_ApiName AS apiName,
+            mauth.F_EnCode AS enCode,
+            mauth.F_ConditionJson AS conditionJson
+        FROM
+            base_role role
+                JOIN base_authorize auth ON role.F_Id = auth.F_ObjectId
+                AND auth.F_ObjectType = 'Role'
+                AND auth.F_ItemType = 'module'
+                JOIN base_module module ON auth.F_ItemId = module.F_Id
+                JOIN base_moduledataauthorizescheme mauth ON module.F_Id = mauth.F_ModuleId
+                JOIN base_api api ON api.F_MenuId = mauth.F_ModuleId
+    </select>
 </mapper>

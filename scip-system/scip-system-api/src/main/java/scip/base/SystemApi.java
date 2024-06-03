@@ -54,6 +54,15 @@ public interface SystemApi {
     SystemEntity getInfoById(@RequestParam("systemId") String systemId);
 
     /**
+     * 通过id获取系统信息
+     *
+     * @param interfaceoauthId
+     * @return
+     */
+    @GetMapping("/getInfoByInterfaceId")
+    SystemEntity getInfoByInterfaceId(@RequestParam("interfaceoauthId") String interfaceoauthId);
+
+    /**
      * 获取主系统
      *
      * @param systemIds

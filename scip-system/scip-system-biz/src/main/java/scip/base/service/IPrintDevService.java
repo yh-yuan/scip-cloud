@@ -41,7 +41,7 @@ public interface IPrintDevService extends IService<PrintDevEntity> {
      *
      * @param type 打印模板类型
      * @return 打印模型树
-     * @throws Exception 字典分类不存在BUG
+     * @throws Exception 字典分类
      */
     List<PrintDevVO> getTreeModel(Integer type) throws Exception;
 

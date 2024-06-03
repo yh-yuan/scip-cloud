@@ -122,4 +122,11 @@ public class LocalPathConfig {
 	@Value("${config.kkFileUrl}")
 	private String kkFileUrl;
 
+
+	/**
+	 * minioUrl
+	 */
+	@Value("${config.minioUrl}")
+	private String minioUrl;
+
 }

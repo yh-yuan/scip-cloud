@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.base.mapper.BaseDeploymentlogMapper">
+
+    <resultMap id="BaseResultMap" type="scip.base.entity.BaseDeploymentlog">
+            <id property="id" column="F_Id" jdbcType="VARCHAR"/>
+            <result property="returnStatus" column="F_ReturnStatus" jdbcType="INTEGER"/>
+            <result property="remark" column="F_Remark" jdbcType="VARCHAR"/>
+            <result property="creatorUserId" column="F_CreatorUserId" jdbcType="VARCHAR"/>
+            <result property="creatorTime" column="F_CreatorTime" jdbcType="TIMESTAMP"/>
+            <result property="type" column="F_Type" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        F_Id,F_ReturnStatus,F_Remark,
+        F_CreatorUserId,F_CreatorTime
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List" />
+        from base_deploymentlog
+            where F_Id = #{id}
+    </select>
+
+</mapper>

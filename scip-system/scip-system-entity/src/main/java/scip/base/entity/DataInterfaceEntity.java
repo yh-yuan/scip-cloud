@@ -176,4 +176,9 @@ public class DataInterfaceEntity implements Serializable {
     @TableField("F_TENANTID")
     private String tenantId;
 
+    /**
+     * 模板id
+     */
+    @TableField("F_TemplateId")
+    private String templateId;
 }

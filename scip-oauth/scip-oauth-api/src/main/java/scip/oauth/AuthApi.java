@@ -3,30 +3,33 @@ package scip.oauth;
 import io.swagger.annotations.ApiOperation;
 import scip.base.ActionResult;
 import scip.exception.LoginException;
+import scip.model.JwtVO;
 import scip.model.LoginVO;
 import scip.model.login.PcUserVO;
-import scip.util.StringUtil;
 import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.util.Map;
 
 @FeignClient(name = FeignName.OAUTH_SERVER_NAME)
 public interface AuthApi {
 
     /**
-     * 只能使用登录临时用户{userId, tenantId}
+     * 登录
      * @param parameters
-     * @return
+     * @return  用户信息
      * @throws LoginException
      */
     @RequestMapping(value = "/Login", method = {RequestMethod.POST})
     ActionResult<LoginVO> login(@RequestParam Map<String, String> parameters) throws LoginException;
 
-
+    /**
+     * 退出登录
+     * @param tokens 令牌数组
+     * @param userId 用户id
+     * @param tenantId 租户id
+     */
     @PostMapping(value = {"/KickoutToken" })
     void kickoutByToken(@RequestParam(value = "tokens", required = false) String[] tokens, @RequestParam(name = "userId", required = false) String userId, @RequestParam(name = "tenantId", required = false) String tenantId);
 
@@ -40,5 +43,23 @@ public interface AuthApi {
     @RequestMapping(value = "/CurrentUser", method = {RequestMethod.GET})
      ActionResult<PcUserVO> currentUser(String type) throws LoginException;
 
+    /**
+     * 换取token
+     *
+     * @return
+     */
+    @ApiOperation("换取token")
+    @PostMapping(value = "/getTokenByKey")
+    ActionResult getTokenByKey(String key) throws LoginException;
 
+
+    /**
+     * 换取用户信息
+     * @param token 用户令牌
+     * @return
+     * @throws LoginException
+     */
+    @ApiOperation("换取用户信息")
+    @PostMapping(value = "/tokenParse")
+     ActionResult<JwtVO> tokenParse(@RequestBody  String token) ;
 }

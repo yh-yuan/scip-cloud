@@ -22,6 +22,7 @@ import scip.constant.FileTypeConstant;
 import scip.emnus.ModuleTypeEnum;
 import scip.file.FileApi;
 import scip.model.ExportModel;
+import scip.permission.service.AuthorizeService;
 import scip.portal.PortalApi;
 import scip.base.*;
 import scip.permission.AuthorizeApi;
@@ -81,6 +82,8 @@ public class PortalController implements PortalApi {
     private ModuleApi moduleApi;
     @Autowired
     private SystemApi systemApi;
+    @Autowired
+    private AuthorizeService authorizeService;
 
 
     @GetMapping
@@ -248,9 +251,14 @@ public class PortalController implements PortalApi {
         PortalEntity entity = portalService.getInfo(id);
         if (entity != null) {
             portalService.delete(entity);
-            QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper();
-            queryWrapper.lambda().eq(AuthorizeEntity::getItemId, id);
-            authorizeApi.remove(queryWrapper);
+//            QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper();
+//            queryWrapper.lambda().eq(AuthorizeEntity::getItemId, id);
+//            queryWrapper.lambda().eq(AuthorizeEntity::getItemType, "portal");
+//            authorizeApi.remove(queryWrapper);
+            AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+            authorizeEntity.setItemId(id);
+            authorizeEntity.setItemType("portal");
+            authorizeService.removeById(authorizeEntity);
         }
         return ActionResult.success("删除成功");
     }

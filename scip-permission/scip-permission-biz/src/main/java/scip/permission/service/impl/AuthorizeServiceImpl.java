@@ -4,9 +4,12 @@ package scip.permission.service.impl;
 import cn.hutool.core.lang.Snowflake;
 import cn.hutool.core.text.StrPool;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.formula.functions.T;
@@ -17,10 +20,14 @@ import org.mybatis.dynamic.sql.VisitableCondition;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
+import scip.base.entity.BillRuleEntity;
+import scip.base.entity.InterfaceOauthEntity;
+import scip.base.entity.SystemEntity;
 import scip.base.model.advancedquery.OnlineDynamicSqlModel;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
@@ -30,6 +37,7 @@ import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
+import scip.base.service.InterfaceOauthService;
 import scip.config.ConfigValueUtil;
 import scip.database.model.dto.PrepSqlDTO;
 import scip.database.sql.util.SqlFrameFastUtil;
@@ -110,22 +118,17 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Autowired
     private OrganizeAdministratorService organizeAdminIsTratorService;
     @Autowired
+    private InterfaceOauthService interfaceOauthService;
+
+    @Autowired
     private ConfigValueUtil configValueUtil;
     @Autowired
     private SystemApi systemApi;
-    @Autowired
-    private DataSource dataSource;
 
     private Snowflake snowflake = new Snowflake(5, 5);
 
-    @Autowired
-    private ProjectMapper projectMapper;
-
-    @Autowired
-    private ProjectOrganizeService projectOrganizeService;
-
-    @Autowired
-    private ProjectOrganizeRelationService projectOrganizeRelationService;
+    @Value("${spring.cloud.nacos.discovery.server-addr}")
+    private String server_addr;
 
     @Override
     public AuthorizeVO getAuthorize(boolean isCache) {
@@ -196,6 +199,51 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             engineFormList = this.baseMapper.findEngineFormAdmin(1);
             systemList = JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class);
             // projectList = this.baseMapper.findProjectAdmin(1);
+        }
+        /**
+         *  带秘钥的情况 从系统表获取url地址
+         */
+        Object obj = redisUtil.getString(userInfo.getId());
+        JSONObject jsonObject = JSONObject.parseObject(obj.toString());
+        String url = "";
+        if(!ObjectUtils.isEmpty(jsonObject.get("clientId")) && !ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
+            QueryWrapper<InterfaceOauthEntity> queryWrapper = new QueryWrapper<>();
+            queryWrapper.lambda().eq(InterfaceOauthEntity::getAppId, jsonObject.get("clientId"));
+            queryWrapper.lambda().eq(InterfaceOauthEntity::getAppSecret, jsonObject.get("clientSecret"));
+            InterfaceOauthEntity interfaceOauth = interfaceOauthService.getOne(queryWrapper);
+            if(!ObjectUtils.isEmpty(interfaceOauth)) {
+                SystemEntity system = systemApi.getInfoByInterfaceId(interfaceOauth.getId());
+                if(!ObjectUtils.isEmpty(system) && !ObjectUtils.isEmpty(system.getUrlAddress())) {
+                    url = system.getUrlAddress();
+                }
+            }
+        }
+        /**
+        *  1、带秘钥的情况 地址是用id和secret查base_system配的urlAddress
+        *  2、不带秘钥的情况 菜单类型页面 地址是用base_system的urlAddress
+        *  3、带秘钥的情况 菜单类型功能 是外部系统 地址是用配置文件里的地址
+        */
+        for(ModuleModel model: moduleList) {
+            if(!ObjectUtils.isEmpty(url)) {
+                model.setUrlAddress(url+"/"+model.getUrlAddress());
+            }
+            if(!ObjectUtils.isEmpty(model.getType()) && model.getType()==2) { // 菜单类型-页面
+                if(ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
+                    SystemEntity systemEntity = systemApi.getInfoById(model.getSystemId());
+                    if(!ObjectUtils.isEmpty(systemEntity) && !ObjectUtils.isEmpty(systemEntity.getUrlAddress())){
+                        model.setUrlAddress(systemEntity.getUrlAddress()+"/"+model.getUrlAddress());
+                        // 在本平台打开采用外链+内嵌的形式
+                        model.setType(7);
+                        model.setLinkTarget("_self");
+                    }
+                }
+            }
+            else if(model.getType()==3) { // 菜单类型-功能
+                if(!ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
+                    String platUrl = configValueUtil.getPlatUrl();
+                    model.setUrlAddress(platUrl+"/"+model.getUrlAddress());
+                }
+            }
         }
         return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList, null,null);
     }
@@ -859,6 +907,13 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Override
         public void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType) {
         this.baseMapper.deleteByItemIdAndObjectIdInAndObjectType(itemId,Arrays.asList(objectIds), objectType);
+    }
+
+    @Override
+    public List<AuthorizeEntity> getListByObjectType(String objectType, String type) {
+        QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(AuthorizeEntity::getObjectType, objectType).eq(AuthorizeEntity::getItemType, type);
+        return this.list(queryWrapper);
     }
 
 

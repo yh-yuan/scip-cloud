@@ -782,6 +782,18 @@ public class AuthorizeController implements AuthorizeApi {
     }
 
     /**
+     * 根据对象类型获取列表
+     *
+     * @param objectType 对象主键
+     * @param type
+     * @return
+     */
+    @Override
+    public List<AuthorizeEntity> getListByObjectType(String objectType, String type) {
+        return authorizeService.getListByObjectType(objectType, type);
+    }
+
+    /**
      * 将查出来的某个对象删除
      *
      * @param queryWrapper

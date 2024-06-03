@@ -28,6 +28,7 @@
         <module>scip-form</module>
         <module>scip-esb</module>
         <module>scip-seatunnel</module>
+        <module>scip-deployment</module>
     </modules>
 
     <properties>
@@ -646,5 +647,14 @@
             </plugin>
         </plugins>
     </build>
+    <!--    &lt;!&ndash;增加私服仓库配置&ndash;&gt;-->
+    <distributionManagement>
+
+        <repository>
+            <id>nexus</id>
+            <url>http://yj.scipcor.com.cn/nexus/repository/maven-releases/</url>
+<!--            <url>http://10.1.94.201:9092/repository/maven-public</url>-->
+        </repository>
+    </distributionManagement>
 
 </project>

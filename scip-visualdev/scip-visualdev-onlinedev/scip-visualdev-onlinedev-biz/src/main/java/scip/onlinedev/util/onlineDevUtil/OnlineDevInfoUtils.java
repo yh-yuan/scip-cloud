@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.sql.Timestamp;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
@@ -380,7 +381,11 @@ public class OnlineDevInfoUtils {
 						dataMap.put(vModel, value);
 						String pattern = "yyyy-MM-dd HH:mm:ss";
 						if(ObjectUtil.isNotEmpty(value)){
-							dataMap.put(vModel, DateUtil.dateToString(DateUtil.localDateTimeToDate((LocalDateTime)value),pattern));
+							if(value instanceof LocalDateTime) {
+								dataMap.put(vModel, DateUtil.dateToString(DateUtil.localDateTimeToDate((LocalDateTime) value), pattern));
+							}else if(value instanceof Timestamp){
+								dataMap.put(vModel, DateUtil.dateToString(DateUtil.TimeStampToDate((Timestamp) value), pattern));
+							}
 						}
 						break;
 					case ScipKeyConsts.SWITCH:

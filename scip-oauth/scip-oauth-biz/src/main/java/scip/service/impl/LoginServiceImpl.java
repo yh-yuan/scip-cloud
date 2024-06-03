@@ -3,6 +3,8 @@ package scip.service.impl;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.BooleanUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,7 @@ import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.base.service.InterfaceOauthService;
 import scip.base.service.SysconfigService;
+import scip.base.service.SystemService;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
 import scip.database.enums.TenantDbSchema;
@@ -102,6 +105,9 @@ public class LoginServiceImpl implements LoginService {
     private UserService userService;
     @Autowired
     private InterfaceOauthService interfaceOauthService;
+
+    @Autowired
+    private SystemService systemService;
     @Override
     public UserInfo getTenantAccount(UserInfo userInfo) throws LoginException {
         String tenantCode = "";
@@ -536,8 +542,31 @@ public class LoginServiceImpl implements LoginService {
         List<ModuleModel> moduleList = authorizeModel.getModuleList();
         List<SystemBaeModel> systemBaeModelList = authorizeModel.getSystemList();
         Map<String,SystemBaeModel> systemBaeModelMap = Optional.ofNullable(systemBaeModelList).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
+        // 带clientSecret的功能（module/）的菜单，要拼上ip地址
+        String systemMainId = userInfo.getSystemId();
+        Object obj = redisUtil.getString(userInfo.getId());
+        JSONObject jsonObject = JSONObject.parseObject(obj.toString());
+        if(!ObjectUtils.isEmpty(jsonObject.get("clientId")) && !ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
+            QueryWrapper<InterfaceOauthEntity> queryWrapper = new QueryWrapper<>();
+            queryWrapper.lambda().eq(InterfaceOauthEntity::getAppId, jsonObject.get("clientId"));
+            queryWrapper.lambda().eq(InterfaceOauthEntity::getAppSecret, jsonObject.get("clientSecret"));
+            InterfaceOauthEntity interfaceOauth = interfaceOauthService.getOne(queryWrapper);
+            if(!ObjectUtils.isEmpty(interfaceOauth)) {
+//                SystemEntity system = systemApi.getInfoByInterfaceId(interfaceOauth.getId());
+                QueryWrapper<SystemEntity> sysQueryWrapper = new QueryWrapper<>();
+                sysQueryWrapper.lambda().eq(SystemEntity::getInterfaceoauthId,interfaceOauth.getId());
+                sysQueryWrapper.lambda().eq(SystemEntity::getTenantId,userInfo.getTenantId());
+
+                SystemEntity systemEntity =systemService.getBaseMapper().selectOne(sysQueryWrapper);
+                if(!ObjectUtils.isEmpty(systemEntity)) {
+                    systemMainId = systemEntity.getId();
+                }
+            }
+        }
+        // 过滤system
+        String finalSystemMainId = systemMainId;
+        moduleList = moduleList.stream().filter(t -> t.getSystemId() != null && t.getSystemId().equals(finalSystemMainId)).collect(Collectors.toList());
         // 判断是否为Web
-        moduleList = moduleList.stream().filter(t -> t.getSystemId() != null && t.getSystemId().equals(userInfo.getSystemId())).collect(Collectors.toList());
         List<ModuleModel> menuList = moduleList.stream().filter(t -> type.equals(t.getCategory())).sorted(Comparator.comparing(ModuleModel::getSortCode)).collect(Collectors.toList());
         // 判断是否有权限
         if (menuList.size() == 0) {
@@ -622,7 +651,6 @@ public class LoginServiceImpl implements LoginService {
         if(configValueUtil.isEnablePreAuth()) {
             initSecurityAuthorities(authorizeModel, userInfo, sysInfo);
         }
-
         //门户
         UserEntity info = userApi.getInfoById(userInfo.getUserId());
         if (info != null) {
@@ -645,26 +673,11 @@ public class LoginServiceImpl implements LoginService {
             infoVO.setSignImg(signEntity != null ? signEntity.getSignImg() : "");
         }
         infoVO.setPositionIds(positionVO);
-
         SystemInfo jsonToBean = JsonUtil.getJsonToBean(sysInfo, SystemInfo.class);
 
         // 构建菜单树
         List<AllMenuSelectVO> menuSelectVOS = buildModule(authorizeModel.getSystemList(), authorizeModel.getModuleList(), type);
 
-//        List<ProjectVO> projects = JsonUtil.getJsonToList(projectList, ProjectVO.class);
-//
-//        if(StringUtil.isNotEmpty(userInfo.getTenantId())) {
-//            try {
-//                TenantVO tenantVO = TenantDataSourceUtil.getRemoteTenantInfo(userInfo.getTenantId());
-//                if (Objects.nonNull(tenantVO)) {
-//                    infoVO.setTenantId(tenantVO.getId());
-//                    infoVO.setTenantName(tenantVO.getDbName());
-//                    infoVO.setTenantCode(tenantVO.getEnCode());
-//                }
-//            } catch (Exception exception) {
-//
-//            }
-//        }
 
         if (!CollectionUtil.isEmpty(list)){
             Map<String,InterfaceOauthEntity> map = new HashMap<>();

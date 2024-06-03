@@ -38,6 +38,18 @@ public class AuthorizeApiFallback implements AuthorizeApi {
         return new ArrayList<>();
     }
 
+    /**
+     * 根据对象类型获取列表
+     *
+     * @param objectType 对象主键
+     * @param type
+     * @return
+     */
+    @Override
+    public List<AuthorizeEntity> getListByObjectType(String objectType, String type) {
+        return new ArrayList<>();
+    }
+
     @Override
     public void remove(QueryWrapper<AuthorizeEntity> queryWrapper) {
 

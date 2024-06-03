@@ -110,6 +110,7 @@ public class DbTableServiceImpl implements DbTableService {
                     (int) dbTableDataForm.getPageSize())
                     .setIsLowerCase(true).setIsAlias(true).get();
         }
+        dbTableDataForm.setTotal(result.getTotalRecord());
         return (List<Map<String, Object>>)result.getDataList();
     }
 

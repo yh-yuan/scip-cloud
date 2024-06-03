@@ -24,12 +24,7 @@ import scip.consts.LoginTicketStatus;
 import scip.entity.WxMsg;
 import scip.exception.LoginException;
 import scip.granter.TokenGranterBuilder;
-import scip.model.BaseSystemInfo;
-import scip.model.LoginConfigModel;
-import scip.model.LoginForm;
-import scip.model.LoginModel;
-import scip.model.LoginTicketModel;
-import scip.model.LoginVO;
+import scip.model.*;
 import scip.model.login.PcUserVO;
 import scip.oauth.AuthApi;
 import scip.permission.SocialsUserApi;
@@ -201,7 +196,7 @@ public class LoginController implements AuthApi {
     }
 
     /**
-     * 判断是否需要验证码，增加平台类型和登陆图标
+     * 判断是否需要验证码
      *
      * @param account 账号
      */
@@ -378,5 +373,12 @@ public class LoginController implements AuthApi {
         }
         return ActionResult.success();
 
+    }
+
+    @Override
+    @ApiOperation("换取用户信息")
+    @RequestMapping(value = "/Login/tokenParse", method = {RequestMethod.GET, RequestMethod.POST})
+    public ActionResult<JwtVO> tokenParse(@RequestParam  String token)  {
+        return ActionResult.success(JwtUtil.getUserInfo(token));
     }
 }

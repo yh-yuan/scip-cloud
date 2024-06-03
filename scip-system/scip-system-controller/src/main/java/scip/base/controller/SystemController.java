@@ -158,6 +158,12 @@ public class SystemController implements SystemApi {
     }
 
     @Override
+    @GetMapping("/getInfoByInterfaceId")
+    public SystemEntity getInfoByInterfaceId(@RequestParam("interfaceoauthId") String interfaceoauthId) {
+        return systemService.getInfoByInterfaceId(interfaceoauthId);
+    }
+
+    @Override
     @PostMapping("/getMainSys")
     public List<SystemEntity> getMainSys(@RequestBody List<String> systemIds) {
         return systemService.getMainSys(systemIds);

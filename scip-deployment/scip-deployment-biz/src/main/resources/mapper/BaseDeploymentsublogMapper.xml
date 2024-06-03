@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.base.mapper.BaseDeploymentsublogMapper">
+
+    <resultMap id="BaseResultMap" type="scip.base.entity.BaseDeploymentsublog">
+            <id property="id" column="F_Id" jdbcType="VARCHAR"/>
+            <result property="taskId" column="F_TaskId" jdbcType="VARCHAR"/>
+            <result property="messageBody" column="F_MessageBody" jdbcType="VARCHAR"/>
+            <result property="returnStatus" column="F_ReturnStatus" jdbcType="INTEGER"/>
+            <result property="remark" column="F_Remark" jdbcType="VARCHAR"/>
+            <result property="creatorUserId" column="F_CreatorUserId" jdbcType="VARCHAR"/>
+            <result property="creatorTime" column="F_CreatorTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        F_Id,F_TaskId,F_MessageBody,
+        F_ReturnStatus,F_Remark,F_CreatorUserId,
+        F_CreatorTime
+    </sql>
+
+    <select id="selectByPrimaryKey" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List" />
+        from base_deploymentsublog
+            where F_Id = #{id}
+    </select>
+
+    <insert id="insertDeploymentsublog" parameterType="scip.base.entity.BaseDeploymentsublog">
+        insert into base_deploymentsublog
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">F_Id,</if>
+            <if test="taskId != null">F_TaskId,</if>
+            <if test="messageBody != null">F_MessageBody,</if>
+            <if test="returnStatus != null">F_ReturnStatus,</if>
+            <if test="remark != null">F_Remark,</if>
+            <if test="creatorUserId != null">F_CreatorUserId,</if>
+            <if test="creatorTime != null">F_CreatorTime,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="taskId != null">#{taskId},</if>
+            <if test="messageBody != null">#{messageBody},</if>
+            <if test="returnStatus != null">#{returnStatus},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="creatorUserId != null">#{creatorUserId},</if>
+            <if test="creatorTime != null">#{creatorTime},</if>
+        </trim>
+    </insert>
+
+</mapper>

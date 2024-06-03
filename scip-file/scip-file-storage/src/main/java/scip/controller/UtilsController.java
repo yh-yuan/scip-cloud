@@ -4,6 +4,14 @@ import cn.scip.spring.file.storage.FileInfo;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.Cleanup;
+import org.apache.commons.codec.binary.Base64;
+import org.apache.commons.io.FileUtils;
+import org.apache.dubbo.config.annotation.DubboReference;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import scip.base.ActionResult;
 import scip.base.DictionaryDataApi;
 import scip.base.entity.DictionaryDataEntity;
@@ -13,9 +21,9 @@ import scip.base.vo.DownloadVO;
 import scip.base.vo.ListVO;
 import scip.config.ConfigValueUtil;
 import scip.config.LocalPathConfig;
+import scip.constant.FileTypeConstant;
 import scip.constant.MsgCode;
 import scip.controller.file.FileExport;
-import scip.constant.FileTypeConstant;
 import scip.entity.FileDetail;
 import scip.exception.DataException;
 import scip.file.FileApi;
@@ -23,14 +31,6 @@ import scip.file.FileUploadApi;
 import scip.model.*;
 import scip.provider.file.FileUploadProvider;
 import scip.util.*;
-import lombok.Cleanup;
-import org.apache.commons.codec.binary.Base64;
-import org.apache.commons.io.FileUtils;
-import org.apache.dubbo.config.annotation.DubboReference;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -66,10 +66,7 @@ public class UtilsController implements FileApi {
     private RedisUtil redisUtil;
     @Autowired
     private DictionaryDataApi dictionaryDataApi;
-    @DubboReference
-    private FileUploadProvider fileUploadProvider;
-    @Autowired
-    private FileUploadApi fileUploadApi;
+
     @Autowired
     private FileExport fileExport;
     @Autowired
@@ -440,9 +437,10 @@ public class UtilsController implements FileApi {
         return FileUploadUtils.exists(type, fileName);
     }
 
+    @Override
     @ApiOperation("预览文件")
     @GetMapping("/Uploader/Preview")
-    public ActionResult Preview(PreviewParams previewParams) {
+    public ActionResult preview(PreviewParams previewParams) {
         //读取允许文件预览类型
         String allowPreviewType = localPathConfig.getAllowPreviewFileType();
         String[] fileType = allowPreviewType.split(",");
@@ -498,9 +496,12 @@ public class UtilsController implements FileApi {
                         FileUploadUtils.downLocal(FilePathUtil.getFilePath(type), FileUploadUtils.getLocalBasePath() + FilePathUtil.getFilePath(type),fileName);
                     }
                     url = YozoParams.scip_DOMAINS + "/api/file/filedownload/" + type + "/" + previewParams.getFileName();
+                    url =   localPathConfig.getMinioUrl()+url;
+
                 } else {
                     FileDetail fileDetail = FileUploadUtils.getFileDetail(FilePathUtil.getFilePath(type), fileName, false);
                     url = FileUploadUtils.getDomain() + FileUploadUtils.getBucketName() + fileDetail.getPath() + fileDetail.getFilename();
+                    url =   localPathConfig.getMinioUrl()+url;
                 }
             }
             //encode编码

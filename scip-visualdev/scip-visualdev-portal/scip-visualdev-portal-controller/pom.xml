@@ -29,6 +29,12 @@
             <version>${scip.version}</version>
             <scope>compile</scope>
         </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-permission-biz</artifactId>
+            <version>3.4.5-RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
 

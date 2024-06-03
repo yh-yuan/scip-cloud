@@ -107,7 +107,7 @@ public class PrintDevEntity {
      * 删除时间
      */
     @TableField("F_DeleteTime")
-    private LocalDateTime deleteTime;
+    private Date deleteTime;
 
     /**
      * 删除用户_id

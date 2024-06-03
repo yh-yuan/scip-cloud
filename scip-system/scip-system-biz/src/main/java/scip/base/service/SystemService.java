@@ -32,6 +32,14 @@ public interface SystemService extends IService<SystemEntity> {
     SystemEntity getInfo(String id);
 
     /**
+     * 获取详情
+     *
+     * @param interfaceoauthId
+     * @return
+     */
+    SystemEntity getInfoByInterfaceId(String interfaceoauthId);
+
+    /**
      * 判断系统名称是否重复
      *
      * @param id

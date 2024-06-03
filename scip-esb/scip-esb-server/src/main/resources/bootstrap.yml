@@ -19,7 +19,7 @@ spring:
       password: nacos
       discovery:
         # 服务注册地址
-        server-addr: 192.168.123.246:30099
+        server-addr: 127.0.0.1:30099
         namespace: 69c4eecb-05bd-4041-81fe-1473f95f578c
       config:
         server-addr: ${spring.cloud.nacos.discovery.server-addr}
@@ -56,3 +56,18 @@ esb:
   source_path: /home/jky/jky-esb/apache-karaf/apache-karaf-4.4.6/esb_source
   xml_path: /home/jky/jky-esb/apache-karaf/apache-karaf-4.4.6/deploy
   log_path: /home/jky/jky-esb/apache-karaf/apache-karaf-4.4.6/data/log/karaf.log
+  xml:
+    loginUriHost: http://127.0.0.1:8181
+    hawtio: /hawtio/jolokia
+    hawtioLogin: /hawtio/auth/login
+    authorization: Basic a2FyYWY6a2FyYWY=
+    mbean: org.apache.camel:context=#xmlName.xml-#routName,type=#type,name="#routName"
+  api:
+    LOGIN_Host: http://127.0.0.1:9000
+    PUBLISH_Host: http://127.0.0.1:9180
+    LOGIN_URI: /apisix/admin/user/login
+    PUBLISH_URI: /apisix/admin/routes
+    STOP_URI: /apisix/admin/routes/
+    JWT_URI: /apisix/admin/consumers
+  es:
+    addr: http://127.0.0.1:9200

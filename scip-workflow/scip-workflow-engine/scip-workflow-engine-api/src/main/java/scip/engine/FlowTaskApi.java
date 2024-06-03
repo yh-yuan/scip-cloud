@@ -3,6 +3,7 @@ package scip.engine;
 import scip.engine.entity.*;
 import scip.engine.fallback.FlowTaskApiFallback;
 import scip.engine.model.flowengine.FlowAppPageModel;
+import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowengine.FlowPagination;
 import scip.engine.model.flowtask.FlowRevokeModel;
 import scip.engine.model.flowtask.FlowTaskListModel;
@@ -81,7 +82,7 @@ public interface FlowTaskApi {
 	List<FlowTaskNodeEntity> getList(@PathVariable("id") String id);
 
 	/**
-	 * 列表
+	 * 流程委托列表
 	 *
 	 * @return
 	 */
@@ -112,4 +113,13 @@ public interface FlowTaskApi {
 
 	@PostMapping("/deleteFlowTask")
 	void deleteFlowTask(@RequestBody FlowTaskEntity taskEntity) throws WorkFlowException;
+
+	/**
+	 * 发起流程
+	 *
+	 * @param flowModel
+	 * @return
+	 */
+	@PostMapping("/saveFlowModel")
+	ActionResult saveFlowModel(@RequestBody FlowModel flowModel) throws WorkFlowException;
 }

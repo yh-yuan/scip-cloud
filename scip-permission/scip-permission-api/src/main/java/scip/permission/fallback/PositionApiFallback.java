@@ -22,6 +22,11 @@ import java.util.Map;
 public class PositionApiFallback implements PositionApi {
 
     @Override
+    public List<PositionEntity> getList() {
+        return new ArrayList<>();
+    }
+
+    @Override
     public PositionEntity queryInfoById(String id) {
         return null;
     }

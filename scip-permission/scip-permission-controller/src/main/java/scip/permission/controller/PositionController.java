@@ -485,4 +485,11 @@ public class PositionController implements PositionApi {
     public Map<String, Object> getPosMap(@RequestParam("type") String type) {
         return "id-fullName".equals(type) ? positionService.getPosMap() : positionService.getPosEncodeAndName();
     }
+
+    @Override
+    @GetMapping("/getList")
+    public List<PositionEntity> getList() {
+        List<PositionEntity> list = positionService.getList();
+        return list;
+    }
 }

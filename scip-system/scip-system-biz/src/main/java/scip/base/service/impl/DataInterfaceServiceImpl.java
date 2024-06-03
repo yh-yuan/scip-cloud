@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Qualifier;
 import scip.base.ActionResult;
 import scip.base.ActionResultCode;
 import scip.base.UserInfo;
@@ -40,6 +41,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import javax.sql.DataSource;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
@@ -47,6 +49,8 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -74,11 +78,12 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
     private DataSource dataSource;
     @Autowired
     private InterfaceOauthService interfaceOauthService;
-    @Autowired
+    @Resource
     private OrganizeApi organizeApi;
 
-    @Autowired
+    @Resource
     private OrganizeAdminTratorApi organizeAdminTratorApi;
+
     @Override
     public List<DataInterfaceEntity> getList(PaginationDataInterface pagination, String dataType) {
         // 定义变量判断是否需要使用修改时间倒序
@@ -339,7 +344,8 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                         return ActionResult.success(obj != null ? obj : new ArrayList<>());
                     }
                 }
-            } else if (entity.getDataType() == 3) {
+            }
+            else if (entity.getDataType() == 3) {
                 //HTTP调用或HTTPS调用
                 JSONObject jsonObject = callHTTP(entity, map);
                 //调用时间
@@ -358,7 +364,8 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                 } else {
                     callJs = JScriptUtil.callJs(entity.getDataProcessing(), jsonObject == null ? new ArrayList<>() : jsonObject);
                 }
-            } else if (entity.getDataType() == 1) {
+            }
+            else if (entity.getDataType() == 1) {
                 List<Map<String, Object>> SQLMapList = executeSql(entity, tenantId, map);
                 //调用时间
                 invokWasteTime = invokTime(dateTime);
@@ -635,10 +642,28 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
             //请求参数解析
             List<Map<String, Object>> jsonToListMap = JsonUtil.getJsonToListMap(entity.getRequestParameters());
             if (jsonToListMap != null) {
+                // 使用正则表达式匹配${...}模式
+                Pattern pattern = Pattern.compile("\\$\\{(.+?)\\}");
+                Matcher matcher = pattern.matcher(path);
+                StringBuffer sb = new StringBuffer();
+
+                // 用来存储已经替换过的key
+                Map<String, Boolean> usedKeys = new HashMap<>();
+
+                while(matcher.find()){
+                    String key=matcher.group(1);
+                    String value = String.valueOf(map.get( key));
+                    matcher.appendReplacement(sb,value);
+                    usedKeys.put(key, true); // 标记为已使用
+                }
+                matcher.appendTail(sb);
+                map.keySet().removeIf(usedKeys::containsKey);
+               path=sb.toString();
                 // 判断是否为get，get从url上拼接
                 if ("6".equals(requestMethod)) {
                     path = !path.contains("?") ? path += "?" : path + "&";
                     if (Objects.nonNull(map)) {
+
                         for (String field : map.keySet()) {
                             String value = String.valueOf(map.get(field));
                             path = path + field + "=" + value + "&";
@@ -682,6 +707,7 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                     }
                 }
             }
+            log.debug(path);
             get = HttpUtil.httpRequest(path, requestMethod, jsonObjects, token, jsonObject != null ? JsonUtil.getObjectToString(jsonObject) : null);
             return get;
         } else {

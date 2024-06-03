@@ -1,13 +1,10 @@
 package scip.permission;
 
-import scip.exception.DataException;
-import scip.permission.fallback.PositionApiFallback;
-import scip.permission.entity.PositionEntity;
-import scip.permission.model.position.PositionInfoVO;
-import scip.utils.FeignName;
-import scip.base.ActionResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
+import scip.permission.entity.PositionEntity;
+import scip.permission.fallback.PositionApiFallback;
+import scip.utils.FeignName;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +19,14 @@ import java.util.Map;
  */
 @FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = PositionApiFallback.class, path = "/Position")
 public interface PositionApi {
+
+    /**
+     * 获取岗位列表
+     *
+     * @return
+     */
+    @GetMapping("/getList")
+    List<PositionEntity> getList();
 
     /**
      * 通过Id获取岗位信息

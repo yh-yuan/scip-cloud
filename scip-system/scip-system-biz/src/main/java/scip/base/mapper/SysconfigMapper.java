@@ -2,6 +2,9 @@ package scip.base.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import scip.base.entity.SysConfigEntity;
+import scip.base.ZY.dto.PermissionRedisModel;
+
+import java.util.List;
 
 
 /**
@@ -19,4 +22,7 @@ public interface SysconfigMapper extends BaseMapper<SysConfigEntity> {
     int deleteMpFig(String tenantId);
 
     int deleteQyhFig(String tenantId);
+
+    List<PermissionRedisModel> queryPermission();
+
 }

@@ -36,6 +36,11 @@ public class SystemApiFallback implements SystemApi {
     }
 
     @Override
+    public SystemEntity getInfoByInterfaceId(String interfaceoauthId) {
+        return new SystemEntity();
+    }
+
+    @Override
     public List<SystemEntity> getMainSys(List<String> systemIds) {
         return new ArrayList<>();
     }

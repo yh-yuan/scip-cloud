@@ -6,6 +6,7 @@ import java.io.Serializable;
 
 /**
  * 文件VO
+ *
  * @author ly
  * 2024/4/19
  */
@@ -21,5 +22,4 @@ public class FileVO implements Serializable {
      * 文件内容
      */
     private String text;
-
 }

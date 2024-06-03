@@ -126,6 +126,10 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
         super.loginAccount(userInfo, baseSystemInfo);
         //返回登录信息
         LoginVO loginResult = getLoginVo(userInfo);
+        if(!ObjectUtils.isEmpty(loginParameters.get("client_id"))){
+            loginResult.setClientId(loginParameters.get("client_id"));
+            loginResult.setClientSecret(loginParameters.get("client_secret"));
+        }
         //设置token
         setTokenByUser(loginResult,userInfo);
         return ActionResult.success(loginResult);

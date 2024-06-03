@@ -1,8 +1,11 @@
 package scip.file;
 
+import io.swagger.annotations.ApiOperation;
+import scip.base.ActionResult;
 import scip.file.fallback.FileApiFallback;
 import scip.model.ExportModel;
 import scip.base.vo.DownloadVO;
+import scip.model.PreviewParams;
 import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
@@ -48,4 +51,12 @@ public interface FileApi {
      */
     @GetMapping("/fileExists")
     Boolean fileExists(@RequestParam("type") String type, @RequestParam("fileName") String fileName);
+
+    /**
+     * 预览
+     * @param previewParams
+     * @return
+     */
+    @GetMapping("/preview")
+     ActionResult preview(PreviewParams previewParams) ;
 }

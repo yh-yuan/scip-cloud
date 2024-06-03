@@ -13,5 +13,8 @@ public class LoginVO {
     private String theme;
     @ApiModelProperty(value = "微信token")
     private WxToken wxToken;
-
+    @ApiModelProperty(value = "应用id")
+    private String clientId;
+    @ApiModelProperty(value = "应用秘钥")
+    private String clientSecret;
 }

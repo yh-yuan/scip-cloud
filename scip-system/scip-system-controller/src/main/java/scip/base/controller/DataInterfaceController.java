@@ -3,6 +3,7 @@ package scip.base.controller;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import scip.TenantEntity;
 import scip.base.ActionResult;
 import scip.base.ActionResultCode;
 import scip.base.DataInterFaceApi;
@@ -30,6 +31,7 @@ import scip.exception.LoginException;
 import scip.file.FileApi;
 import scip.model.ExportModel;
 import scip.database.util.*;
+import scip.service.TenantService;
 import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import scip.util.enums.DictionaryDataEnum;
@@ -74,6 +76,8 @@ public class DataInterfaceController implements DataInterFaceApi {
     private ConfigValueUtil configValueUtil;
     @Autowired
     private InterfaceOauthService interfaceOauthService;
+    @Autowired
+    private TenantService tenantService;
 
     /**
      * 获取接口列表(分页)
@@ -441,7 +445,8 @@ public class DataInterfaceController implements DataInterFaceApi {
                 if (StringUtil.isNotEmpty(model.getTenantId())) {
                     //切换成租户库
                     try{
-                        TenantDataSourceUtil.switchTenant(model.getTenantId());
+                        TenantEntity tenantEntity = tenantService.getInfo(model.getTenantId());
+                        TenantDataSourceUtil.switchTenant(tenantEntity.getEnCode());
                     }catch (Exception e){
                         return ActionResult.fail(ActionResultCode.SessionOverdue.getMessage());
                     }

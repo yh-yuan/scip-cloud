@@ -1,7 +1,9 @@
 package scip.engine.fallback;
 
+import org.springframework.web.bind.annotation.RequestBody;
 import scip.engine.entity.*;
 import scip.engine.model.flowengine.FlowAppPageModel;
+import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowengine.FlowPagination;
 import scip.engine.model.flowtask.FlowRevokeModel;
 import scip.engine.model.flowtask.FlowTaskListModel;
@@ -9,6 +11,7 @@ import scip.base.ActionResult;
 import scip.engine.FlowTaskApi;
 import scip.engine.entity.*;
 import org.springframework.stereotype.Component;
+import scip.exception.WorkFlowException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,4 +102,8 @@ public class FlowTaskApiFallback implements FlowTaskApi {
 	public void deleteFlowTask(FlowTaskEntity taskEntity) {
 	}
 
+	@Override
+	public ActionResult saveFlowModel(@RequestBody FlowModel flowModel) throws WorkFlowException {
+		return ActionResult.success();
+	}
 }

@@ -1,12 +1,23 @@
 package scip;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.context.annotation.Bean;
+import scip.base.PermissionRedisApi;
+import scip.util.RedisUtil;
+
+import javax.annotation.Resource;
 
 @SpringBootApplication
 @EnableFeignClients
 public class SystemApplication {
+    @Resource
+    PermissionRedisApi permissionRedisApi;
+
+    @Autowired
+    private RedisUtil redisUtil;
 
     public static void main(String[] args) {
         SpringApplication.run(SystemApplication.class, args);
@@ -27,6 +38,9 @@ public class SystemApplication {
         return interceptor;
     }*/
 
-
-
+//    public void queryPermission() {
+//        permissionRedisApi.queryPermission();
+//        Object obj = redisUtil.getString("permission");
+//        System.out.println(obj);
+//    }
 }

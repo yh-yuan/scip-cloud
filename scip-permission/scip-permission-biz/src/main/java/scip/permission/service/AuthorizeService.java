@@ -148,4 +148,6 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
     List<ModuleFormModel> findFormsAdminByTenant(String mark, String tenantId);
 
     void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType);
+
+    List<AuthorizeEntity> getListByObjectType(String objectType, String type);
 }
