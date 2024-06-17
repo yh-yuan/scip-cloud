@@ -652,7 +652,7 @@
 
         <repository>
             <id>nexus</id>
-            <url>http://yj.scipcor.com.cn/nexus/repository/maven-releases/</url>
+            <url>http://127.0.0.1:8083/nexus/repository/maven-releases/</url>
 <!--            <url>http://10.1.94.201:9092/repository/maven-public</url>-->
         </repository>
     </distributionManagement>
