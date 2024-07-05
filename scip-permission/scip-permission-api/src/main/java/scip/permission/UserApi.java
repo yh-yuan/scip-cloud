@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import scip.base.ActionResult;
 import scip.exception.DataException;
 import scip.permission.entity.UserEntity;
+import scip.permission.entity.UserRelationEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.fallback.UserApiFallback;
 import scip.permission.model.user.*;
@@ -167,6 +168,9 @@ public interface UserApi {
     @GetMapping("/getUserMap")
     Map<String, Object> getUserMap(@RequestParam("type") String type);
 
+    @GetMapping("/getUsersByRoleCode")
+    List<UserEntity> getUsersByRoleCode(@RequestParam("roleCode") String roleCode);
+
     /**
      * 通过mobile获取用户信息
      *
@@ -187,7 +191,7 @@ public interface UserApi {
     List<UserByRoleVO> getUserByRoleList(@PathVariable("organizeId") String organizeId);
 
     @GetMapping("/getUserByOrg")
-    List<UserIdListVo> getUserByOrg(@RequestBody PageUser page);
+    List<UserIdListVo> getUserByOrg(@RequestParam("orgId") String orgId, @RequestParam("keyword") String keyword);
 
     @PostMapping("/getUserIdList")
     List<String> getUserIdList(@RequestBody List<String> userIds);

@@ -1,6 +1,7 @@
 package scip.permission.service.impl;
 
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Snowflake;
 import cn.hutool.core.text.StrPool;
 import cn.hutool.core.util.ObjectUtil;
@@ -8,8 +9,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.formula.functions.T;
@@ -23,9 +22,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
+import scip.base.SysConfigApi;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
-import scip.base.entity.BillRuleEntity;
 import scip.base.entity.InterfaceOauthEntity;
 import scip.base.entity.SystemEntity;
 import scip.base.model.advancedquery.OnlineDynamicSqlModel;
@@ -44,7 +43,6 @@ import scip.database.sql.util.SqlFrameFastUtil;
 import scip.database.util.DataSourceUtil;
 import scip.database.util.DbTypeUtil;
 import scip.database.util.JdbcUtil;
-import scip.database.util.TenantDataSourceUtil;
 import scip.emnus.SearchMethodEnum;
 import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.AuthorizeEntity;
@@ -52,38 +50,11 @@ import scip.permission.entity.OrganizeAdministratorEntity;
 import scip.permission.entity.RoleEntity;
 import scip.permission.entity.UserRelationEntity;
 import scip.permission.mapper.AuthorizeMapper;
-import scip.permission.mapper.ProjectMapper;
-import scip.permission.model.authorize.AuthorizeConditionEnum;
-import scip.permission.model.authorize.AuthorizeConditionModel;
-import scip.permission.model.authorize.AuthorizeDataUpForm;
-import scip.permission.model.authorize.AuthorizeVO;
-import scip.permission.model.authorize.ConditionModel;
-import scip.permission.model.authorize.SaveAuthForm;
-import scip.permission.model.authorize.SaveBatchForm;
-import scip.permission.service.AuthorizeService;
-import scip.permission.service.OrganizeAdministratorService;
-import scip.permission.service.OrganizeService;
-import scip.permission.service.ProjectOrganizeRelationService;
-import scip.permission.service.ProjectOrganizeService;
-import scip.permission.service.RoleService;
-import scip.permission.service.UserRelationService;
-import scip.permission.service.UserService;
-import scip.util.CacheKeyUtil;
-import scip.util.DateUtil;
-import scip.util.JsonUtil;
-import scip.util.RandomUtil;
-import scip.util.RedisUtil;
-import scip.util.StringUtil;
-import scip.util.UserProvider;
-import scip.util.XSSEscape;
+import scip.permission.model.authorize.*;
+import scip.permission.service.*;
+import scip.util.*;
 
-import javax.sql.DataSource;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.StringJoiner;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -92,7 +63,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Slf4j
 @Service
@@ -118,33 +88,36 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Autowired
     private OrganizeAdministratorService organizeAdminIsTratorService;
     @Autowired
-    private InterfaceOauthService interfaceOauthService;
+    private AuthorizeService authorizeService;
 
     @Autowired
     private ConfigValueUtil configValueUtil;
     @Autowired
     private SystemApi systemApi;
-
+    @Autowired
+    private SysConfigApi sysconfigApi;
     private Snowflake snowflake = new Snowflake(5, 5);
 
     @Value("${spring.cloud.nacos.discovery.server-addr}")
     private String server_addr;
 
+
+
     @Override
-    public AuthorizeVO getAuthorize(boolean isCache) {
+    public AuthorizeVO getAuthorize(boolean isCache, String appId, String clientSecret) throws Exception {
         // 是否从缓冲里面获取权限
         if (isCache) {
-            return getCacheAuthor(userProvider.get());
+            return getCacheAuthor(userProvider.get(),appId,clientSecret);
         } else {
-            return getAuthorize(userProvider.get());
+            return getAuthorize(userProvider.get(),appId,clientSecret);
         }
     }
 
-    private AuthorizeVO getCacheAuthor(UserInfo userInfo) {
+    private AuthorizeVO getCacheAuthor(UserInfo userInfo, String appId, String clientSecret) throws Exception {
         // 是否从缓冲里面获取权限
         String cacheKey = cacheKeyUtil.getUserAuthorize() + userInfo.getUserId();
         if (!redisUtil.exists(cacheKey)) {
-            AuthorizeVO authorizeModel = getAuthorize(userInfo);
+            AuthorizeVO authorizeModel = getAuthorize(userInfo,appId,clientSecret);
             if (authorizeModel.getModuleList().size() != 0) {
                 redisUtil.insert(cacheKey, authorizeModel, 60);
             }
@@ -156,7 +129,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
 
 
     @Override
-    public AuthorizeVO getAuthorize(UserInfo userInfo) {
+    public AuthorizeVO getAuthorize(UserInfo userInfo, String appId, String clientSecret) throws Exception {
         List<ModuleModel> moduleList = new ArrayList<>();
         List<ButtonModel> buttonList = new ArrayList<>();
         List<ColumnModel> columnList = new ArrayList<>();
@@ -203,49 +176,72 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         /**
          *  带秘钥的情况 从系统表获取url地址
          */
-        Object obj = redisUtil.getString(userInfo.getId());
-        JSONObject jsonObject = JSONObject.parseObject(obj.toString());
-        String url = "";
-        if(!ObjectUtils.isEmpty(jsonObject.get("clientId")) && !ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
-            QueryWrapper<InterfaceOauthEntity> queryWrapper = new QueryWrapper<>();
-            queryWrapper.lambda().eq(InterfaceOauthEntity::getAppId, jsonObject.get("clientId"));
-            queryWrapper.lambda().eq(InterfaceOauthEntity::getAppSecret, jsonObject.get("clientSecret"));
-            InterfaceOauthEntity interfaceOauth = interfaceOauthService.getOne(queryWrapper);
-            if(!ObjectUtils.isEmpty(interfaceOauth)) {
-                SystemEntity system = systemApi.getInfoByInterfaceId(interfaceOauth.getId());
-                if(!ObjectUtils.isEmpty(system) && !ObjectUtils.isEmpty(system.getUrlAddress())) {
-                    url = system.getUrlAddress();
-                }
+
+//        String url = "";
+
+        Map<String, InterfaceOauthEntity> map = new HashMap<>();
+        List<String> ids = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().filter(a -> StringUtil.isNotEmpty(a.getInterfaceoauthId())).map(SystemBaeModel::getInterfaceoauthId).collect(Collectors.toList());
+        List<InterfaceOauthEntity> interfaceOauthEntities = sysconfigApi.getListByIds();
+        if (CollectionUtil.isNotEmpty(ids)) {
+
+            map = Optional.ofNullable(interfaceOauthEntities).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(InterfaceOauthEntity::getId, InterfaceOauthEntity -> InterfaceOauthEntity));
+        }
+
+        InterfaceOauthEntity interfaceOauth = null;
+        if (StringUtil.isNotEmpty(appId)&& StringUtil.isNotEmpty(clientSecret)) {
+
+            Optional<InterfaceOauthEntity> interfaceOauthFirst = interfaceOauthEntities.stream().filter(v -> v.getAppId().equals(appId) && v.getAppSecret().equals(clientSecret)).findFirst();
+            if (!interfaceOauthFirst.isPresent()) {
+                throw new Exception("系统认证失败！");
             }
+            interfaceOauth = interfaceOauthFirst.get();
+
+//            SystemEntity system = systemApi.getInfoByInterfaceId(interfaceOauth.getId());
+//            if (!ObjectUtils.isEmpty(system) && !ObjectUtils.isEmpty(system.getUrlAddress())) {
+//                url = system.getUrlAddress();
+//            }
         }
         /**
-        *  1、带秘钥的情况 地址是用id和secret查base_system配的urlAddress
-        *  2、不带秘钥的情况 菜单类型页面 地址是用base_system的urlAddress
-        *  3、带秘钥的情况 菜单类型功能 是外部系统 地址是用配置文件里的地址
-        */
-        for(ModuleModel model: moduleList) {
-            if(!ObjectUtils.isEmpty(url)) {
-                model.setUrlAddress(url+"/"+model.getUrlAddress());
-            }
-            if(!ObjectUtils.isEmpty(model.getType()) && model.getType()==2) { // 菜单类型-页面
-                if(ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
+         *  1、带秘钥的情况 地址是用id和secret查base_system配的urlAddress
+         *  2、不带秘钥的情况 菜单类型页面 地址是用base_system的urlAddress
+         *  3、带秘钥的情况 菜单类型功能 是外部系统 地址是用配置文件里的地址
+         */
+
+        Map<String,SystemBaeModel> systemBaeModelMap = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
+        for (ModuleModel model : moduleList) {
+            SystemBaeModel currentModel=  systemBaeModelMap.get(model.getSystemId());
+
+            // 本平台
+            if (StringUtil.isEmpty(clientSecret)) {
+                if (!ObjectUtils.isEmpty(model.getType()) && model.getType() == 2) { // 菜单类型-页面
                     SystemEntity systemEntity = systemApi.getInfoById(model.getSystemId());
-                    if(!ObjectUtils.isEmpty(systemEntity) && !ObjectUtils.isEmpty(systemEntity.getUrlAddress())){
-                        model.setUrlAddress(systemEntity.getUrlAddress()+"/"+model.getUrlAddress());
+                    if (!ObjectUtils.isEmpty(systemEntity) && !ObjectUtils.isEmpty(systemEntity.getUrlAddress())) {
+                        model.setUrlAddress(systemEntity.getUrlAddress() + "/" + model.getUrlAddress());
                         // 在本平台打开采用外链+内嵌的形式
                         model.setType(7);
                         model.setLinkTarget("_self");
                     }
                 }
-            }
-            else if(model.getType()==3) { // 菜单类型-功能
-                if(!ObjectUtils.isEmpty(jsonObject.get("clientSecret"))) {
+            } else {
+                //其他平台
+                if (model.getType() == 3) { // 菜单类型-功能
+                    model.setType(7);
+                    model.setLinkTarget("_self");
                     String platUrl = configValueUtil.getPlatUrl();
-                    model.setUrlAddress(platUrl+"/"+model.getUrlAddress());
+                    model.setUrlAddress(platUrl + "/" + model.getUrlAddress());
+                }
+            }
+            if(ObjectUtil.isNotEmpty(currentModel)) {
+                InterfaceOauthEntity interfaceOauthEntity = map.get(currentModel.getInterfaceoauthId());
+                if (ObjectUtil.isNotEmpty(interfaceOauthEntity)) {
+                    String str = interfaceOauthEntity.getAppId() + ":" + interfaceOauthEntity.getAppSecret() + ":" + userInfo.getId();
+                    // 编码
+                    String encodedString = DesUtil.base64Encode(str);
+                    model.setKey(encodedString);
                 }
             }
         }
-        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList, null,null);
+        return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList, null, null);
     }
 
     @Override
@@ -282,6 +278,19 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                 String ids = String.join(",", objectIdAll);
                 JdbcUtil.creUpDe(new PrepSqlDTO(XSSEscape.escapeEmpty(SqlFrameFastUtil.AUTHOR_DEL.replace("{authorizeIds}", ids))).withConn(dataSourceUtils, null));
             } else {
+                String ids = String.join(",", objectIdAll);
+                if(!ObjectUtils.isEmpty(ids)){
+                    String[] split = ids.split(",");
+                    for(String objectId: split) {
+                        RoleEntity role = roleService.getById(objectId);
+                        if(!ObjectUtils.isEmpty(role) && !role.getEnCode().equals("TENANTADMIN")){
+                            QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.lambda().eq(AuthorizeEntity::getObjectId, objectId);
+                            queryWrapper.lambda().notIn(AuthorizeEntity::getItemType,"portal");
+                            authorizeService.remove(queryWrapper);
+                        }
+                    }
+                }
                 userService.delResourceByRole(saveBatchForm);
             }
 
@@ -336,7 +345,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                     entity.setItemType(type);
                     entity.setItemId(id);
                 }
-                if(!ObjectUtils.isEmpty(tenantId)){
+                if (!ObjectUtils.isEmpty(tenantId)) {
                     entity.setTenantId(tenantId);
                 }
                 entityList.add(entity);
@@ -378,8 +387,8 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     @Override
     public Boolean existByObjId(String objectId, String tenantId) {
         QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
-            queryWrapper.lambda().eq(AuthorizeEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
+            queryWrapper.lambda().eq(AuthorizeEntity::getTenantId, tenantId);
         }
         queryWrapper.lambda().eq(AuthorizeEntity::getObjectId, objectId);
         queryWrapper.lambda().eq(AuthorizeEntity::getItemType, "module");
@@ -462,12 +471,12 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
      */
     @Override
     @DS("")
-    public byte[] getCondition(AuthorizeConditionModel conditionModel) {
+    public byte[] getCondition(AuthorizeConditionModel conditionModel) throws Exception {
         QueryWrapper<T> queryWhere = new QueryWrapper<>();
         String moduleId = conditionModel.getModuleId();
         String tableName = conditionModel.getTableName();
         UserInfo userInfo = userProvider.get();
-        AuthorizeVO model = this.getAuthorize(true);
+        AuthorizeVO model = this.getAuthorize(true, "", "");
         List<ResourceModel> resourceList = model.getResourceList().stream().filter(m -> m.getModuleId().equals(moduleId)).collect(Collectors.toList());
         if (resourceList.size() == 0) {
             return null;
@@ -694,9 +703,9 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
      */
     @Override
     @DS("")
-    public byte[] getConditionSql(String moduleId, String tableName, QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder from, List<OnlineDynamicSqlModel> sqlModelList) {
+    public byte[] getConditionSql(String moduleId, String tableName, QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder from, List<OnlineDynamicSqlModel> sqlModelList) throws Exception {
         UserInfo userInfo = userProvider.get();
-        AuthorizeVO model = this.getAuthorize(true);
+        AuthorizeVO model = this.getAuthorize(true, "","" );
         List<ResourceModel> resourceList = model.getResourceList().stream().filter(m -> m.getModuleId().equals(moduleId)).collect(Collectors.toList());
         //未分配权限方案
         if (resourceList.size() == 0) {
@@ -905,8 +914,8 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
 
 
     @Override
-        public void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType) {
-        this.baseMapper.deleteByItemIdAndObjectIdInAndObjectType(itemId,Arrays.asList(objectIds), objectType);
+    public void removeByItemIdAndObjectIdInAndObjectType(String itemId, String[] objectIds, String objectType) {
+        this.baseMapper.deleteByItemIdAndObjectIdInAndObjectType(itemId, Arrays.asList(objectIds), objectType);
     }
 
     @Override

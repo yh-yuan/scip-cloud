@@ -1,5 +1,7 @@
 package scip;
 
+import com.alibaba.fastjson.JSON;
+import org.apache.camel.ProducerTemplate;
 import scip.annotation.HandleLog;
 import scip.base.LogSortEnum;
 import scip.base.UserInfo;
@@ -39,6 +41,9 @@ public class  RequestLogAspect {
 
     @DubboReference(async = true, check = false)
     private LogProvider logProvider;
+
+    @Autowired
+    private ProducerTemplate producerTemplate;
 
 
     @Pointcut("!execution(* scip.*.LoginController.login(..)) && (execution(* scip.controller.*.*(..))  || execution(* scip.*.controller.*.*(..)))")
@@ -152,10 +157,12 @@ public class  RequestLogAspect {
             } else {
                 entity.setJsons(requestMethod + "应用【" + JsonUtil.getObjectToString(arg) + "】【" + obj + "】" );
             }
+            log.info("请求参数: \n" + JSON.toJSONString(arg));
         } catch (Exception e) {
             entity.setJsons(requestMethod + "应用【" + arg + "】【" + obj + "】" );
         }
-        logProvider.writeLogRequest(entity);
+        producerTemplate.asyncSendBody("direct:operation-log", JSON.toJSONString(entity));
+        //logProvider.writeLogRequest(entity);
     }
 }
 

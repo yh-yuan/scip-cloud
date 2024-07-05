@@ -580,7 +580,7 @@ public class TenantUserController {
         for (UserRelationEntity ure : userRelationService.list(roleQuery)) {
             roleIdList.add(ure.getObjectId());
         }
-        entity.setHeadIcon(UploaderUtil.uploaderImg(entity.getHeadIcon()));
+        entity.setHeadIcon(entity.getHeadIcon());
         // 得到组织树
         UserInfoVO vo = JsonUtilEx.getJsonToBeanEx(entity, UserInfoVO.class);
         vo.setRoleId(String.join(",", roleIdList));

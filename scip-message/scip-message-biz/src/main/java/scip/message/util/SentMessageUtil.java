@@ -792,6 +792,7 @@ public class SentMessageUtil {
                         }
                         break;
                     default:
+                        WebHookUtil.sendPostByMap(accountEntity.getWebhookAddress(),parameterMap);
                         break;
                 }
             }else {
@@ -1045,6 +1046,8 @@ public class SentMessageUtil {
         for(String key:paramMap.keySet()){
             if(key.contains(templateId)){
                 map.put(key.substring(templateId.length()),paramMap.get(key));
+            }else{
+                map.put(key,paramMap.get(key));
             }
         }
         return map;

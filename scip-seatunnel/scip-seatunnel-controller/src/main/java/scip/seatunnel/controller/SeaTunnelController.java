@@ -2,28 +2,20 @@ package scip.seatunnel.controller;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import lombok.extern.log4j.Log4j;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
-import scip.base.DataSourceApi;
-import scip.database.model.entity.DbLinkEntity;
-import scip.database.util.ConnUtil;
+
+import scip.seatunnel.entity.BaseDblink;
+import scip.seatunnel.mapper.BaseDblinkMapper;
 import scip.seatunnel.model.JobState;
 import scip.seatunnel.model.Params;
 import scip.util.JsonUtil;
 import scip.util.StringUtil;
 import scip.util.wxutil.HttpUtil;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import javax.annotation.Resource;
+import java.sql.*;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -32,26 +24,24 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/seaTunnel")
-@Log4j
 public class SeaTunnelController {
 
-    @Qualifier("scip.base.DataSourceApi")
-    @Autowired
-    DataSourceApi dataSourceApi;
+    @Resource
+    BaseDblinkMapper baseDblinkMapper;
 
-    @Value("${config.file-storage.seatunnel.url}")
+//    @Value("${config.file-storage.seatunnel.url}")
     private String serverUrl;  // "http://192.168.123.11:5801"
 
-    @Value("${xxl.admin.register.log-query-address}")
-    private String xxlJobLogUrl;
+//    @Value("${xxl.admin.register.log-query-address}")
+//    private String xxlJobLogUrl;
 
-    @Value("${config.file-storage.minio[0].end-point}")
+//    @Value("${config.file-storage.minio[0].end-point}")
     private String minioEndpoint;
 
-    @Value("${config.file-storage.minio[0].access-key}")
+//    @Value("${config.file-storage.minio[0].access-key}")
     private String minioAccessKey;
 
-    @Value("${config.file-storage.minio[0].secret-key}")
+//    @Value("${config.file-storage.minio[0].secret-key}")
     private String minioSecretKey;
     private final ConcurrentHashMap<Long, JobState> sharedMap = new ConcurrentHashMap<>();
     private final Map<String, String> dbTypeMap = new HashMap<String, String>() {
@@ -66,14 +56,19 @@ public class SeaTunnelController {
         if (StringUtil.isEmpty(params.getDblinkId())) {
             return ActionResult.fail("数据库id不能为空");
         }
-        if (StringUtil.isEmpty(params.getTaskId())) {
-            return ActionResult.fail("taskId不能为空");
-        }
-        DbLinkEntity entity = dataSourceApi.getInfo(params.getDblinkId());
-        List<String> allTables = dataSourceApi.getAllTables(params.getDblinkId());
+
+//        DbLinkEntity entity = dataSourceApi.getInfo(params.getDblinkId());
+//        List<String> allTables = dataSourceApi.getAllTables(params.getDblinkId());
 //        List<String> allTables = Arrays.asList("base_dblink", "base_module");
-        String url = ConnUtil.getUrl(entity);
-        String obj = JsonUtil.getObjectToString(JsonGenerate(allTables, entity, url));
+        BaseDblink baseDblink = baseDblinkMapper.selectByPrimaryKey(params.getDblinkId());
+
+        String url = "jdbc:mysql://"
+                + baseDblink.getFHost() + ":"
+                + baseDblink.getFPort() + "/"
+                + baseDblink.getFServicename()
+                + "?user=" + baseDblink.getFUsername() + "&password=" + baseDblink.getFPassword();
+        List<String> allTables = getTables(url, baseDblink.getFUsername(), baseDblink.getFPassword());
+        String obj = JsonUtil.getObjectToString(JsonGenerate(allTables, baseDblink, url));
 
         JSONObject jsonObject = HttpUtil.httpRequest(serverUrl + "/hazelcast/rest/maps/submit-job", "POST", obj);
 
@@ -84,60 +79,74 @@ public class SeaTunnelController {
         return ActionResult.success(jsonObject);
     }
 
+    private static List<String> getTables(String url, String user, String password) {
+
+        try (Connection conn = DriverManager.getConnection(url, user, password)) {
+            DatabaseMetaData meta = conn.getMetaData();
+//            ResultSet rs = meta.getTables(null, null, "%", new String[]{"TABLE"});
+            ResultSet rs = meta.getTables(null, null, "%", new String[]{"TABLE", "VIEW", "SYSTEM TABLE", "GLOBAL TEMPORARY", "LOCAL TEMPORARY", "ALIAS", "SYNONYM"});
+
+            while (rs.next()) {
+                System.out.println(rs.getString("TABLE_NAME"));
+            }
+
+            rs.close();
+            return null;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return java.util.Collections.emptyList();
+    }
+
     @GetMapping("/runningJobs")
     public ActionResult runningJobs() {
         JSONObject jsonObject = HttpUtil.httpRequest(serverUrl + "/hazelcast/rest/maps/running-jobs", "GET", "");
-
-//        JSONArray jobResult = getJobResult(serverUrl + "/hazelcast/rest/maps/running-jobs");
-//        if (jobResult.isEmpty()) {
-//            return ActionResult.fail("");
-//        }
         return ActionResult.success(jsonObject);
     }
-
-    @GetMapping("/testCheckJobState")
-    @Scheduled(cron = "0 0/5 * * * ?") // 每5分钟执行一次，cron表达式
-    private void checkJobState() {
-        if (sharedMap.size() > 1000) {
-            log.error("任务Map过大，请检查");
-        }
-        try {
-            JSONObject result = HttpUtil.httpRequest(serverUrl + "/hazelcast/rest/maps/finished-jobs", "GET", null);
-            JSONArray jobResultArr = result.getJSONArray("list");
-            for (int i = 0; i < jobResultArr.size(); i++) {
-                // 获取第i个元素
-                JSONObject jsonObject = jobResultArr.getJSONObject(i);
-                String jobId = jsonObject.getString("jobId");
-
-                long lJobId = Long.parseLong(jobId);
-                JobState jobState = sharedMap.get(lJobId);
-                if (jobState != null) {
-                    //读取
-                    String jobStatus = jsonObject.getString("jobStatus");
-                    String errorMsg = jsonObject.getString("errorMsg");
-                    String metrics = jsonObject.getString("metrics");
-
-                    //写入日志参数
-                    JSONObject requestBody = new JSONObject();
-                    requestBody.put("jobConfig", jobState.getJobConfig());
-                    int code = 200;
-                    String msg = metrics + " 创建时间:" + jsonObject.getString("createTime") + " 结束时间:" + jsonObject.getString("finishTime");
-                    if (!jobStatus.equals("FINISHED")) {
-                        code = 0;
-                        msg += " error: " + errorMsg;
-                    }
-                    requestBody.put("code", code);
-                    requestBody.put("msg", msg);
-                    HttpUtil.httpRequest(xxlJobLogUrl + "/write/" + jobState.getTaskId(), "POST", requestBody.toString());
-
-                    sharedMap.remove(lJobId);
-                }
-            }
-        } catch (Exception e) {
-
-        }
-
-    }
+// 写xxljob 暂时未实现
+//    @GetMapping("/testCheckJobState")
+//    @Scheduled(cron = "0 0/5 * * * ?") // 每5分钟执行一次，cron表达式
+//    private void checkJobState() {
+//        if (sharedMap.size() > 1000) {
+//            log.error("任务Map过大，请检查");
+//        }
+//        try {
+//            JSONObject result = HttpUtil.httpRequest(serverUrl + "/hazelcast/rest/maps/finished-jobs", "GET", null);
+//            JSONArray jobResultArr = result.getJSONArray("list");
+//            for (int i = 0; i < jobResultArr.size(); i++) {
+//                // 获取第i个元素
+//                JSONObject jsonObject = jobResultArr.getJSONObject(i);
+//                String jobId = jsonObject.getString("jobId");
+//
+//                long lJobId = Long.parseLong(jobId);
+//                JobState jobState = sharedMap.get(lJobId);
+//                if (jobState != null) {
+//                    //读取
+//                    String jobStatus = jsonObject.getString("jobStatus");
+//                    String errorMsg = jsonObject.getString("errorMsg");
+//                    String metrics = jsonObject.getString("metrics");
+//
+//                    //写入日志参数
+//                    JSONObject requestBody = new JSONObject();
+//                    requestBody.put("jobConfig", jobState.getJobConfig());
+//                    int code = 200;
+//                    String msg = metrics + " 创建时间:" + jsonObject.getString("createTime") + " 结束时间:" + jsonObject.getString("finishTime");
+//                    if (!jobStatus.equals("FINISHED")) {
+//                        code = 0;
+//                        msg += " error: " + errorMsg;
+//                    }
+//                    requestBody.put("code", code);
+//                    requestBody.put("msg", msg);
+//                    HttpUtil.httpRequest(xxlJobLogUrl + "/write/" + jobState.getTaskId(), "POST", requestBody.toString());
+//
+//                    sharedMap.remove(lJobId);
+//                }
+//            }
+//        } catch (Exception e) {
+//
+//        }
+//
+//    }
 
     @GetMapping("/jobStatus")
     public ActionResult JobStatus() {
@@ -155,7 +164,7 @@ public class SeaTunnelController {
         return ActionResult.success(jsonObject);
     }
 
-    private JSONObject JsonGenerate(List<String> allTables, DbLinkEntity entity, String jdbcUrl) {
+    private JSONObject JsonGenerate(List<String> allTables, BaseDblink baseDblink, String jdbcUrl) {
 
 
         JSONObject root = new JSONObject();
@@ -163,28 +172,28 @@ public class SeaTunnelController {
 
         root.put("env", JSONObject.parse("{\"job.mode\":\"batch\",\"parallelism\":1}"));
         JSONArray source = new JSONArray();
-        source.add(sourceGenerate(allTables, entity, jdbcUrl));
+        source.add(sourceGenerate(allTables, baseDblink, jdbcUrl));
         root.put("source", source);
         JSONArray sink = new JSONArray();
-        sink.add(sinkGenerate(entity.getId()));
+        sink.add(sinkGenerate(baseDblink.getFId()));
         root.put("sink", sink);
 
         return root;
     }
 
-    private JSONObject sourceGenerate(List<String> allTables, DbLinkEntity entity, String jdbcUrl) {
+    private JSONObject sourceGenerate(List<String> allTables, BaseDblink baseDblink, String jdbcUrl) {
 
         JSONObject source = new JSONObject();
         source.put("plugin_name", "Jdbc");
         source.put("url", jdbcUrl);
-        source.put("driver", dbTypeMap.get(entity.getDbType()));
-        source.put("user", entity.getUserName());
-        source.put("password", entity.getPassword());
+        source.put("driver", dbTypeMap.get(baseDblink.getFDbtype()));
+        source.put("user", baseDblink.getFUsername());
+        source.put("password", baseDblink.getFPassword());
         source.put("table_list", new JSONArray());
         JSONArray table_list = (JSONArray) source.get("table_list");
         for (String table : allTables) {
 
-            table_list.add(new JSONObject().fluentPut("table_path", entity.getDbName() + "." + table));
+            table_list.add(new JSONObject().fluentPut("table_path", baseDblink.getFServicename() + "." + table));
         }
 
         return source;

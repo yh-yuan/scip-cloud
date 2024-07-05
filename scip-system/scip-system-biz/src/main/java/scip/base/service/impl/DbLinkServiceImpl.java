@@ -147,6 +147,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
         transform.put("Oracle", new String[]{"oracle", "oracle.jdbc.driver.OracleDriver"});
         transform.put("PostgreSQL", new String[]{"postgresql", "org.postgresql.Driver"});
         transform.put("SQLServe", new String[]{"sqlserver", "com.microsoft.sqlserver.jdbc.SQLServerDriver"});
+        transform.put("DM", new String[]{"dm", "dm.jdbc.driver.DmDriver"});
+
         String url = ConnUtil.getUrl(entity);
         String[] typeStr = transform.get(entity.getDbType());
         DatasourceDTO datasource = new DatasourceDTO();

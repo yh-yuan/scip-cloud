@@ -40,8 +40,8 @@ public interface AuthApi {
      * @return
      */
     @ApiOperation("获取用户登录信息")
-    @RequestMapping(value = "/CurrentUser", method = {RequestMethod.GET})
-     ActionResult<PcUserVO> currentUser(String type) throws LoginException;
+    @PostMapping(value = "/currentUserBySystem")
+     ActionResult<PcUserVO> currentUserBySystem(@RequestParam(name = "type", required = false) String type, @RequestParam(name = "appId", required = false) String appId, @RequestParam(name = "appSecret", required = false) String appSecret) throws LoginException;
 
     /**
      * 换取token
@@ -52,14 +52,14 @@ public interface AuthApi {
     @PostMapping(value = "/getTokenByKey")
     ActionResult getTokenByKey(String key) throws LoginException;
 
-
     /**
-     * 换取用户信息
-     * @param token 用户令牌
+     * 换取token
+     *
      * @return
-     * @throws LoginException
      */
-    @ApiOperation("换取用户信息")
-    @PostMapping(value = "/tokenParse")
-     ActionResult<JwtVO> tokenParse(@RequestBody  String token) ;
+    @ApiOperation("根据密匙换取token")
+    @RequestMapping(value = "/exchangeTokenOnKey", method = {RequestMethod.POST})
+    ActionResult exchangeTokenOnKey(String key) throws LoginException;
+
+
 }

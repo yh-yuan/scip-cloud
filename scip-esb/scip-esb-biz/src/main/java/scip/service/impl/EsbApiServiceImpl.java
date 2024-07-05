@@ -63,6 +63,12 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
     @Value("${esb.es.addr}")
     private String ES_ADDR;
 
+    @Value("${esb.es.username}")
+    private String username;
+
+    @Value("${esb.es.password}")
+    private String password;
+
     private List<Integer> httpStatusSuccess = Arrays.stream(HttpStatus.values()).filter(status -> status.value() >= 200 && status.value() < 300).map(HttpStatus::value).sorted().collect(ArrayList::new, ArrayList::add, ArrayList::addAll);
 
     @Resource
@@ -129,6 +135,7 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
 
         JSONObject jwtKeyStr = new JSONObject();
         jwtKeyStr.put("key", jwtKey);
+        jwtKeyStr.put("header", "jwt");
 
         plugins.put("jwt-auth", jwtKeyStr);
         jsonObject.put("plugins", plugins);
@@ -280,6 +287,10 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
      * @throws Exception
      */
     String publishTask(String token, JSONObject jsonObject) throws Exception {
+        log.info("*********************************PUBLISH_Host："+PUBLISH_Host);
+        log.info("*********************************PUBLISH_URI："+PUBLISH_URI);
+        log.info("*********************************LOGIN_URI："+LOGIN_URI);
+        log.info("*********************************LOGIN_Host："+LOGIN_Host);
         Map<String, String> headers = new HashMap<>(16);
         headers.put("Content-Type", "application/json; charset=UTF-8");
         headers.put("Authorization", token);
@@ -372,6 +383,12 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
         elasticsearch.put("name", "elasticsearch-logger");
         elasticsearch.put("include_req_body", true);
         elasticsearch.put("include_resp_body", true);
+
+        JSONObject auth = new JSONObject();
+        auth.put("username", username);
+        auth.put("password", password);
+        elasticsearch.put("auth",auth);
+        log.info("ES账号登录：{}，{}，{}", elasticsearch.toJSONString(),username,password);
         return elasticsearch;
     }
 
@@ -384,6 +401,7 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
     JSONObject jwt(String jwtKey) {
         if (StrUtil.isNotBlank(jwtKey)) {
             JSONObject jwt = new JSONObject();
+            jwt.put("header", "jwt");
             jwt.put("key", jwtKey);
             //JWT 鉴权插件
             return jwt;

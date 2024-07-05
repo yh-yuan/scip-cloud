@@ -2,6 +2,7 @@ package scip.message;
 
 import scip.base.UserInfo;
 import scip.message.fallback.SentMessageApiFallback;
+import scip.message.model.SentFlowMessageModel;
 import scip.message.model.SentMessageForm;
 import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -28,6 +29,14 @@ public interface SentMessageApi {
      */
     @PostMapping
     void sendMessage(@RequestBody SentMessageForm sentMessageForm);
+    /**
+     * 发送消息
+     *
+     * @param flowMessageModel
+     * @return
+     */
+    @PostMapping("/sentMessageByType")
+    void sentMessageByType(@RequestBody SentFlowMessageModel flowMessageModel);
 
     /**
      * 发送消息

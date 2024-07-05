@@ -1,6 +1,5 @@
 package scip.permission.controller;
 
-import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -11,17 +10,11 @@ import scip.base.entity.*;
 import scip.base.model.base.SystemBaeModel;
 import scip.base.model.button.ButtonModel;
 import scip.base.model.column.ColumnModel;
-import scip.base.model.dictionarytype.DictionaryTypeCrForm;
-import scip.base.model.dictionarytype.DictionaryTypeListVO;
-import scip.base.model.dictionarytype.DictionaryTypeModel;
-import scip.base.model.dictionarytype.DictionaryTypeUpForm;
 import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
-import scip.base.vo.ListVO;
 import scip.constant.MsgCode;
-import scip.exception.DataException;
 import scip.permission.AuthorizeApi;
 import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
@@ -31,16 +24,12 @@ import scip.permission.model.authorize.*;
 import scip.permission.model.columnspurview.ColumnsPurviewUpForm;
 import scip.permission.service.*;
 import scip.util.*;
-import scip.util.enums.DictionaryDataEnum;
 import scip.util.treeutil.ListToTreeUtil;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -109,8 +98,8 @@ public class AuthorizeController implements AuthorizeApi {
      */
     @ApiOperation("获取岗位/角色/用户权限树形结构")
     @PostMapping("/Data/{objectId}/Values")
-    public ActionResult<AuthorizeDataReturnVO> getValuesData(@PathVariable("objectId") String objectId, @RequestBody DataValuesQuery dataValuesQuery) {
-        AuthorizeVO authorizeModel = authorizeService.getAuthorize(true);
+    public ActionResult<AuthorizeDataReturnVO> getValuesData(@PathVariable("objectId") String objectId, @RequestBody DataValuesQuery dataValuesQuery) throws Exception {
+        AuthorizeVO authorizeModel = authorizeService.getAuthorize(true, "", "");
         UserInfo userInfo = userProvider.get();
         if(!ObjectUtils.isEmpty(userInfo.getTenantId())){
             List<ButtonModel> buttonList = authorizeService.findButtonAdminByTenant("1", userInfo.getTenantId());
@@ -807,9 +796,17 @@ public class AuthorizeController implements AuthorizeApi {
 
     @Override
     @GetMapping("/getAuthorize")
-    public AuthorizeVO getAuthorize(boolean isCache) {
-        return authorizeService.getAuthorize(isCache);
+    public AuthorizeVO getAuthorize(boolean isCache) throws Exception {
+        return authorizeService.getAuthorize(isCache,"","");
     }
+
+
+    @Override
+    @GetMapping("/getAuthorizeBySystem")
+    public AuthorizeVO getAuthorizeBySystem(@RequestParam("isCache") boolean isCache,@RequestParam("appId") String appId,@RequestParam("clientSecret") String clientSecret) throws Exception {
+        return authorizeService.getAuthorize(isCache,appId,clientSecret);
+    }
+
 
     @Override
     @PostMapping("/getConditionSql")
@@ -820,7 +817,7 @@ public class AuthorizeController implements AuthorizeApi {
 
     @Override
     @PostMapping("/getCondition")
-    public byte[] getCondition(@RequestBody AuthorizeConditionModel conditionModel) {
+    public byte[] getCondition(@RequestBody AuthorizeConditionModel conditionModel) throws Exception {
         return authorizeService.getCondition(conditionModel);
     }
 

@@ -4,59 +4,41 @@
 package scip.message.controller;
 
 import com.alibaba.fastjson.JSONObject;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
-
+import scip.base.UserInfo;
 import scip.base.vo.PageListVO;
 import scip.base.vo.PaginationVO;
-import scip.base.UserInfo;
-import scip.base.vo.DownloadVO;
 import scip.config.ConfigValueUtil;
-import scip.constant.MsgCode;
-import scip.emnus.ModuleTypeEnum;
 import scip.exception.DataException;
+import scip.message.AccountConfigApi;
 import scip.message.entity.AccountConfigEntity;
 import scip.message.entity.MessageDataTypeEntity;
-import scip.message.enums.MessageTypeEnum;
+import scip.message.entity.SendConfigTemplateEntity;
 import scip.message.model.EmailModel;
-import scip.message.model.accountconfig.*;
+import scip.message.model.accountconfig.AccountConfigForm;
+import scip.message.model.accountconfig.AccountConfigInfoVO;
+import scip.message.model.accountconfig.AccountConfigListVO;
+import scip.message.model.accountconfig.AccountConfigPagination;
+import scip.message.model.sendconfigtemplate.SendConfigTemplateInfoVO;
 import scip.message.service.AccountConfigService;
 import scip.message.service.MessageDataTypeService;
 import scip.message.service.SendConfigTemplateService;
-
 import scip.message.util.EmailUtil;
-
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
-
+import scip.util.*;
 import scip.util.third.DingTalkUtil;
 import scip.util.third.QyWebChatUtil;
 import scip.util.wxutil.HttpUtil;
-import org.springframework.http.MediaType;
-import org.springframework.transaction.annotation.Transactional;
-import scip.base.entity.ProvinceEntity;
-
-import scip.util.*;
-
-import scip.base.vo.ListVO;
-import scip.util.context.SpringContext;
-import cn.hutool.core.util.ObjectUtil;
-import lombok.extern.slf4j.Slf4j;
-import lombok.Cleanup;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.stream.Collectors;
 import java.util.*;
 
 
@@ -72,7 +54,7 @@ import java.util.*;
 @RestController
 @Api(tags = "账号配置功能", value = "AccountConfig")
 @RequestMapping("/AccountConfig")
-public class AccountConfigController {
+public class AccountConfigController implements AccountConfigApi {
 
 
 
@@ -91,6 +73,7 @@ public class AccountConfigController {
     private MessageDataTypeService messageDataTypeService;
     @Autowired
     private SendConfigTemplateService sendConfigTemplateService;
+
 
     /**
      * 列表
@@ -187,6 +170,29 @@ public class AccountConfigController {
         AccountConfigInfoVO vo = JsonUtil.getJsonToBean(entity, AccountConfigInfoVO.class);
         return ActionResult.success(vo);
     }
+    //    openfegin 调用   勿删！
+    /**
+     *  根据code获取信息
+     *
+     * @param enCode
+     * @return
+     */
+    @Override
+    @PostMapping("/infoByCode")
+    public AccountConfigInfoVO infoByCode(@RequestBody String enCode) {
+        AccountConfigEntity entity = accountConfigService.getInfoByCode(enCode);
+        AccountConfigInfoVO vo = JsonUtil.getJsonToBean(entity, AccountConfigInfoVO.class);
+        return vo;
+    }
+
+
+    @Override
+    @PostMapping("/infoByAccountId")
+    public List<SendConfigTemplateInfoVO> infoByAccountId(@RequestBody String accountId) {
+        List<SendConfigTemplateEntity> detailListByAccoutId = sendConfigTemplateService.getDetailListByAccoutId(accountId);
+          List<SendConfigTemplateInfoVO> vo=JsonUtil.getJsonToList(detailListByAccoutId,SendConfigTemplateInfoVO.class);
+        return vo;
+    }
 
     /**
      * 表单信息(详情页)
@@ -200,7 +206,7 @@ public class AccountConfigController {
         AccountConfigInfoVO vo = JsonUtil.getJsonToBean(entity, AccountConfigInfoVO.class);
         return ActionResult.success(vo);
     }
-
+// end
 
     /**
      * 更新

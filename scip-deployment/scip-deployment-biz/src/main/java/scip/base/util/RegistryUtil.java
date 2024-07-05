@@ -5,10 +5,7 @@ import com.alibaba.nacos.api.NacosFactory;
 import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
-import com.jcraft.jsch.Channel;
-import com.jcraft.jsch.ChannelSftp;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.Session;
+import com.jcraft.jsch.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpResponse;
@@ -125,29 +122,48 @@ public class RegistryUtil {
         return false;
     }
 
-    public static void restartService(String remoteServiceName, String taskId) throws Exception {
+    /**
+     * 重启远程服务。
+     * 通过执行命令行指令来重启指定的远程服务，并通过FTP密码授权。
+     * 使用Runtime.getRuntime().exec()执行命令，并捕获命令执行的结果。
+     *
+     * @param ftpAddr 远程服务器地址。
+     * @param remoteServiceName 需要重启的远程服务名称。
+     * @param ftpUserName FTP用户名，用于sudo权限验证。
+     * @param ftpPassword FTP密码，用于sudo权限验证。
+     * @param taskId 任务ID，用于日志记录和问题追踪。
+     * @throws Exception 如果服务重启失败或出现其他异常。
+     */
+    public static void restartService(String ftpAddr, String remoteServiceName, String ftpUserName, String ftpPassword, String taskId) throws Exception {
         int status = 0;
         String remark = "成功";
-        try {
-            // 构建重启服务的命令
-            String command = "sudo systemctl restart " + remoteServiceName;
-            // 执行命令并捕捉输出
-            Process process = Runtime.getRuntime().exec(command);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-//                System.out.println(line); // 打印命令输出
-//                log.info("打印命令输出:"+line);
-            }
+        int port = 22; // SSH 端口，默认是22
+        String command = "echo "+ftpPassword+" | sudo -S systemctl restart "+remoteServiceName+".service";
 
-            int exitCode = process.waitFor();
-            if (exitCode == 0) {
-//                log.info("服务重启成功！");
-                status = 1;
-            } else {
-                log.error(RegistryUtil.recordJson(taskId, "", 0, "服务重启失败，退出码：" + exitCode)+"");
-                throw new Exception("服务重启失败，退出码：" + exitCode);
+        try {
+            JSch jsch = new JSch();
+            Session session = jsch.getSession(ftpUserName, ftpAddr, port);
+            session.setPassword(ftpPassword);
+            session.setConfig("StrictHostKeyChecking", "no");
+            session.connect();
+
+            // 执行命令
+            StringBuffer output = new StringBuffer();
+            ChannelExec exec = (ChannelExec) session.openChannel("exec");
+            exec.setCommand(command);
+            exec.setErrStream(System.err);
+            exec.setOutputStream(System.out);
+            exec.setInputStream(null);
+            exec.connect();
+
+            // 等待命令执行完毕
+            while (!exec.isClosed()) {
+                Thread.sleep(100);
             }
+            status=1;
+            exec.disconnect();
+            session.disconnect();
+
         } catch (Exception e) {
             e.printStackTrace();
             remark = e.getMessage();
@@ -158,6 +174,7 @@ public class RegistryUtil {
         if(status==0){
             throw new Exception("服务重启失败！");
         }
+
     }
 
     public static ServModel dataFill(Instance instance, Object accessToken, String serviceName, String nacosAddr, String namespace, boolean enabled) {
@@ -248,7 +265,7 @@ public class RegistryUtil {
         int status = 0;
         String remark = "附件上传成功";
         if(ObjectUtils.isEmpty(user) || ObjectUtils.isEmpty(password) || ObjectUtils.isEmpty(host) || ObjectUtils.isEmpty(port)
-                || ObjectUtils.isEmpty(file) || ObjectUtils.isEmpty(remoteDir) || ObjectUtils.isEmpty(fileName) ){
+                || ObjectUtils.isEmpty(file) || ObjectUtils.isEmpty(remoteDir) || ObjectUtils.isEmpty(fileName)) {
             log.error(RegistryUtil.recordJson(taskId, "", 0, "缺少请求参数")+"");
             registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"上传附件",status,"缺少请求参数"));
             throw new Exception("缺少请求参数");

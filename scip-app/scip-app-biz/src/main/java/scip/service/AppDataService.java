@@ -83,6 +83,6 @@ public interface AppDataService extends IService<AppDataEntity> {
      * @param type 类型
      * @return
      */
-    List<AppDataListAllVO> getDataList(String type);
+    List<AppDataListAllVO> getDataList(String type) throws Exception;
 
 }

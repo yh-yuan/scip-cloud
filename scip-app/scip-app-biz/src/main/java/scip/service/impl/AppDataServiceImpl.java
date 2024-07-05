@@ -150,7 +150,7 @@ public class AppDataServiceImpl extends ServiceImpl<AppDataMapper, AppDataEntity
     }
 
     @Override
-    public List<AppDataListAllVO> getDataList(String type) {
+    public List<AppDataListAllVO> getDataList(String type) throws Exception {
         List<AppDataEntity> dataList = getList(type);
         AuthorizeVO authorizeModel = authorizeApi.getAuthorize(true);
         List<ModuleModel> buttonList = authorizeModel.getModuleList();

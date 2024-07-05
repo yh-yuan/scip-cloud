@@ -273,7 +273,7 @@ public class SysconfigServiceImpl extends ServiceImpl<SysconfigMapper, SysConfig
                 list = JsonUtil.getJsonToList(String.valueOf(redisUtil.getString(cacheKey)), SysConfigEntity.class);
             } else {
                 QueryWrapper<SysConfigEntity> queryWrapper = new QueryWrapper<>();
-                list = this.list(queryWrapper).stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())&&t.getTenantId()==null).collect(Collectors.toList());
+                list = this.list(queryWrapper).stream().filter(t -> !"QYHConfig".equals(t.getCategory()) && !"MPConfig".equals(t.getCategory())).collect(Collectors.toList());
                 if(list.size()>0) {
                     redisUtil.insert(cacheKey, JsonUtil.getObjectToString(list));
                 }

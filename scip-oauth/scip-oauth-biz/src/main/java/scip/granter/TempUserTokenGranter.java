@@ -1,10 +1,15 @@
 package scip.granter;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.ObjectUtils;
 import scip.base.ActionResult;
 import scip.base.UserInfo;
 import scip.consts.DeviceType;
 import scip.exception.LoginException;
 import scip.granter.AbstractTokenGranter;
+import scip.permission.entity.TenantInfoEntity;
+import scip.permission.mapper.TenantInfoMapper;
+import scip.service.impl.UserDetailsByUserAccountServiceImpl;
 import scip.service.impl.UserDetailsByUserIdServiceImpl;
 import scip.model.BaseSystemInfo;
 import scip.model.LoginVO;
@@ -37,7 +42,8 @@ public class TempUserTokenGranter extends AbstractTokenGranter {
         super(URL_LOGIN);
     }
 
-
+    @Autowired
+    private TenantInfoMapper tenantInfoMapper;
     /**
      *
      * @param loginParameters {userId, tenantId}
@@ -47,29 +53,49 @@ public class TempUserTokenGranter extends AbstractTokenGranter {
      */
     @Override
     public ActionResult granter(Map<String, String> loginParameters) throws LoginException {
-        String token = loginParameters.get("token");
-        //验证是否由内部发起
-        if(!UserProvider.isValidInnerToken(token)){
-            throw new LoginException("不允许访问此登录接口");
-        }
+//        String token = loginParameters.get("token");
+        //todo验证是否由内部发起
+//        if(!UserProvider.isValidInnerToken(token)){
+//            throw new LoginException("不允许访问此登录接口");
+//        }
         String userId = loginParameters.get("userId");
         String tenantId = loginParameters.get("tenantId");
-        //尝试获取已经登录的用户信息
-        UserInfo userInfo = UserProvider.getUser(userId, tenantId);
-        if(userInfo.getUserId() != null){
-            return ActionResult.success(getLoginVo(userInfo));
-        }
-        userInfo = new UserInfo();
-        userInfo.setUserAccount(tenantId);
+        String loginName=loginParameters.get("userName");
+//        //尝试获取已经登录的用户信息
+//        UserInfo userInfo = UserProvider.getUser(userId, tenantId);
+//        if(userInfo.getUserId() != null){
+//            return ActionResult.success(getLoginVo(userInfo));
+//        }
+//        userInfo = new UserInfo();
+        UserInfo   userInfo = new UserInfo();
+//        userInfo.setUserAccount(tenantId);
         userInfo.setUserId(userId);
+        userInfo.setTenantId(tenantId);
+        userInfo.setUserAccount(loginName);
         //切换租户
         switchTenant(userInfo);
-        //获取系统配置
-        BaseSystemInfo baseSystemInfo = getSysconfig(userInfo);
+        //获取系统配置及租户信息
+        BaseSystemInfo baseSystemInfo=new BaseSystemInfo();
+        if(!ObjectUtils.isEmpty(userInfo) && !ObjectUtils.isEmpty(userInfo.getTenantId())){
+            TenantInfoEntity tenantInfo = tenantInfoMapper.queryTenantInfo(userInfo.getTenantId());
+            if(!ObjectUtils.isEmpty(tenantInfo)){
+                userInfo.setTenantName(tenantInfo.getFFullName());
+                userInfo.setTenantCode(tenantInfo.getFEnCode());
+                baseSystemInfo = getSysconfig(userInfo);
+            }
+        }else{
+            baseSystemInfo = getSysconfig();
+        }
+
+
         //登录账号
         super.loginAccount(userInfo, baseSystemInfo);
         //返回登录信息
         LoginVO loginResult = getLoginVo(userInfo);
+        if(!ObjectUtils.isEmpty(loginParameters.get("client_id"))){
+            loginResult.setClientId(loginParameters.get("client_id"));
+            loginResult.setClientSecret(loginParameters.get("client_secret"));
+        }
         return ActionResult.success(loginResult);
     }
 
@@ -119,6 +145,7 @@ public class TempUserTokenGranter extends AbstractTokenGranter {
 
     @Override
     protected String getUserDetailKey() {
-        return UserDetailsByUserIdServiceImpl.USER_TYPE;
+        return UserDetailsByUserAccountServiceImpl.USER_TYPE;
+//        return UserDetailsByUserIdServiceImpl.USER_TYPE;
     }
 }

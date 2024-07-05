@@ -9,6 +9,7 @@ import scip.base.mapper.InterfaceOauthMapper;
 import scip.base.model.InterfaceOauth.PaginationOauth;
 import scip.base.service.InterfaceOauthService;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.util.DateUtil;
 import scip.util.RandomUtil;
 import scip.util.StringUtil;
@@ -111,9 +112,8 @@ public class InterfaceOauthServiceImpl extends ServiceImpl<InterfaceOauthMapper,
     }
 
     @Override
-    public List<InterfaceOauthEntity> getListByIds(List<String> ids) {
+    public List<InterfaceOauthEntity> getListByIds() {
         QueryWrapper<InterfaceOauthEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().in(InterfaceOauthEntity::getId, ids);
         return this.list(queryWrapper);
     }
 }

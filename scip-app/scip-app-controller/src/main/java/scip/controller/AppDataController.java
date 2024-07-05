@@ -105,7 +105,7 @@ public class AppDataController implements AppApi {
      */
     @ApiOperation("所有应用")
     @GetMapping("/getDataList")
-    public ActionResult getAllList() {
+    public ActionResult getAllList() throws Exception {
         List<AppDataListAllVO> result = appDataService.getDataList("2");
         ListVO listVO = new ListVO();
         listVO.setList(result);

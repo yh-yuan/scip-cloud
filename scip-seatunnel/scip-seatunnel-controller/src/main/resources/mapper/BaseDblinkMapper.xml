@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.seatunnel.mapper.BaseDblinkMapper">
+  <resultMap id="BaseResultMap" type="scip.seatunnel.entity.BaseDblink">
+    <!--@mbg.generated-->
+    <!--@Table base_dblink-->
+    <id column="F_Id" jdbcType="VARCHAR" property="fId" />
+    <result column="F_FullName" jdbcType="VARCHAR" property="fFullname" />
+    <result column="F_DbType" jdbcType="VARCHAR" property="fDbtype" />
+    <result column="F_Host" jdbcType="VARCHAR" property="fHost" />
+    <result column="F_Port" jdbcType="INTEGER" property="fPort" />
+    <result column="F_UserName" jdbcType="VARCHAR" property="fUsername" />
+    <result column="F_Password" jdbcType="VARCHAR" property="fPassword" />
+    <result column="F_ServiceName" jdbcType="VARCHAR" property="fServicename" />
+    <result column="F_Description" jdbcType="LONGVARCHAR" property="fDescription" />
+    <result column="F_SortCode" jdbcType="BIGINT" property="fSortcode" />
+    <result column="F_EnabledMark" jdbcType="INTEGER" property="fEnabledmark" />
+    <result column="F_CreatorTime" jdbcType="TIMESTAMP" property="fCreatortime" />
+    <result column="F_CreatorUserId" jdbcType="VARCHAR" property="fCreatoruserid" />
+    <result column="F_LastModifyTime" jdbcType="TIMESTAMP" property="fLastmodifytime" />
+    <result column="F_LastModifyUserId" jdbcType="VARCHAR" property="fLastmodifyuserid" />
+    <result column="F_DeleteMark" jdbcType="INTEGER" property="fDeletemark" />
+    <result column="F_DeleteTime" jdbcType="TIMESTAMP" property="fDeletetime" />
+    <result column="F_DeleteUserId" jdbcType="VARCHAR" property="fDeleteuserid" />
+    <result column="F_DbSchema" jdbcType="VARCHAR" property="fDbschema" />
+    <result column="F_TableSpace" jdbcType="VARCHAR" property="fTablespace" />
+    <result column="F_OracleParam" jdbcType="VARCHAR" property="fOracleparam" />
+    <result column="F_TenantId" jdbcType="VARCHAR" property="fTenantid" />
+    <result column="F_Oracle_Extend" jdbcType="TINYINT" property="fOracleExtend" />
+    <result column="F_TemplateId" jdbcType="VARCHAR" property="fTemplateid" />
+    <result column="F_EngineFormType" jdbcType="VARCHAR" property="fEngineformtype" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    F_Id, F_FullName, F_DbType, F_Host, F_Port, F_UserName, F_Password, F_ServiceName, 
+    F_Description, F_SortCode, F_EnabledMark, F_CreatorTime, F_CreatorUserId, F_LastModifyTime, 
+    F_LastModifyUserId, F_DeleteMark, F_DeleteTime, F_DeleteUserId, F_DbSchema, F_TableSpace, 
+    F_OracleParam, F_TenantId, F_Oracle_Extend, F_TemplateId, F_EngineFormType
+  </sql>
+  <select id="selectByPrimaryKey" parameterType="java.lang.String" resultMap="BaseResultMap">
+    <!--@mbg.generated-->
+    select 
+    <include refid="Base_Column_List" />
+    from base_dblink
+    where F_Id = #{fId,jdbcType=VARCHAR}
+  </select>
+</mapper>

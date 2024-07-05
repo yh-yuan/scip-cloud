@@ -1,5 +1,7 @@
 package scip.base;
 
+import org.apache.ibatis.annotations.Param;
+import scip.base.entity.InterfaceOauthEntity;
 import scip.base.entity.SysConfigEntity;
 import scip.model.BaseSystemInfo;
 import scip.base.fallback.SysConfigApiFallback;
@@ -49,4 +51,10 @@ public interface SysConfigApi {
      */
     @GetMapping("/getSysConfigInfoByType")
     List<SysConfigEntity> getSysConfigInfoByType(@RequestParam("type") String type, @RequestParam("tenantId") String tenantId, @RequestParam("dbName") String dbName, @RequestParam("isAssign") boolean isAssign);
+
+
+
+    @GetMapping("/getListByIds")
+    List<InterfaceOauthEntity> getListByIds();
+
 }

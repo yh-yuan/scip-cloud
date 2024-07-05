@@ -72,7 +72,7 @@ public class DbTableController implements DataModelApi {
         if(StringUtil.isNotEmpty(page.getKeyword())){
             // 过滤不符条件的元素
             String keyWord = SqlFrameUtil.keyWordTrim(page.getKeyword()).toLowerCase();
-            data = data.stream().filter(t->
+            data = data.stream().filter(t->t.getComment()!=null &&
                     t.getComment().toLowerCase().contains(keyWord) ||
                             t.getTable().toLowerCase().contains(keyWord)
             ).collect(Collectors.toList());

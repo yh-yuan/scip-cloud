@@ -7,9 +7,7 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
-import scip.base.DictionaryTyepApi;
 import scip.base.entity.DictionaryTypeEntity;
-import scip.base.model.column.ColumnModel;
 import scip.base.model.dictionarytype.*;
 import scip.base.service.DictionaryTypeService;
 import scip.base.vo.ListVO;
@@ -20,7 +18,6 @@ import scip.util.treeutil.TreeDotUtils;
 
 import javax.validation.Valid;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * 字典分类

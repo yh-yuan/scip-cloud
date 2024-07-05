@@ -25,4 +25,6 @@ public class JwtVO  implements Serializable {
      * 租户名称
      */
     private String tenantName;
+
+    private String token;
 }

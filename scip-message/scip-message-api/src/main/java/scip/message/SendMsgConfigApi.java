@@ -28,4 +28,5 @@ public interface SendMsgConfigApi {
     @PostMapping("/updateUsed")
     void updateUsed(@RequestParam("id") String id,@RequestParam("idList") List<String> idList);
 
+
 }

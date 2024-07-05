@@ -73,13 +73,23 @@ public interface AuthorizeApi {
      * @return
      */
     @GetMapping("/getAuthorize")
-    AuthorizeVO getAuthorize(@RequestParam("isCache") boolean isCache);
+    AuthorizeVO getAuthorize(@RequestParam("isCache") boolean isCache) throws Exception;
+
+    /**
+     * 获取权限集合
+     *
+     * @param isCache
+     * @return
+     */
+    @GetMapping("/getAuthorizeBySystem")
+    AuthorizeVO getAuthorizeBySystem(@RequestParam("isCache") boolean isCache,@RequestParam("appId") String appId,@RequestParam("clientSecret") String clientSecret) throws Exception;
+
 
     @PostMapping("/getConditionSql")
     byte[] getConditionSql(@RequestBody AuthorizeConditionModel conditionModel);
 
     @PostMapping("/getCondition")
-    byte[] getCondition(@RequestBody AuthorizeConditionModel conditionModel);
+    byte[] getCondition(@RequestBody AuthorizeConditionModel conditionModel) throws Exception;
 
     /**
      * 通过角色获取系统模型

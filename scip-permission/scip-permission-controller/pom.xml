@@ -27,6 +27,12 @@
             <artifactId>scip-permission-api</artifactId>
             <version>${scip.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-message-api</artifactId>
+            <version>3.4.5-RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
 

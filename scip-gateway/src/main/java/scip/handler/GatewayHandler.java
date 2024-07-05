@@ -45,6 +45,7 @@ public class GatewayHandler implements ErrorWebExceptionHandler {
             msg = responseStatusException.getMessage();
         } else {
             msg = "内部服务器错误";
+            log.error(ex.getMessage());
         }
 
         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);

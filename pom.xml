@@ -651,9 +651,10 @@
     <distributionManagement>
 
         <repository>
-            <id>nexus</id>
-            <url>http://yj.scipcor.com.cn/nexus/repository/maven-releases/</url>
-<!--            <url>http://10.1.94.201:9092/repository/maven-public</url>-->
+            <id>nexus_new</id>
+<!--            <url>http://yj.scipcor.com.cn/nexus/repository/maven-releases/</url>-->
+            <url>http://10.1.94.201:9092/repository/maven-releases</url>
+<!--            <url>http://192.168.123.201:9092/repository/maven-releases</url>-->
         </repository>
     </distributionManagement>
 

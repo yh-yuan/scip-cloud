@@ -7,6 +7,7 @@ import scip.base.ActionResult;
 import scip.exception.DataException;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
+import scip.permission.entity.UserRelationEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.model.user.*;
 
@@ -112,6 +113,11 @@ public class UserApiFallback implements UserApi {
     }
 
     @Override
+    public List<UserEntity> getUsersByRoleCode(String roleCode) {
+        return new ArrayList<>();
+    }
+
+    @Override
     public UserEntity getInfoByMobile(String mobile) {
         return null;
     }
@@ -130,7 +136,7 @@ public class UserApiFallback implements UserApi {
     }
 
     @Override
-    public List<UserIdListVo> getUserByOrg(PageUser page) {
+    public List<UserIdListVo> getUserByOrg(String orgId,String keyword) {
         return new ArrayList<>();
     }
 

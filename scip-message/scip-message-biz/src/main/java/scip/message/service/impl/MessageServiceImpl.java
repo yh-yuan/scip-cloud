@@ -430,6 +430,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
      *
      * @param flowMessageModel 发送消息模型
      */
+    @Override
     @StreamListener(value = Sink.INPUT, condition = "headers['type']=='sentMessage'")
     public void sentMessage(String flowMessageModel) {
         try {

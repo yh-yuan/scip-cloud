@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import scip.base.entity.InterfaceOauthEntity;
 import scip.base.model.InterfaceOauth.PaginationOauth;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 
 import java.util.List;
 
@@ -90,5 +91,6 @@ public interface InterfaceOauthService extends IService<InterfaceOauthEntity> {
      * @param
      * @return ignore
      */
-    List<InterfaceOauthEntity> getListByIds(List<String> ids);
+
+    List<InterfaceOauthEntity> getListByIds();
 }

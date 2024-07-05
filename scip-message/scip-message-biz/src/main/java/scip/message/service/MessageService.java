@@ -201,4 +201,10 @@ public interface MessageService extends IService<MessageEntity> {
      */
     void sentMessage(List<String> toUserIds, String title, String bodyText, UserInfo userInfo);
 
+    /**
+     * *   发送消息
+     * @param flowMessageModel 发送体
+     */
+    void sentMessage(String flowMessageModel);
+
 }

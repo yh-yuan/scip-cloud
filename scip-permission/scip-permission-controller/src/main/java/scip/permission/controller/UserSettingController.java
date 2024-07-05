@@ -164,9 +164,9 @@ public class UserSettingController {
      */
     @ApiOperation("系统权限")
     @GetMapping("/Authorize")
-    public ActionResult<UserAuthorizeVO> getList() {
+    public ActionResult<UserAuthorizeVO> getList() throws Exception {
 
-        AuthorizeVO authorizeModel = authorizeService.getAuthorize(false);
+        AuthorizeVO authorizeModel = authorizeService.getAuthorize(false, "","" );
         List<AuthorizeEntity> authorizeList = new ArrayList<>();
         //赋值图标
         Map<String, ModuleModel> moduleMap = this.moduleList(authorizeModel.getModuleList());
@@ -609,7 +609,7 @@ public class UserSettingController {
 
     @ApiOperation("设置主要组织、主要岗位（角色当前不做）")
     @PutMapping("/major")
-    public ActionResult<String> defaultOrganize(@RequestBody UserSettingForm userSettingForm){
+    public ActionResult<String> defaultOrganize(@RequestBody UserSettingForm userSettingForm) throws Exception {
         UserEntity userEntity = userService.getInfo(UserProvider.getLoginUserId());
         UserEntity updateUser = new UserEntity();
         switch (userSettingForm.getMajorType()){
@@ -632,7 +632,7 @@ public class UserSettingController {
                     type = "App";
                 }
                 String finalType = type;
-                List<ModuleModel> list = authorizeService.getAuthorize(true).getModuleList().stream().filter(t -> StringUtil.isNotEmpty(t.getSystemId()) && t.getSystemId().equals(userSettingForm.getMajorId()))
+                List<ModuleModel> list = authorizeService.getAuthorize(true, "", "").getModuleList().stream().filter(t -> StringUtil.isNotEmpty(t.getSystemId()) && t.getSystemId().equals(userSettingForm.getMajorId()))
                         .filter(t -> finalType.equals(t.getCategory()))
                         .collect(Collectors.toList());
                 if (list.size() == 0) {

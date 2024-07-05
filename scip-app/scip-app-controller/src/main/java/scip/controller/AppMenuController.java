@@ -54,7 +54,7 @@ public class AppMenuController {
      */
     @ApiOperation("获取菜单列表")
     @GetMapping
-    public ActionResult list(Page page) {
+    public ActionResult list(Page page) throws Exception {
         AuthorizeVO authorizeModel = authorizeApi.getAuthorize(true);
         List<ModuleModel> buttonListAll = authorizeModel.getModuleList().stream().filter(t -> "App".equals(t.getCategory())).collect(Collectors.toList());
         // 通过系统id捞取相应的菜单

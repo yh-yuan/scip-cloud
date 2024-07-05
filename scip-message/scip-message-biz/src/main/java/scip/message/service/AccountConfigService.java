@@ -87,4 +87,6 @@ public interface AccountConfigService extends IService<AccountConfigEntity> {
     boolean checkGzhId(String gzhId, int i,String type,String id);
 
     AccountConfigEntity getInfoByType(String appKey, String type);
+
+    AccountConfigEntity getInfoByCode(String enCode);
 }

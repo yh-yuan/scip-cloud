@@ -553,47 +553,48 @@ public class OnlineSwapDataUtils {
 								break;
 						}
 						//转换数据接口的数据
-						if (dataType != null) {
-							String label = swapDataVo.getProps() != null ? swapDataVo.getProps().getProps().getLabel() : swapDataVo.getConfig().getProps().getLabel();
-							String value = swapDataVo.getProps() != null ? swapDataVo.getProps().getProps().getValue() : swapDataVo.getConfig().getProps().getValue();
-							String children = swapDataVo.getProps() != null ? Optional.ofNullable(swapDataVo.getProps().getProps().getChildren()).orElse("") : swapDataVo.getConfig().getProps().getChildren();
-							if (swapDataVo.getConfig().getScipKey().equals(ScipKeyConsts.POPUPSELECT) || swapDataVo.getConfig().getScipKey().equals(ScipKeyConsts.POPUPTABLESELECT)) {
-								label = swapDataVo.getRelationField();
-								value = swapDataVo.getPropsValue();
-							}
-							if (!scipKey.equals(ScipKeyConsts.POPUPTABLESELECT) && !scipKey.equals(ScipKeyConsts.POPUPSELECT)) {
-								//静态数据
-								if (dataType.equals(OnlineDataTypeEnum.STATIC.getType())) {
-									redisKey = String.format("%s-%s-%s", visualDevId, swapDataVo.getVModel(), OnlineDataTypeEnum.STATIC.getType());
-									Map<String, Object> staticMap = (Map<String, Object>) localCache.get(redisKey);
-									String s = OnlinePublicUtils.getDataInMethod(staticMap, dataMap.get(swapVModel), isMultiple);
-									dataMap.put(vModel, s);
-									//远端数据
-								} else if (dataType.equals(OnlineDataTypeEnum.DYNAMIC.getType())) {
-									DynamicNeedCache = swapDataVo.getConfig().getTemplateJson().size() == 0;
-									if (DynamicNeedCache){
-										//非级联属性把上一步缓存的接口数据Key的child字段删除
-										redisKey =  String.format("%s-%s-%s-%s-%s-%s", dsName, OnlineDataTypeEnum.DYNAMIC.getType(), swapDataVo.getConfig().getPropsUrl(), value, label, children);
-										Map<String, Object> dynamicMap = (Map<String, Object>) localCache.get(redisKey);
-										String s = OnlinePublicUtils.getDataInMethod(dynamicMap, dataMap.get(swapVModel), isMultiple);
-										dataMap.put(vModel, s);
-									}
-									//数据字典
-								} else if (dataType.equals(OnlineDataTypeEnum.DICTIONARY.getType())) {
-									redisKey = String.format("%s-%s-%s", dsName, OnlineDataTypeEnum.DICTIONARY.getType(), swapDataVo.getConfig().getDictionaryType());
-									Object dicObj = localCache.get(redisKey);
-									List<Map<String, Object>> dictionaryList;
-									if (dicObj instanceof String) {
-										dictionaryList = JsonUtil.getJsonToListMap(String.valueOf(localCache.get(redisKey)));
-									} else {
-										dictionaryList = (List<Map<String, Object>>) dicObj;
-									}
-									Map<String, Object> dataInterfaceMap = OnlinePublicUtils.getDataMap(dictionaryList, swapDataVo);
-									String s = OnlinePublicUtils.getDataInMethod(dataInterfaceMap, dataMap.get(swapVModel), isMultiple);
-									dataMap.put(vModel, s);
-								}
-							}
-						}
+//						if (dataType != null) {
+//							String label = swapDataVo.getProps() != null ? swapDataVo.getProps().getProps().getLabel() : swapDataVo.getConfig().getProps().getLabel();
+//							String value = swapDataVo.getProps() != null ? swapDataVo.getProps().getProps().getValue() : swapDataVo.getConfig().getProps().getValue();
+//							String children = swapDataVo.getProps() != null ? Optional.ofNullable(swapDataVo.getProps().getProps().getChildren()).orElse("") : swapDataVo.getConfig().getProps().getChildren();
+//							if (swapDataVo.getConfig().getScipKey().equals(ScipKeyConsts.POPUPSELECT) || swapDataVo.getConfig().getScipKey().equals(ScipKeyConsts.POPUPTABLESELECT)) {
+//								label = swapDataVo.getRelationField();
+//								value = swapDataVo.getPropsValue();
+//							}
+//							if (!scipKey.equals(ScipKeyConsts.POPUPTABLESELECT) && !scipKey.equals(ScipKeyConsts.POPUPSELECT)) {
+//								//静态数据
+//								if (dataType.equals(OnlineDataTypeEnum.STATIC.getType())) {
+//									redisKey = String.format("%s-%s-%s", visualDevId, swapDataVo.getVModel(), OnlineDataTypeEnum.STATIC.getType());
+//									Map<String, Object> staticMap = (Map<String, Object>) localCache.get(redisKey);
+//									String s = OnlinePublicUtils.getDataInMethod(staticMap, dataMap.get(swapVModel), isMultiple);
+//									dataMap.put(vModel, s);
+//									//远端数据
+//								} else if (dataType.equals(OnlineDataTypeEnum.DYNAMIC.getType())) {
+//									DynamicNeedCache = swapDataVo.getConfig().getTemplateJson().size() == 0;
+//									if (DynamicNeedCache){
+//										//非级联属性把上一步缓存的接口数据Key的child字段删除
+//										redisKey =  String.format("%s-%s-%s-%s-%s-%s", dsName, OnlineDataTypeEnum.DYNAMIC.getType(), swapDataVo.getConfig().getPropsUrl(), value, label, children);
+//										Map<String, Object> dynamicMap = (Map<String, Object>) localCache.get(redisKey);
+//										String s = OnlinePublicUtils.getDataInMethod(dynamicMap, dataMap.get(swapVModel), isMultiple);
+//										dataMap.put(vModel, s);
+//									}
+//									//数据字典
+//								}
+////								else if (dataType.equals(OnlineDataTypeEnum.DICTIONARY.getType())) {
+////									redisKey = String.format("%s-%s-%s", dsName, OnlineDataTypeEnum.DICTIONARY.getType(), swapDataVo.getConfig().getDictionaryType());
+////									Object dicObj = localCache.get(redisKey);
+////									List<Map<String, Object>> dictionaryList;
+////									if (dicObj instanceof String) {
+////										dictionaryList = JsonUtil.getJsonToListMap(String.valueOf(localCache.get(redisKey)));
+////									} else {
+////										dictionaryList = (List<Map<String, Object>>) dicObj;
+////									}
+////									Map<String, Object> dataInterfaceMap = OnlinePublicUtils.getDataMap(dictionaryList, swapDataVo);
+////									String s = OnlinePublicUtils.getDataInMethod(dataInterfaceMap, dataMap.get(swapVModel), isMultiple);
+////									dataMap.put(vModel, s);
+////								}
+//							}
+//						}
 					}
 					//二维码 条形码最后处理
 					swapCodeDataInfo(codeList, dataMap, dataCopyMap);

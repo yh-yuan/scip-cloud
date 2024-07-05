@@ -3,8 +3,7 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.base.DictionaryTyepApi;
-import scip.base.ModuleApi;
+import scip.base.DictionaryTypeApi;
 import scip.exception.DataException;
 import scip.util.JsonUtil;
 import scip.base.ActionResult;
@@ -32,7 +31,7 @@ import java.util.List;
 @Api(tags = "数据字典分类", value = "DictionaryType")
 @RestController
 @RequestMapping("/DictionaryType")
-public class DictionaryTypeController  implements DictionaryTyepApi{
+public class DictionaryTypeController  implements DictionaryTypeApi {
 
     @Autowired
     private DictionaryTypeService dictionaryTypeService;

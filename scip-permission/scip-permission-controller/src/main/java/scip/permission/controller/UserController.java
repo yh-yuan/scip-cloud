@@ -19,6 +19,13 @@ import scip.exception.ImportException;
 import scip.file.FileApi;
 import scip.file.FileUploadApi;
 import scip.intercept.IgnoreTenant;
+import scip.message.AccountConfigApi;
+import scip.message.SentMessageApi;
+import scip.message.entity.SendConfigTemplateEntity;
+import scip.message.model.SentFlowMessageModel;
+import scip.message.model.SentMessageForm;
+import scip.message.model.accountconfig.AccountConfigInfoVO;
+import scip.message.model.sendconfigtemplate.SendConfigTemplateInfoVO;
 import scip.permission.UserApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.*;
@@ -59,40 +66,34 @@ import java.util.stream.Collectors;
 public class UserController implements UserApi {
 
     @Autowired
-    private WxUserService wxUserService;
-
+    private UserProvider userProvider;
     @Autowired
     private CacheKeyUtil cacheKeyUtil;
     @Autowired
-    private SynThirdInfoApi synThirdInfoApi;
-    @Autowired
     private ConfigValueUtil configValueUtil;
-
-    /*=== the same ===*/
-
-    @Autowired
-    private UserService userService;
-    @Autowired
-    private UserProvider userProvider;
-    @Autowired
-    private OrganizeService organizeService;
     @Autowired
     private RedisUtil redisUtil;
-    @Autowired
-    private UserRelationService userRelationService;
-    @Autowired
-    private RoleService roleService;
-    @Autowired
-    private FileApi fileApi;
-
     /**
      * 取出线程池
      */
     @Autowired
     private Executor threadPoolExecutor;
+    
+
+    
     @Autowired
-    private FileUploadApi fileUploadApi;
+    private WxUserService wxUserService;
     @Autowired
+    private UserService userService;
+    @Autowired
+    private OrganizeService organizeService;
+    @Autowired
+    private UserRelationService userRelationService;
+    @Autowired
+    private RoleService roleService;
+
+    @Autowired
+
     private OrganizeRelationService organizeRelationService;
     @Autowired
     private OrganizeAdministratorService organizeAdministratorService;
@@ -100,6 +101,22 @@ public class UserController implements UserApi {
     private PositionService positionService;
     @Autowired
     private GroupService groupService;
+    
+    @Autowired
+    private FileApi fileApi;
+    @Autowired
+    private SynThirdInfoApi synThirdInfoApi;
+    @Autowired
+    private FileUploadApi fileUploadApi;
+    @Autowired
+    private UserApi userApi;
+    @Autowired
+    private SentMessageApi sentMessageApi;
+
+    @Autowired
+    private AccountConfigApi accountConfigApi;
+
+
 
     /**
      * 获取用户列表
@@ -479,7 +496,7 @@ public class UserController implements UserApi {
             roleIdList.add(ure.getObjectId());
         }
 
-        entity.setHeadIcon(UploaderUtil.uploaderImg(entity.getHeadIcon()));
+//        entity.setHeadIcon(UploaderUtil.uploaderImg(entity.getHeadIcon()));
         // 得到组织树
         UserInfoVO vo = JsonUtilEx.getJsonToBeanEx(entity, UserInfoVO.class);
         vo.setRoleId(String.join(",", roleIdList));
@@ -554,10 +571,30 @@ public class UserController implements UserApi {
         userService.create(entity);
         threadPoolExecutor.execute(() -> {
             try {
+                 AccountConfigInfoVO iotAddUser = accountConfigApi.infoByCode("iotAddUser");
+              //  SendConfigTemplateEntity sendConfigTemplateEntities1 = messageSendTemplateApi.infoByCode("1234567");
+                List<SendConfigTemplateInfoVO> sendConfigTemplateEntities = accountConfigApi.infoByAccountId(iotAddUser.getId());
+                UserInfo userInfo = userProvider.get();
+                sendConfigTemplateEntities.forEach(v->{
+                    SentFlowMessageModel sentFlowMessageModel = new  SentFlowMessageModel();
+
+                    sentFlowMessageModel.setTitle("添加用户后同步第三方系统");
+                    sentFlowMessageModel.setUserInfo(userInfo);
+                    sentFlowMessageModel.setSendType("6");
+                    sentFlowMessageModel.setParameterMap( JsonUtil.entityToMap(entity));
+                    SendConfigTemplateEntity entity1 = JsonUtil.getJsonToBean(v, SendConfigTemplateEntity.class);
+                    sentFlowMessageModel.setEntity(entity1);
+                    sentFlowMessageModel.setContent("添加用户后同步第三方系统");
+//                    String jsonStr=JsonUtil.getObjectToString(sentFlowMessageModel);
+                    sentMessageApi.sentMessageByType(sentFlowMessageModel);
+                });
+
+
                 //添加用户之后判断是否需要同步到企业微信
                 synThirdInfoApi.createUserSysToQy(new SynThirdQyModel(false, entity, ""));
                 //添加用户之后判断是否需要同步到钉钉
                 synThirdInfoApi.createUserSysToDing(new SynThirdQyModel(false, entity, ""));
+
             } catch (Exception e) {
                 log.error("添加用户之后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
             }
@@ -1080,6 +1117,28 @@ public class UserController implements UserApi {
     }
 
     /**
+     * 根据角色code获取角色成员
+     *
+     * @param roleCode
+     * @return ignore
+     */
+    @ApiOperation("角色获取成员")
+    @GetMapping("/getUsersByRoleCode")
+    public List<UserEntity> getUsersByRoleCode(@RequestParam("roleCode") String roleCode) {
+        List<UserEntity> result = new ArrayList<>();
+        List<UserRelationEntity> jsonToList = new ArrayList<>();
+        List<RoleEntity> roleList = roleService.getList().stream().filter(v->v.getEnCode().equals(roleCode)).collect(Collectors.toList());
+        if(roleList.size()==0){
+            return result;
+        }
+        jsonToList = userRelationService.getListByObjectId(roleList.get(0).getId(),"Role");
+        for(UserRelationEntity item: jsonToList) {
+            result.add(userApi.getInfoById(item.getUserId()));
+        }
+        return result;
+    }
+
+    /**
      * 角色成员弹窗
      *
      * @param model
@@ -1586,8 +1645,8 @@ public class UserController implements UserApi {
 
     @Override
     @GetMapping("/getUserByOrg")
-    public List<UserIdListVo> getUserByOrg(@RequestBody PageUser page) {
-        String departmentId = page.getOrganizeId();
+    public List<UserIdListVo> getUserByOrg(@RequestParam("orgId") String orgId, @RequestParam("keyword") String keyword) {
+        String departmentId = orgId;
         // 判断是否获取当前组织下的人员
         if ("0".equals(departmentId)) {
             departmentId = userProvider.get().getDepartmentId();
@@ -1596,11 +1655,11 @@ public class UserController implements UserApi {
                 departmentId = userProvider.get().getOrganizeId();
             }
         }
-        List<UserEntity> list = userService.getListByOrganizeId(departmentId, page.getKeyword());
+        List<UserEntity> list = userService.getListByOrganizeId(departmentId, keyword);
         List<UserIdListVo> jsonToList = JsonUtil.getJsonToList(list, UserIdListVo.class);
         jsonToList.forEach(t -> {
-            t.setRealName(t.getRealName() + "/" + t.getAccount());
-            t.setFullName(t.getRealName());
+            t.setRealName(t.getRealName());
+            t.setFullName(t.getRealName() + "/" + t.getAccount());
             List<UserRelationEntity> listByUserId = userRelationService.getListByUserId(t.getId()).stream().filter(ur -> ur != null && PermissionConst.ORGANIZE.equals(ur.getObjectType())).collect(Collectors.toList());
             StringBuilder stringBuilder = new StringBuilder();
             listByUserId.forEach(tt -> {

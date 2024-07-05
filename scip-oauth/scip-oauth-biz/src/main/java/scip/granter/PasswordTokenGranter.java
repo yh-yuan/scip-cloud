@@ -102,11 +102,12 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
 
         LoginForm loginForm = JsonUtil.getJsonToBean(loginParameters, LoginForm.class);
         UserInfo userInfo = new UserInfo();
+        String loginName=loginForm.getAccount();
         userInfo.setUserAccount(loginForm.getAccount());
         //切换租户
         switchTenant(userInfo);
         if(!ObjectUtils.isEmpty(userInfo) && !ObjectUtils.isEmpty(userInfo.getTenantId())){
-            TenantInfoEntity tenantInfo = tenantInfoMapper.queryTenantInfo(userInfo.getTenantId());
+            TenantInfoEntity tenantInfo = tenantInfoMapper.selectById(userInfo.getTenantId());
             if(!ObjectUtils.isEmpty(tenantInfo)){
                 userInfo.setTenantName(tenantInfo.getFFullName());
                 userInfo.setTenantCode(tenantInfo.getFEnCode());
@@ -114,7 +115,7 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
         }
 
         BaseSystemInfo baseSystemInfo=new BaseSystemInfo();
-        if(!userInfo.getUserAccount().equals("admin")) {
+        if(loginName.contains("@")) {
             //获取系统配置
             baseSystemInfo = getSysconfig(userInfo);
         }else{

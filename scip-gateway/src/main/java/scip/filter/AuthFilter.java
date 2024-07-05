@@ -6,6 +6,7 @@ import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.reactor.filter.SaReactorFilter;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.util.SaFoxUtil;
 import cn.dev33.satoken.util.SaResult;
 import scip.base.ActionResultCode;
 import scip.config.ConfigValueUtil;
@@ -63,6 +64,13 @@ public class AuthFilter implements GlobalFilter {
                 //SaRouter.match((r)->"true".equals(configValueUtil.getTestVersion())).stop();
                 //白名单不拦截
                SaRouter.match(gatewayWhite.whiteUrl).stop();
+
+//                if(StpUtil.isLogin() == false) {
+//                    String back = SaFoxUtil.joinParam(SaHolder.getRequest().getUrl(), Spring.getRequest().getQueryString());
+//                    SaHolder.getResponse().redirect("/sso/login?back=" + SaFoxUtil.encodeUrl(back));
+//                    SaRouter.back();
+//                }
+
                //  登录校验 -- 拦截所有路由
                 SaRouter.match("/**", r -> {
 

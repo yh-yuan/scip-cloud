@@ -1,5 +1,7 @@
 package scip.controller;
 
+import cn.dev33.satoken.session.SaSession;
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.text.StrPool;
 import com.alibaba.fastjson.JSONObject;
@@ -145,7 +147,7 @@ public class LoginController implements AuthApi {
      *
      * @return
      */
-    @Override
+
     @ApiOperation("获取用户登录信息")
     @GetMapping("/CurrentUser")
     public ActionResult<PcUserVO> currentUser(String type) throws LoginException {
@@ -154,13 +156,33 @@ public class LoginController implements AuthApi {
         } else {
             type = "App";
         }
-        PcUserVO pcUserVO = loginService.getCurrentUser(type);
+        PcUserVO pcUserVO = loginService.getCurrentUser(type,"","");
         if (pcUserVO == null) {
             throw new LoginException("账户异常");
         }
         return ActionResult.success(pcUserVO);
     }
+    /**
+     * 获取用户登录信息
+     *
+     * @return
+     */
 
+    @Override
+    @ApiOperation("获取用户登录信息")
+    @PostMapping("/currentUserBySystem")
+    public ActionResult<PcUserVO> currentUserBySystem(@RequestParam(name = "type", required = false) String type, @RequestParam(name = "appId", required = false) String appId, @RequestParam(name = "appSecret", required = false) String appSecret) throws LoginException {
+        if (StringUtil.isEmpty(type)) {
+            type = "Web";
+        } else {
+            type = "App";
+        }
+        PcUserVO pcUserVO = loginService.getCurrentUser(type,appId,appSecret);
+        if (pcUserVO == null) {
+            throw new LoginException("账户异常");
+        }
+        return ActionResult.success(pcUserVO);
+    }
     /**
      * 图形验证码
      *
@@ -168,7 +190,8 @@ public class LoginController implements AuthApi {
      */
     @NoDataSourceBind()
     @ApiOperation("图形验证码")
-    @GetMapping("/ImageCode/{codeLength}/{timestamp}")
+//    @GetMapping("/ImageCode/{codeLength}/{timestamp}")
+    @RequestMapping(value = "/ImageCode/{codeLength}/{timestamp}", method = RequestMethod.GET, produces = "image/jpeg")
     public void imageCode(@PathVariable("codeLength") Integer codeLength, @PathVariable("timestamp") String timestamp) {
         DownUtil.downCode(codeLength);
         redisUtil.insert(timestamp, ServletUtil.getSession().getAttribute(CodeUtil.RANDOMCODEKEY), 300);
@@ -372,13 +395,44 @@ public class LoginController implements AuthApi {
             }
         }
         return ActionResult.success();
-
     }
 
-    @Override
+
+
     @ApiOperation("换取用户信息")
     @RequestMapping(value = "/Login/tokenParse", method = {RequestMethod.GET, RequestMethod.POST})
     public ActionResult<JwtVO> tokenParse(@RequestParam  String token)  {
-        return ActionResult.success(JwtUtil.getUserInfo(token));
+        JwtVO userInfo = JwtUtil.getUserInfo(token);
+        userInfo.setToken(token);
+        return ActionResult.success(userInfo);
+    }
+
+    @ApiOperation("密钥交换token")
+    @RequestMapping(value = "/exchangeTokenOnKey", method = {RequestMethod.POST})
+    public ActionResult<JwtVO> exchangeTokenOnKey(@RequestBody String key) {
+     try{
+         // 解码
+         String decodedString = DesUtil.base64Decode(key);
+         if (!StringUtil.isEmpty(decodedString)) {
+             String[] parts = decodedString.split(":");
+             String value = String.valueOf(redisUtil.getString(parts[2]));
+             if (!StringUtil.isEmpty(value)) {
+                 cn.hutool.json.JSONObject jsonObject = new cn.hutool.json.JSONObject(value);
+                 String token = jsonObject.getStr("token");
+                 JwtVO userInfo = JwtUtil.getUserInfo(token);
+                 userInfo.setToken(token);
+                 return   ActionResult.success(userInfo);
+             }
+         }
+     }catch (Exception e){
+         log.error(key+"认证失败"+e.getMessage());
+     }
+
+        ActionResult jsonData = new ActionResult();
+        jsonData.setMessage("Token验证失败");
+        jsonData.setCode(602);
+        jsonData.setSuccess(false);
+        jsonData.setCodeDescription("");
+        return jsonData;
     }
 }

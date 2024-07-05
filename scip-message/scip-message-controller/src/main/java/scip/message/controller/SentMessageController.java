@@ -15,7 +15,6 @@ import scip.message.service.SendConfigTemplateService;
 import scip.message.service.SendMessageConfigService;
 import scip.util.JsonUtil;
 import scip.util.NoDataSourceBind;
-import scip.util.RandomUtil;
 import scip.util.StringUtil;
 import scip.util.UserProvider;
 import scip.util.third.DingTalkUtil;
@@ -44,9 +43,6 @@ import java.util.*;
 @Slf4j
 public class SentMessageController implements SentMessageApi {
 
-
-    @Autowired
-    private MessageTemplateApi messageTemplateApi;
     @Autowired
     private UserProvider userProvider;
     @Autowired
@@ -185,6 +181,8 @@ public class SentMessageController implements SentMessageApi {
         messageService.sentMessage(toUserIds,title,bodyText,userInfo);
     }
 
+
+
     /**
      * 退出在线的WebSocket
      * @param token
@@ -198,6 +196,22 @@ public class SentMessageController implements SentMessageApi {
         }else{
             UserProvider.removeWebSocketByUser(userId);
         }
+    }
+
+
+//===================================== webhook ====================================
+
+    /**
+     * 发送消息
+     *
+     * @param flowMessageModel  发送体
+     */
+    @Override
+    @ApiOperation("发送消息")
+    @PostMapping("/sentMessageByType")
+    public void sentMessageByType(@RequestBody SentFlowMessageModel flowMessageModel){
+        String data=JsonUtil.getObjectToString(flowMessageModel);
+        messageService.sentMessage(data);
     }
 
 }

@@ -35,10 +35,10 @@ spring:
             data-id: datasource-scheduletask.yaml
             group: DEFAULT_GROUP
             refresh: true
-#          - # 框架中间件配置
-#            data-id: frame-config.yaml
-#            group: DEFAULT_GROUP
-#            refresh: true
+          #          - # 框架中间件配置
+          #            data-id: frame-config.yaml
+          #            group: DEFAULT_GROUP
+          #            refresh: true
           - # 日志配置
             data-id: logger.yaml
             group: DEFAULT_GROUP
@@ -47,3 +47,7 @@ spring:
             data-id: resources.yaml
             group: DEFAULT_GROUP
             refresh: true
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

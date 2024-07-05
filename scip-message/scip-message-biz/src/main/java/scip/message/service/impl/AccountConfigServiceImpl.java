@@ -208,6 +208,14 @@ public class AccountConfigServiceImpl extends ServiceImpl<AccountConfigMapper, A
     }
 
     @Override
+    public AccountConfigEntity getInfoByCode(String enCode) {
+        QueryWrapper<AccountConfigEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(AccountConfigEntity::getEnCode, enCode);
+//        queryWrapper.lambda().like(AccountConfigEntity::getEnCode, enCode+"%");
+        return this.getOne(queryWrapper);
+    }
+
+    @Override
     public List<AccountConfigEntity> getListByType(String type){
         QueryWrapper<AccountConfigEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(AccountConfigEntity::getType,type);

@@ -2,11 +2,9 @@ package scip.message.fallback;
 
 import scip.base.UserInfo;
 import scip.message.SentMessageApi;
+import scip.message.model.SentFlowMessageModel;
 import scip.message.model.SentMessageForm;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -23,6 +21,17 @@ public class SentMessageApiFallback implements SentMessageApi {
 
     @Override
     public void sendMessage(SentMessageForm sentMessageForm) {
+
+    }
+
+    /**
+     * 发送消息
+     *
+     * @param flowMessageModel
+     * @return
+     */
+    @Override
+    public void sentMessageByType(SentFlowMessageModel flowMessageModel) {
 
     }
 

@@ -17,21 +17,20 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
+
         <dependency>
             <groupId>com.scip</groupId>
             <artifactId>scip-common-core</artifactId>
             <version>3.4.5-RELEASE</version>
             <scope>compile</scope>
         </dependency>
+
+
         <dependency>
-            <groupId>com.scip</groupId>
-            <artifactId>scip-system-api</artifactId>
-            <version>3.4.5-RELEASE</version>
-            <scope>compile</scope>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.30</version>
+            <scope>provided</scope>
         </dependency>
 
     </dependencies>

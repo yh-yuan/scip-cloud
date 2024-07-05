@@ -24,12 +24,38 @@ public class AuthApiFallback implements AuthApi {
      * 获取用户登录信息
      *
      * @param type
+     * @param appId
+     * @param appSecret
      * @return
      */
     @Override
-    public ActionResult<PcUserVO> currentUser(String type) throws LoginException {
-        return ActionResult.fail("获取失败");
+    public ActionResult<PcUserVO> currentUserBySystem(String type, String appId, String appSecret) throws LoginException {
+        return null;
     }
+
+//    /**
+//     * 获取用户登录信息
+//     *
+//     * @param type
+//     * @param appId
+//     * @param appSecret
+//     * @return
+//     */
+//    @Override
+//    public ActionResult<PcUserVO> currentUser(String type, String appId, String appSecret) throws LoginException {
+//        return ActionResult.fail("获取失败");
+//    }
+
+//    /**
+//     * 获取用户登录信息
+//     *
+//     * @param type
+//     * @return
+//     */
+//    @Override
+//    public ActionResult<PcUserVO> currentUser(String type) throws LoginException {
+//        return ActionResult.fail("获取失败");
+//    }
 
     /**
      * 换取token
@@ -43,15 +69,14 @@ public class AuthApiFallback implements AuthApi {
     }
 
     /**
-     * 换取用户信息
+     * 根据秘钥换取token
      *
-     * @param token 用户令牌
+     * @param key
      * @return
-     * @throws LoginException
      */
     @Override
-    public ActionResult<JwtVO> tokenParse(String token)  {
-        return ActionResult.fail("获取失败");
+    public ActionResult exchangeTokenOnKey(String key) throws LoginException {
+        return ActionResult.fail("解析失败");
     }
 
 }

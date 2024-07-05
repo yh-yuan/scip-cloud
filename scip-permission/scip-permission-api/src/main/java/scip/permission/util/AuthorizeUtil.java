@@ -288,7 +288,6 @@ public class AuthorizeUtil {
                         if (subList.size() > 0) {
                             childList.addAll(subList);
                         }
-
                         for (String orgID : childList) {
                             List<String> underOrganizations = organizeApi.getUnderOrganizations(orgID);
                             if (underOrganizations.size() > 0) {

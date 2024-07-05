@@ -69,6 +69,19 @@ public class AuthorizeApiFallback implements AuthorizeApi {
         return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemBaeModels,null);
     }
 
+    /**
+     * 获取权限集合
+     *
+     * @param isCache
+     * @param appId
+     * @param clientSecret
+     * @return
+     */
+    @Override
+    public AuthorizeVO getAuthorizeBySystem(boolean isCache, String appId, String clientSecret) throws Exception {
+        return null;
+    }
+
     @Override
     public byte[] getConditionSql(AuthorizeConditionModel conditionModel) {
         return null;

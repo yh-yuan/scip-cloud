@@ -115,14 +115,15 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
                 onlineModel.setEnabled(true); // 下线后异常切换上线
                 online = "off";
 
-                //附件上传 从minio上传jar包到指定目录
+                //1、附件上传 从minio上传jar包到指定目录  2、重启服务
                 RegistryUtil.upload(obj.get("ftpUserName").toString(),obj.get("ftpPassword").toString(),
                         obj.get("ftpAddr").toString(),Integer.parseInt(obj.get("ftpPort").toString()),minioUrl,
                         tenantResource.getResourceUrl().toString(), fileName, taskId);
                 TimeUnit.SECONDS.sleep(5); // 休眠5秒
 
                 //重启服务
-                RegistryUtil.restartService(obj.get("remoteServiceName").toString(),taskId);
+                RegistryUtil.restartService(obj.get("ftpAddr").toString(),obj.get("remoteServiceName").toString(),
+                        obj.get("ftpUserName").toString(),obj.get("ftpPassword").toString(),taskId);
                 // ServModel数据填充
                 servModel = RegistryUtil.dataFill(instance, accessToken, serviceName, nacosAddr,
                         obj.get("namespace").toString(), true);

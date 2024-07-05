@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.util.ObjectUtils;
+import org.springframework.util.StringUtils;
 import scip.base.DictionaryDataApi;
 import scip.base.ModuleApi;
 import scip.base.VisualdevApi;
@@ -52,6 +53,7 @@ import scip.util.enums.DictionaryDataEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.Resource;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -61,32 +63,31 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
-@Api(tags = "可视化基础模块" , value = "Base")
+@Api(tags = "可视化基础模块", value = "Base")
 @RestController
 @RequestMapping("/Base")
 public class VisualdevController implements VisualdevApi {
 
-    @Autowired
+    @Resource
     private VisualdevService visualdevService;
-    @Autowired
+    @Resource
     private RoleService roleService;
-    @Autowired
+    @Resource
     private TenantAuthorizeService authorizeService;
-    @Autowired
+    @Resource
     private ModuleService moduleService;
-    @Autowired
+    @Resource
     private UserApi userApi;
-    @Autowired
+    @Resource
     private DictionaryDataApi dictionaryDataApi;
-    @Autowired
+    @Resource
     private VisualdevModelDataService visualdevModelDataService;
-    @Autowired
+    @Resource
     private ModuleApi moduleApi;
-    @Autowired
+    @Resource
     private VisualdevReleaseService visualdevReleaseService;
-    @Autowired
+    @Resource
     private FlowFormApi flowFormApi;
 
 
@@ -102,7 +103,7 @@ public class VisualdevController implements VisualdevApi {
         List<VisualFunctionModel> modelAll = new LinkedList<>();
 
         for (VisualdevEntity entity : data) {
-            if(entity.getDeleteMark()==null || entity.getDeleteMark()==0) {
+            if (entity.getDeleteMark() == null || entity.getDeleteMark() == 0) {
                 VisualFunctionModel model = JsonUtil.getJsonToBean(entity, VisualFunctionModel.class);
                 // 是否在表单类型中存在，若存在进行装配
                 DictionaryDataEntity dataEntity = dictionList.stream().filter(t -> t.getId().equals(entity.getCategory())).findFirst().orElse(null);
@@ -115,11 +116,11 @@ public class VisualdevController implements VisualdevApi {
                 List<ModuleEntity> moduleList = moduleApi.getModuleList(entity.getId());
                 model.setAppIsRelease(0);
                 model.setPcIsRelease(0);
-                if (moduleList.size()>0){
+                if (moduleList.size() > 0) {
                     ModuleEntity appModuleEntity = moduleList.stream().filter(module -> "app".equalsIgnoreCase(module.getCategory())).findFirst().orElse(null);
                     ModuleEntity pcModuleEntity = moduleList.stream().filter(module -> "web".equalsIgnoreCase(module.getCategory())).findFirst().orElse(null);
-                    model.setAppIsRelease(Objects.nonNull(appModuleEntity) ?  1 : 0);
-                    model.setPcIsRelease(Objects.nonNull(pcModuleEntity) ?  1 : 0);
+                    model.setAppIsRelease(Objects.nonNull(appModuleEntity) ? 1 : 0);
+                    model.setPcIsRelease(Objects.nonNull(pcModuleEntity) ? 1 : 0);
                 }
                 boolean released = visualdevReleaseService.beenReleased(entity.getId()) > 0;
                 model.setIsRelease(released ? 1 : 0);
@@ -169,8 +170,8 @@ public class VisualdevController implements VisualdevApi {
                         visualdevTreeVO.setFullName(dataEntity.getFullName());
                         visualdevTreeVO.setHasChildren(true);
                         voList.add(visualdevTreeVO);
-                        }
                     }
+                }
 
             }
         }
@@ -199,6 +200,7 @@ public class VisualdevController implements VisualdevApi {
 
     /**
      * 获取表单主表属性下拉框
+     *
      * @param id
      * @return
      */
@@ -213,6 +215,7 @@ public class VisualdevController implements VisualdevApi {
 
     /**
      * 关联数据分页数据
+     *
      * @param id
      * @param paginationModel
      * @return
@@ -240,7 +243,7 @@ public class VisualdevController implements VisualdevApi {
         boolean b = releaseEntity != null;
         VisualdevEntity entity;
         //已发布取发布版本
-        if (b){
+        if (b) {
             entity = JsonUtil.getJsonToBean(releaseEntity, VisualdevEntity.class);
         } else {
             entity = visualdevService.getInfo(id);
@@ -253,7 +256,7 @@ public class VisualdevController implements VisualdevApi {
         entity.setId(RandomUtil.uuId());
         entity.setEnCode(entity.getEnCode() + copyNum);
         VisualdevEntity entity1 = JsonUtil.getJsonToBean(entity, VisualdevEntity.class);
-        if (entity1.getEnCode().length()>50 || entity1.getFullName().length()>50){
+        if (entity1.getEnCode().length() > 50 || entity1.getFullName().length() > 50) {
             return ActionResult.fail("已到达该模板复制上限，请复制源模板");
         }
         visualdevService.create(entity1);
@@ -285,17 +288,17 @@ public class VisualdevController implements VisualdevApi {
     @PostMapping
     public ActionResult create(@RequestBody VisualDevCrForm visualDevCrForm) throws WorkFlowException {
         VisualdevEntity entity = JsonUtil.getJsonToBean(JsonUtilEx.getObjectToString(visualDevCrForm), VisualdevEntity.class);
-        if (visualdevService.getObjByEncode(entity.getEnCode(),entity.getType())>0) {
+        if (visualdevService.getObjByEncode(entity.getEnCode(), entity.getType()) > 0) {
             return ActionResult.fail("编码重复");
         }
-        if (visualdevService.getCountByName(entity.getFullName(),entity.getType())>0) {
+        if (visualdevService.getCountByName(entity.getFullName(), entity.getType()) > 0) {
             return ActionResult.fail("名称重复");
         }
         List<TableModel> tableModelList = JsonUtil.getJsonToList(entity.getVisualTables(), TableModel.class);
         FormDataModel formData = JsonUtil.getJsonToBean(entity.getFormData(), FormDataModel.class);
         //判断子表是否复用
         RecursionForm recursionForm = new RecursionForm();
-        if (ObjectUtil.isNotNull(formData)){
+        if (ObjectUtil.isNotNull(formData)) {
             List<FieLdsModel> list = JsonUtil.getJsonToList(formData.getFields(), FieLdsModel.class);
             recursionForm.setList(list);
             recursionForm.setTableModelList(tableModelList);
@@ -317,29 +320,29 @@ public class VisualdevController implements VisualdevApi {
         VisualdevEntity entity = JsonUtil.getJsonToBean(JsonUtilEx.getObjectToString(visualDevUpForm), VisualdevEntity.class);
         List<TableModel> tableModelList = JsonUtil.getJsonToList(entity.getVisualTables(), TableModel.class);
 
-        if (!enCode.equals(visualDevUpForm.getEnCode())){
-            if (visualdevService.getObjByEncode(entity.getEnCode(),entity.getType())>0) {
+        if (!enCode.equals(visualDevUpForm.getEnCode())) {
+            if (visualdevService.getObjByEncode(entity.getEnCode(), entity.getType()) > 0) {
                 return ActionResult.fail("编码重复");
             }
         }
-        if (!fullName.equals(visualDevUpForm.getFullName())){
-            if (visualdevService.getCountByName(entity.getFullName(), entity.getType())>0) {
+        if (!fullName.equals(visualDevUpForm.getFullName())) {
+            if (visualdevService.getCountByName(entity.getFullName(), entity.getType()) > 0) {
                 return ActionResult.fail("名称重复");
             }
         }
         VisualdevReleaseEntity releaseEntity = visualdevReleaseService.getById(id);
         //是否发布
-        if (releaseEntity != null){
-            if (tableModelList.size()==0){
+        if (releaseEntity != null) {
+            if (tableModelList.size() == 0) {
                 return ActionResult.fail(MsgCode.VS408.get());
             }
         }
 
         //判断子表是否复用
-        if (tableModelList.size()>0){
+        if (tableModelList.size() > 0) {
             RecursionForm recursionForm = new RecursionForm();
             FormDataModel formData = JsonUtil.getJsonToBean(entity.getFormData(), FormDataModel.class);
-            if (ObjectUtil.isNotNull(formData)){
+            if (ObjectUtil.isNotNull(formData)) {
                 List<FieLdsModel> list = JsonUtil.getJsonToList(formData.getFields(), FieLdsModel.class);
                 recursionForm.setList(list);
                 recursionForm.setTableModelList(tableModelList);
@@ -387,11 +390,11 @@ public class VisualdevController implements VisualdevApi {
 
     @ApiOperation("发布模板")
     @PostMapping("/{id}/Actions/Release")
-    public ActionResult publish(@PathVariable("id") String id,@RequestBody VisualDevPubModel visualDevPubModel) throws Exception {
+    public ActionResult publish(@PathVariable("id") String id, @RequestBody VisualDevPubModel visualDevPubModel) throws Exception {
         //草稿
         VisualdevEntity visualdevEntity = visualdevService.getInfo(id);
         List<TableModel> tableModels = JsonUtil.getJsonToList(visualdevEntity.getVisualTables(), TableModel.class);
-        String s = VisualUtil.checkPublishVisualModel(visualdevEntity,"发布");
+        String s = VisualUtil.checkPublishVisualModel(visualdevEntity, "发布");
         if (s != null) {
             return ActionResult.fail(s);
         }
@@ -405,10 +408,10 @@ public class VisualdevController implements VisualdevApi {
         }
         //线上
         VisualdevEntity clone = new VisualdevEntity();
-        BeanUtil.copyProperties(visualdevEntity,clone);
+        BeanUtil.copyProperties(visualdevEntity, clone);
 
         //将线上版本发布
-        VisualMenuModel visual = VisualUtil.getVisual(clone,visualDevPubModel);
+        VisualMenuModel visual = VisualUtil.getVisual(clone, visualDevPubModel);
         visual.setApp(visualDevPubModel.getApp());
         visual.setPc(visualDevPubModel.getPc());
         visual.setAppModuleParentId(visualDevPubModel.getAppModuleParentId());
@@ -416,14 +419,14 @@ public class VisualdevController implements VisualdevApi {
         visual.setPcSystemId(Optional.ofNullable(visualDevPubModel.getPcSystemId()).orElse(visualDevPubModel.getPcModuleParentId()));
         visual.setAppSystemId(Optional.ofNullable(visualDevPubModel.getAppSystemId()).orElse(visualDevPubModel.getAppModuleParentId()));
         Integer integer = moduleApi.pubulish(visual);
-        if (integer==2){
+        if (integer == 2) {
             return ActionResult.fail("同步失败,检查编码或名称是否重复");
         }
-        if (integer==3){
+        if (integer == 3) {
             return ActionResult.fail("请选择父级菜单");
         }
         //菜单创建成功后 更新功能
-        visualdevService.update(id,visualdevEntity);
+        visualdevService.update(id, visualdevEntity);
         VisualdevReleaseEntity releaseEntity = JsonUtil.getJsonToBean(clone, VisualdevReleaseEntity.class);
         visualdevReleaseService.saveOrUpdate(releaseEntity);
         //菜单创建成功后 更新权限
@@ -435,7 +438,12 @@ public class VisualdevController implements VisualdevApi {
             List<AuthorizeEntity> checkList = authorizeService.getListByItemId(id);
             if (checkList.size() == 0) {
                 LambdaQueryWrapper<RoleEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-                lambdaQueryWrapper.eq(RoleEntity::getTenantId, visualdevEntity.getTenantId());
+                if (StringUtils.hasLength(visualdevEntity.getTenantId())){
+                    lambdaQueryWrapper.eq(RoleEntity::getTenantId, visualdevEntity.getTenantId());
+                }else {
+                    lambdaQueryWrapper.isNull(RoleEntity::getTenantId);
+                }
+                lambdaQueryWrapper.notIn(RoleEntity::getDeleteMark, Arrays.asList(1));
                 lambdaQueryWrapper.eq(RoleEntity::getEnCode, "TENANTADMIN");
                 RoleEntity roleEntity = roleService.getBaseMapper().selectOne(lambdaQueryWrapper);
                 if (roleEntity == null) {
@@ -482,10 +490,10 @@ public class VisualdevController implements VisualdevApi {
 
     @ApiOperation("回滚模板")
     @GetMapping("/{id}/Actions/RollbackTemplate")
-    public ActionResult RollbackTemplate(@PathVariable("id") String id)  {
+    public ActionResult RollbackTemplate(@PathVariable("id") String id) {
         VisualdevReleaseEntity releaseEntity = visualdevReleaseService.getById(id);
         boolean b = releaseEntity == null;
-        if (b){
+        if (b) {
             return ActionResult.fail("回滚失败,暂无线上版本");
         } else {
             VisualdevEntity visualdevEntity = JsonUtil.getJsonToBean(releaseEntity, VisualdevEntity.class);

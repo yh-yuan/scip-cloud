@@ -74,6 +74,13 @@ public class SendConfigTemplateServiceImpl extends ServiceImpl<SendConfigTemplat
     }
 
     @Override
+    public List<SendConfigTemplateEntity> getDetailListByAccoutId(String id) {
+        QueryWrapper<SendConfigTemplateEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(SendConfigTemplateEntity::getAccountConfigId, id);
+        return this.list(queryWrapper);
+    }
+
+    @Override
     public List<SendConfigTemplateEntity> getConfigTemplateListByConfigId(String id){
         QueryWrapper<SendConfigTemplateEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(SendConfigTemplateEntity::getSendConfigId, id);

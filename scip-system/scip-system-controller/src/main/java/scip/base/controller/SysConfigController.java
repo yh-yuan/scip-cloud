@@ -3,17 +3,20 @@ package scip.base.controller;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.apache.ibatis.annotations.Param;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
 import scip.base.SysConfigApi;
 import scip.base.entity.EmailConfigEntity;
+import scip.base.entity.InterfaceOauthEntity;
 import scip.base.entity.SysConfigEntity;
 import scip.base.model.synthirdinfo.DingTalkModel;
 import scip.base.model.synthirdinfo.QyWebChatModel;
 import scip.base.model.systemconfig.EmailTestForm;
 import scip.base.model.systemconfig.SysConfigModel;
 import scip.base.service.CheckLoginService;
+import scip.base.service.InterfaceOauthService;
 import scip.base.service.SysconfigService;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
@@ -60,7 +63,8 @@ public class SysConfigController implements SysConfigApi {
     private UserApi userApi;
     @Autowired
     private UserProvider userProvider;
-
+    @Autowired
+    private InterfaceOauthService interfaceOauthService;
     /**
      * 列表
      *
@@ -244,4 +248,10 @@ public class SysConfigController implements SysConfigApi {
         return ActionResult.success(MsgCode.SU004.get());
     }
 
+    @GetMapping("/getListByIds")
+    @IgnoreTenant
+    public List<InterfaceOauthEntity> getListByIds(){
+
+        return interfaceOauthService.getListByIds();
+    }
 }

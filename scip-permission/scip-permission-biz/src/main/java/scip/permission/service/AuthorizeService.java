@@ -33,15 +33,17 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
      * @param userInfo 对象
      * @return
      */
-    AuthorizeVO getAuthorize(UserInfo userInfo) throws Exception;
+    AuthorizeVO getAuthorize(UserInfo userInfo,String appId,String clientSecret)throws Exception;
 
     /**
      * 获取权限（菜单、按钮、列表）
      *
      * @param isCache 是否存在redis
+     * @param appId
+     * @param clientSecret
      * @return
      */
-    AuthorizeVO getAuthorize(boolean isCache);
+    AuthorizeVO getAuthorize(boolean isCache,String appId,String clientSecret) throws Exception;
 
     /**
      * 创建
@@ -100,9 +102,9 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
 
     void saveAuth(String itemId, SaveAuthForm saveAuthForm);
 
-    byte[] getCondition(AuthorizeConditionModel conditionModel);
+    byte[] getCondition(AuthorizeConditionModel conditionModel) throws Exception;
 
-    byte[] getConditionSql(String moduleId, String tableName, QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder from, List<OnlineDynamicSqlModel> sqlModelList);
+    byte[] getConditionSql(String moduleId, String tableName, QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder from, List<OnlineDynamicSqlModel> sqlModelList) throws Exception;
 
     /**
      * 通过角色id集合获取系统

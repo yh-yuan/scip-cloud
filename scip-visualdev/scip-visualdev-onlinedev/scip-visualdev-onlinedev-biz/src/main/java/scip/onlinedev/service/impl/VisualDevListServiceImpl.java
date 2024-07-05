@@ -89,10 +89,13 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 	public List<Map<String, Object>> getDataList(VisualDevJsonModel visualDevJsonModel, PaginationModel paginationModel) throws WorkFlowException {
 
 		List<Map<String, Object>> realList;
+		// 提取可视化开发模型中的列数据和表单数据
 		ColumnDataModel columnDataModel = visualDevJsonModel.getColumnData();
 		FormDataModel formDataModel = visualDevJsonModel.getFormData();
+		// 将表单字段数据转换为列表
 		List<FieLdsModel> fieLdsModels = JsonUtil.getJsonToList(formDataModel.getFields(), FieLdsModel.class);
 		List<TableModel> visualTables = visualDevJsonModel.getVisualTables();
+		// 获取主表信息
 		TableModel mainTable = visualTables.stream().filter(vi -> vi.getTypeId().equals("1")).findFirst().orElse(null);
 		List<VisualColumnSearchVO> searchVOList = new ArrayList<>();
 		List<VisualColumnSearchVO> searchVOS = new ArrayList<>();
@@ -137,6 +140,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 			UserInfo userInfo = userProvider.get();
 			//菜单id
 			String moduleId = paginationModel.getMenuId();
+			// 构建查询条件列表
 			for (VisualColumnSearchVO vo : searchVOList){
 				String vModel = vo.getVModel();
 				if (vModel.startsWith("tableField")){
@@ -153,12 +157,14 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 				}
 				searchVOS.add(vo);
 			}
+			// 根据表和查询条件获取数据列表
 			realList = this.getListWithTable(visualDevJsonModel,paginationModel,userInfo,moduleId,searchVOS,null);
 		}else{
+			// 如果没有表格，直接获取数据
 			realList =this.getWithoutTableData(visualDevJsonModel.getId());
 			realList = this.getList(realList, searchVOS, paginationModel);
 		}
-
+		// 如果列表为空，直接返回
 		if (realList.size()<1){
 			return realList;
 		}
@@ -186,7 +192,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 						});
 					});
 		}
-
+		// 处理主键策略，为每条数据添加或替换主键字段值
 		try {
 			Integer primaryKeyPolicy = formDataModel.getPrimaryKeyPolicy();
 			@Cleanup Connection connection = DynamicDataSourceUtil.getCurrentConnection();

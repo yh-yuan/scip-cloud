@@ -95,7 +95,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     private ProjectMapper projectMapper;
 
     @Autowired
-    private DictionaryTyepApi dictionaryTyepApi;
+    private DictionaryTypeApi dictionaryTypeApi;
 
 
     /**
@@ -1133,7 +1133,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @ApiOperation("获取字典分类信息")
     @GetMapping("/{id}")
     ActionResult info(@PathVariable("id") String id) throws DataException{
-        return dictionaryTyepApi.info(id);
+        return dictionaryTypeApi.info(id);
     }
 
     /**
@@ -1145,7 +1145,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @ApiOperation("添加字典分类")
     @PostMapping
     ActionResult create(@RequestBody @Valid DictionaryTypeCrForm dictionaryTypeCrForm){
-        return dictionaryTyepApi.create(dictionaryTypeCrForm);
+        return dictionaryTypeApi.create(dictionaryTypeCrForm);
     }
 
 
@@ -1159,7 +1159,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @ApiOperation("修改字典分类")
     @PutMapping("/{id}")
     ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DictionaryTypeUpForm dictionaryTypeUpForm){
-        return dictionaryTyepApi.update(id,dictionaryTypeUpForm);
+        return dictionaryTypeApi.update(id,dictionaryTypeUpForm);
     }
 
 
@@ -1172,7 +1172,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
     @ApiOperation("删除字典分类")
     @DeleteMapping("/{id}")
     ActionResult delete(@PathVariable("id") String id){
-        return dictionaryTyepApi.delete(id);
+        return dictionaryTypeApi.delete(id);
     }
 
     /**

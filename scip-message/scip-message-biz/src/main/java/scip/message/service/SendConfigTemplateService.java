@@ -27,6 +27,7 @@ public interface SendConfigTemplateService extends IService<SendConfigTemplateEn
 
     List<SendConfigTemplateEntity> getDetailListByParentId(String id);
 
+    List<SendConfigTemplateEntity> getDetailListByAccoutId(String id);
     /**
      * 根据消息发送配置id获取启用的配置模板
      * @param id

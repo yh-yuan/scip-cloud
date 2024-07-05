@@ -63,11 +63,13 @@ esb:
     authorization: Basic a2FyYWY6a2FyYWY=
     mbean: org.apache.camel:context=#xmlName.xml-#routName,type=#type,name="#routName"
   api:
-    LOGIN_Host: http://127.0.0.1:9000
+    LOGIN_Host: http://127.0.0.1:9001
     PUBLISH_Host: http://127.0.0.1:9180
     LOGIN_URI: /apisix/admin/user/login
     PUBLISH_URI: /apisix/admin/routes
     STOP_URI: /apisix/admin/routes/
     JWT_URI: /apisix/admin/consumers
   es:
-    addr: http://127.0.0.1:9200
+    addr: http://192.168.1.60:9200
+    username: elastic
+    password: scip12375
