@@ -54,5 +54,10 @@ public class FlowBeforeListVO {
     private String approversProperties;
     @ApiModelProperty(value = "版本")
     private String flowVersion;
-
+    @ApiModelProperty(value = "系统Id")
+    private String systemId;
+    @ApiModelProperty(value = "系统名称")
+    private String systemName;
+    @ApiModelProperty(value = "上一个处理人")
+    private String lastOperatorUser;
 }

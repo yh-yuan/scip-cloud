@@ -34,4 +34,8 @@ public class FlowTodoVO {
 
     public Integer type;
 
+    private String systemName;
+
+    private String lastOperatorUser;
+
 }

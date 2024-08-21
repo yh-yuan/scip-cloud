@@ -434,7 +434,7 @@ public class VisualdevController implements VisualdevApi {
         queryModule.eq(ModuleEntity::getModuleId, id);
         List<ModuleEntity> moduleList = moduleService.getBaseMapper().selectList(queryModule);
         if (!ObjectUtils.isEmpty(moduleList)) {
-            ModuleEntity module = moduleList.get(0);
+//             ModuleEntity module = moduleList.get(0);
             List<AuthorizeEntity> checkList = authorizeService.getListByItemId(id);
             if (checkList.size() == 0) {
                 LambdaQueryWrapper<RoleEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
@@ -454,16 +454,21 @@ public class VisualdevController implements VisualdevApi {
                         roleEntity = list.get(0);
                     }
                 }
-                AuthorizeEntity authorizeEntity = new AuthorizeEntity();
-                authorizeEntity.setItemId(module.getId());
-                authorizeEntity.setItemType("module");
-                authorizeEntity.setObjectType("Role");
-                authorizeEntity.setObjectId(roleEntity.getId());
-                authorizeEntity.setTenantId(visualdevEntity.getTenantId());
-                authorizeEntity.setCreatorTime(new Date());
-                authorizeEntity.setId(RandomUtil.uuId());
-                authorizeEntity.setSortCode(module.getSortCode());
-                authorizeService.save(authorizeEntity);
+                for(ModuleEntity module : moduleList) {
+                    if ((module.getCategory().equals("Web") && visualDevPubModel.getPc() == 1)
+                            || (module.getCategory().equals("App") && visualDevPubModel.getApp() == 1)) {
+                        AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+                        authorizeEntity.setItemId(module.getId());
+                        authorizeEntity.setItemType("module");
+                        authorizeEntity.setObjectType("Role");
+                        authorizeEntity.setObjectId(roleEntity.getId());
+                        authorizeEntity.setTenantId(visualdevEntity.getTenantId());
+                        authorizeEntity.setCreatorTime(new Date());
+                        authorizeEntity.setId(RandomUtil.uuId());
+                        authorizeEntity.setSortCode(module.getSortCode());
+                        authorizeService.save(authorizeEntity);
+                    }
+                }
             }
         }
         // 启用流程 在表单新增一条 提供给流程使用

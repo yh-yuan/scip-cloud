@@ -528,7 +528,6 @@ public class LoginServiceImpl implements LoginService {
      * @return
      */
     @SneakyThrows
-    @Override
     public PcUserVO getCurrentUser(String type, String appId, String appSecret) {
         //多租户平台类型
         String platformType = configValueUtil.getPlatformType();

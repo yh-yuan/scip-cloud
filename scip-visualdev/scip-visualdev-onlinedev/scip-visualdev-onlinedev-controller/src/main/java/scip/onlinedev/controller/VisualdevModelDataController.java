@@ -320,7 +320,14 @@ public class VisualdevModelDataController implements OnlineDevApi {
 		}
 		UserInfo userInfo = userProvider.get();
 		UserEntity info = userApi.getInfoById(userInfo.getUserId());
-		DataModel dataModel = DataModel.builder().dataNewMap(map).fieLdsModelList(list).tableModelList(tableModels).mainId(id).link(linkEntity).userEntity(info).concurrencyLock(isConcurrencyLock).primaryKeyPolicy(primaryKeyPolicy).build();
+		DataModel dataModel = DataModel.builder()
+				.dataNewMap(map)
+				.fieLdsModelList(list)
+				.tableModelList(tableModels)
+				.mainId(id).link(linkEntity)
+				.userEntity(info)
+				.concurrencyLock(isConcurrencyLock)
+				.primaryKeyPolicy(primaryKeyPolicy).build();
 		ActionResult actionResult = visualdevModelDataService.visualUpdate(visualdevEntity, dataModel);
 		return actionResult;
 	}

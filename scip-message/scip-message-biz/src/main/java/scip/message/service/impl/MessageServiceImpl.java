@@ -26,6 +26,7 @@ import scip.message.entity.MessageReceiveEntity;
 import scip.message.entity.MessageTemplateConfigEntity;
 import scip.message.mapper.MessageMapper;
 import scip.message.model.SentFlowMessageModel;
+import scip.message.model.SentMessageForm;
 import scip.message.model.mq.SentMessageModel;
 import scip.message.service.*;
 import scip.message.util.PushMessageUtil;
@@ -704,6 +705,57 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
                 }
             }
         }
+    }
+
+    @Override
+    @DSTransactional
+    public boolean sentMessageByMessageType(SentMessageForm sentMessageForm) {
+        boolean flag = false;
+        Date date = new Date();
+        List<String> toUserIds = sentMessageForm.getToUserIds();
+        UserInfo userInfo = sentMessageForm.getUserInfo();
+        String messageType = sentMessageForm.getTemplateId(); //消息类型
+        String userId = userInfo.getUserId();
+        MessageEntity entity = new MessageEntity();
+        entity.setTitle(sentMessageForm.getTitle());
+        entity.setBodyText(sentMessageForm.getContent());
+        entity.setId(RandomUtil.uuId());
+        entity.setType(Integer.parseInt(sentMessageForm.getTemplateId()));
+        entity.setCreatorUser(userId);
+        entity.setEnabledMark(1);
+        entity.setCreatorTime(date);
+        entity.setLastModifyTime(date);
+        entity.setLastModifyUserId(userId);
+        List<MessageReceiveEntity> receiveEntityList = new ArrayList<>();
+        for (String item : toUserIds) {
+            MessageReceiveEntity messageReceiveEntity = new MessageReceiveEntity();
+            messageReceiveEntity.setId(RandomUtil.uuId());
+            messageReceiveEntity.setMessageId(entity.getId());
+            messageReceiveEntity.setUserId(item);
+            messageReceiveEntity.setIsRead(0);
+            receiveEntityList.add(messageReceiveEntity);
+        }
+        this.save(entity);
+        for (MessageReceiveEntity messageReceiveEntity : receiveEntityList) {
+            flag = messagereceiveService.save(messageReceiveEntity);
+        }
+        //消息推送 - PC端
+        for (int i = 0; i < toUserIds.size(); i++) {
+            for (OnlineUserModel item : OnlineUserProvider.getOnlineUserList()) {
+                if (toUserIds.get(i).equals(item.getUserId()) && userInfo.getTenantId().equals(item.getTenantId())) {
+                    JSONObject map = new JSONObject();
+                    map.put("method", "messagePush");
+                    map.put("unreadNoticeCount", 1);
+                    map.put("messageType", messageType);
+                    map.put("userId", userInfo.getTenantId());
+                    map.put("toUserId", toUserIds);
+                    map.put("title", sentMessageForm.getTitle());
+                    map.put("messageDefaultTime", date);
+                    OnlineUserProvider.sendMessage(item, map);
+                }
+            }
+        }
+        return flag;
     }
 
 }

@@ -1,10 +1,12 @@
 package scip.base.service.impl;
 
 
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apache.camel.ProducerTemplate;
 import scip.base.LogSortEnum;
 import scip.base.PaginationTime;
 import scip.base.UserInfo;
@@ -38,6 +40,9 @@ public class LogServiceImpl extends ServiceImpl<LogMapper, LogEntity> implements
 
     @Autowired
     private UserProvider userProvider;
+
+    @Autowired
+    private ProducerTemplate producerTemplate;
 
     @Override
     public List<LogEntity> getList(int category, PaginationLogModel paginationTime) {
@@ -173,7 +178,8 @@ public class LogServiceImpl extends ServiceImpl<LogMapper, LogEntity> implements
         entity.setIpAddress(IpUtil.getIpAddr());
         entity.setPlatForm(ServletUtil.getUserAgent());
         entity.setCategory(LogSortEnum.Login.getCode());
-        this.save(entity);
+//        this.save(entity);
+        producerTemplate.asyncSendBody("direct:login-log", JSON.toJSONString(entity));
     }
 
     @Override

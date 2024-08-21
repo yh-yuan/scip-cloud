@@ -3,6 +3,7 @@ package scip.base.fallback;
 import scip.base.DictionaryDataApi;
 import scip.base.ActionResult;
 import scip.base.entity.DictionaryDataEntity;
+import scip.base.model.util.DictionaryDataVO;
 import scip.base.vo.ListVO;
 import scip.exception.DataException;
 import org.springframework.stereotype.Component;
@@ -76,4 +77,8 @@ public class DictionaryDataApiFallback implements DictionaryDataApi {
         return new ListVO<>();
     }
 
+    @Override
+    public List<DictionaryDataEntity> selectInfoByIds(DictionaryDataVO dictionaryDataVO) {
+        return new ArrayList<>();
+    }
 }

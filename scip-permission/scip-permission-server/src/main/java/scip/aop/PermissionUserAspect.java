@@ -122,13 +122,14 @@ public class PermissionUserAspect implements PermissionAdminBase {
                             String.join(",", orgIds),
                             operatorUserId,
                             PermissionConstant.METHOD_UPDATE);
-                }else {
+                }else if(userRelationForm.getObjectType().equals(PermissionConst.POSITION)){
                     orgIds.add(positionService.getInfo(objId).getOrganizeId());
                     return PermissionAspectUtil.getPermitByOrgId(
                             String.join(",", orgIds),
                             operatorUserId,
                             PermissionConstant.METHOD_UPDATE);
                 }
+                return true;
             case PermissionConstant.METHOD_DELETE_SOCIALS:
                 if(pjp.getArgs()[0].toString().equals(operatorUserId)){return true;}
                 return PermissionAspectUtil.getPermitByUserId(

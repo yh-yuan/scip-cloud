@@ -34,4 +34,6 @@ public class PaginationFlowTask extends PaginationTime {
     @ApiModelProperty(hidden = true)
     @JsonIgnore
     private Boolean id = false;
+
+    private String systemId;
 }

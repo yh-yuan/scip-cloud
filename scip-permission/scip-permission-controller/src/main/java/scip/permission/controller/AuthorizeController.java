@@ -1,5 +1,6 @@
 package scip.permission.controller;
 
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -320,6 +321,15 @@ public class AuthorizeController implements AuthorizeApi {
         return vo;
     }
 
+    private void checkHasNode(List<ModuleModel> moduleListAll) {
+        for(ModuleModel moduleEntity : moduleListAll) {
+            if(moduleEntity.getFullName().equals("工程管理_资料袋（客户）.副本f7eae")
+                    && moduleEntity.getCategory().equals("App")) {
+                System.out.println("here: " + JSON.toJSONString(moduleEntity));
+            }
+        }
+    }
+
     /**
      * 功能权限
      *
@@ -332,7 +342,7 @@ public class AuthorizeController implements AuthorizeApi {
     private AuthorizeDataReturnVO module1(List<ModuleEntity> moduleListAll, List<AuthorizeEntity> authorizeList, AuthorizeVO authorizeModel, List<String> systemId) {
         AuthorizeDataReturnVO vo = new AuthorizeDataReturnVO();
         List<ModuleModel> moduleList = authorizeModel.getModuleList();
-
+        checkHasNode(moduleList);
         // 给顶级菜单设置父级节点
         moduleList.forEach(t -> {
             if ("-1".equals(t.getParentId())) {
@@ -355,7 +365,9 @@ public class AuthorizeController implements AuthorizeApi {
         for (SystemBaeModel systemBaeModel : collect) {
             int finalI = i;
             moduleList.forEach(t -> {
-                if ("App".equals(t.getCategory()) && systemBaeModel.getId().equals(t.getSystemId()) && "1".equals(String.valueOf(t.getType()))) {
+                if ("App".equals(t.getCategory())
+                        && systemBaeModel.getId().equals(t.getSystemId())
+                        && "1".equals(String.valueOf(t.getType()))) {
                     t.setParentId("" + finalI);
                 }
             });
@@ -768,6 +780,20 @@ public class AuthorizeController implements AuthorizeApi {
     @GetMapping("/GetListByObjectId/{objectId}/{type}")
     public List<AuthorizeEntity> getListByObjectId(@PathVariable("objectId") String objectId, @PathVariable("type") String type) {
         return authorizeService.getListByObjectId(objectId, type);
+    }
+
+    /**
+     * 根据对象Id获取列表
+     *
+     * @param itemId 项目主键
+     * @param itemType 项目类型
+     * @return
+     */
+    @Override
+    @GetMapping("/getListByItem")
+    public List<AuthorizeEntity> getListByItem(@RequestParam("itemId") String itemId, @RequestParam("itemType") String itemType,
+                                               @RequestParam("objectType") String objectType) {
+        return authorizeService.getListByItem(itemId, itemType, objectType);
     }
 
     /**

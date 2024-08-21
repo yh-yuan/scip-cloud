@@ -102,7 +102,8 @@ public class  RequestLogAspect {
             entity.setIpAddress(IpUtil.getIpAddr());
             entity.setCreatorTime(new Date());
             entity.setPlatForm(ServletUtil.getUserAgent());
-            logProvider.writeLogRequest(entity);
+//            logProvider.writeLogRequest(entity);
+            producerTemplate.asyncSendBody("direct:access-log", JSON.toJSONString(entity));
         } catch (Exception e) {
             log.error(e.getMessage());
         }finally {

@@ -190,8 +190,7 @@ public class LoginController implements AuthApi {
      */
     @NoDataSourceBind()
     @ApiOperation("图形验证码")
-//    @GetMapping("/ImageCode/{codeLength}/{timestamp}")
-    @RequestMapping(value = "/ImageCode/{codeLength}/{timestamp}", method = RequestMethod.GET, produces = "image/jpeg")
+    @GetMapping("/ImageCode/{codeLength}/{timestamp}")
     public void imageCode(@PathVariable("codeLength") Integer codeLength, @PathVariable("timestamp") String timestamp) {
         DownUtil.downCode(codeLength);
         redisUtil.insert(timestamp, ServletUtil.getSession().getAttribute(CodeUtil.RANDOMCODEKEY), 300);

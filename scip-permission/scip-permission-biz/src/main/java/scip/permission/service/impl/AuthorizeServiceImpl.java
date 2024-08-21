@@ -215,7 +215,8 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             if (StringUtil.isEmpty(clientSecret)) {
                 if (!ObjectUtils.isEmpty(model.getType()) && model.getType() == 2) { // 菜单类型-页面
                     SystemEntity systemEntity = systemApi.getInfoById(model.getSystemId());
-                    if (!ObjectUtils.isEmpty(systemEntity) && !ObjectUtils.isEmpty(systemEntity.getUrlAddress())) {
+                     // 不是主平台并且链接不为空
+                    if (!ObjectUtils.isEmpty(systemEntity) && !ObjectUtils.isEmpty(systemEntity.getUrlAddress())&& systemEntity.getIsMain().equals(0)) {
                         model.setUrlAddress(systemEntity.getUrlAddress() + "/" + model.getUrlAddress());
                         // 在本平台打开采用外链+内嵌的形式
                         model.setType(7);
@@ -299,7 +300,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                     SqlFrameFastUtil.INSERT_AUTHORIZE2 : SqlFrameFastUtil.INSERT_AUTHORIZE;
 
 //            String column_key = StringUtil.EMPTY, column_plceholder = StringUtil.EMPTY, column_value = TenantDataSourceUtil.getTenantColumn();
-            String column_key = "F_TENANTID", column_plceholder = StringUtil.EMPTY, column_value = userInfo.getTenantId();
+            String column_key = StringUtil.EMPTY, column_plceholder = StringUtil.EMPTY, column_value = userInfo.getTenantId();
             if (StringUtil.isNotEmpty(column_value)) {
                 column_key = StrPool.COMMA + configValueUtil.getMultiTenantColumn();
                 column_plceholder = ",?";
@@ -414,6 +415,15 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     public List<AuthorizeEntity> getListByItemId(String itemId) {
         QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(AuthorizeEntity::getItemId, itemId);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<AuthorizeEntity> getListByItem(String itemId, String itemType, String objectType) {
+        QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(AuthorizeEntity::getItemId, itemId);
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(itemType), AuthorizeEntity::getItemType, itemType);
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(objectType), AuthorizeEntity::getObjectType, objectType);
         return this.list(queryWrapper);
     }
 

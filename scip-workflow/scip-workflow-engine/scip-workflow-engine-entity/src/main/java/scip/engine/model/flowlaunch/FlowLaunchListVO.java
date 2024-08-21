@@ -51,4 +51,10 @@ public class FlowLaunchListVO {
     private Integer flowUrgent;
     @ApiModelProperty(value = "父流程")
     private String parentId;
+    @ApiModelProperty(value = "系统id")
+    private String systemId;
+    @ApiModelProperty(value = "系统名称")
+    private String systemName;
+    @ApiModelProperty(value = "上一个操作人")
+    private String lastOperatorUser;
 }

@@ -49,4 +49,10 @@ public class FlowMonitorListVO {
     private String formData;
     @ApiModelProperty(value = "紧急程度")
     private Integer flowUrgent;
+    @ApiModelProperty(value = "系统id")
+    private String systemId;
+    @ApiModelProperty(value = "系统名称")
+    private String systemName;
+    @ApiModelProperty(value = "上一个操作人")
+    private String lastOperatorUser;
 }

@@ -444,6 +444,7 @@ public class DataInterfaceController implements DataInterFaceApi {
                 // 判断是不是从外面直接请求
                 if (StringUtil.isNotEmpty(model.getTenantId())) {
                     //切换成租户库
+                    name = model.getTenantId();
                     try{
                         TenantEntity tenantEntity = tenantService.getInfo(model.getTenantId());
                         TenantDataSourceUtil.switchTenant(tenantEntity.getEnCode());
@@ -455,6 +456,7 @@ public class DataInterfaceController implements DataInterFaceApi {
                     if (Objects.isNull(userInfo.getUserId())) {
                         return ActionResult.fail(ActionResultCode.SessionOverdue.getMessage());
                     }
+                    name = userInfo.getTenantId();
                     DataSourceContextHolder.setDatasource(userInfo.getTenantId(), userInfo.getTenantDbConnectionString(), userInfo.isAssignDataSource());
                 }
             }

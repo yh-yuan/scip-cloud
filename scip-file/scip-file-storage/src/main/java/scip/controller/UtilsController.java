@@ -125,6 +125,7 @@ public class UtilsController implements FileApi {
      *
      * @return
      */
+    @Override
     @NoDataSourceBind
     @ApiOperation("获取下载文件链接")
     @GetMapping("/Download/{type}/{fileName}")
@@ -138,6 +139,27 @@ public class UtilsController implements FileApi {
         }
         return ActionResult.fail(MsgCode.FA018.get());
     }
+
+    /**
+     * 获取下载文件链接
+     *
+     * @return
+     */
+    @Override
+    @NoDataSourceBind
+    @ApiOperation("获取下载文件链接")
+    @PostMapping("/DownloadFile")
+    public ActionResult downloadFileUrl(@RequestBody FileParams fileParams) {
+        String type = XSSEscape.escape(fileParams.getFolderName());
+        String fileName = XSSEscape.escape(fileParams.getFileName());
+        boolean exists = FileUploadUtils.exists(type, fileName);
+        if (exists) {
+            scip.base.vo.DownloadVO vo = DownloadVO.builder().name(fileName).url(UploaderUtil.uploaderFile(fileName + "#" + type)).build();
+            return ActionResult.success(vo);
+        }
+        return ActionResult.fail(MsgCode.FA018.get());
+    }
+
 
     /**
      * 下载文件链接
@@ -495,8 +517,9 @@ public class UtilsController implements FileApi {
                     if (!b){
                         FileUploadUtils.downLocal(FilePathUtil.getFilePath(type), FileUploadUtils.getLocalBasePath() + FilePathUtil.getFilePath(type),fileName);
                     }
+                    //url = YozoParams.scip_DOMAINS + "/api/file/filedownload/" + type + "/" + previewParams.getFileName();
+                    //url =   localPathConfig.getMinioUrl()+url;
                     url = YozoParams.scip_DOMAINS + "/api/file/filedownload/" + type + "/" + previewParams.getFileName();
-                    url =   localPathConfig.getMinioUrl()+url;
 
                 } else {
                     FileDetail fileDetail = FileUploadUtils.getFileDetail(FilePathUtil.getFilePath(type), fileName, false);

@@ -2,33 +2,37 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import scip.base.ActionResult;
 import scip.base.DictionaryDataApi;
+import scip.base.entity.DictionaryDataEntity;
+import scip.base.entity.DictionaryTypeEntity;
+import scip.base.model.dictionarydata.*;
+import scip.base.model.dictionarytype.DictionaryTypeSelectModel;
+import scip.base.model.dictionarytype.DictionaryTypeSelectVO;
+import scip.base.model.util.DictionaryDataVO;
+import scip.base.service.DictionaryDataService;
+import scip.base.service.DictionaryTypeService;
 import scip.base.vo.DownloadVO;
+import scip.base.vo.ListVO;
 import scip.emnus.ModuleTypeEnum;
 import scip.exception.DataException;
 import scip.util.FileUtil;
 import scip.util.JsonUtil;
 import scip.util.StringUtil;
-import scip.base.ActionResult;
-import scip.base.vo.ListVO;
-import scip.base.model.dictionarydata.*;
-import scip.base.model.dictionarytype.DictionaryTypeSelectModel;
-import scip.base.model.dictionarytype.DictionaryTypeSelectVO;
-import scip.base.entity.DictionaryDataEntity;
-import scip.base.entity.DictionaryTypeEntity;
-import scip.base.service.DictionaryDataService;
-import scip.base.service.DictionaryTypeService;
 import scip.util.treeutil.ListToTreeUtil;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.TreeDotUtils;
 import scip.util.type.StringNumber;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -37,7 +41,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Api(tags = "数据字典", value = "DictionaryData")
 @RestController
@@ -95,7 +98,7 @@ public class DictionaryDataController implements DictionaryDataApi {
                 for (DictionaryDataEntity item : childNodeList) {
                     Map<String, Object> ht = new HashMap<>();
                     ht.put("fullName", item.getFullName());
-                    ht.put("enCode", item.getEnCode()==null?"":item.getEnCode());
+                    ht.put("enCode", item.getEnCode() == null ? "" : item.getEnCode());
                     ht.put("id", item.getId());
                     ht.put("parentId", item.getParentId());
                     selectList.add(ht);
@@ -154,7 +157,7 @@ public class DictionaryDataController implements DictionaryDataApi {
         if (isTree != null && StringNumber.ONE.equals(isTree)) {
             List<DictionaryDataEntity> data = dictionaryDataService.getList(dictionaryTypeId);
             //过滤子集
-            if(!"0".equals(id)){
+            if (!"0".equals(id)) {
                 data.remove(dictionaryDataService.getInfo(id));
             }
             for (DictionaryDataEntity entity : data) {
@@ -181,9 +184,9 @@ public class DictionaryDataController implements DictionaryDataApi {
     @GetMapping("/{dictionaryTypeId}/Data/Selector")
     public ActionResult selectorOneTreeView(@PathVariable("dictionaryTypeId") String dictionaryTypeId) {
         List<DictionaryDataEntity> data = dictionaryDataService.getList(dictionaryTypeId, true);
-        if(data.isEmpty()){
-            DictionaryTypeEntity typeEntity = dictionaryTypeService.getInfoByEnCode(dictionaryTypeId);
-            if(typeEntity != null){
+        if (data.isEmpty()) {
+            DictionaryTypeEntity typeEntity = dictionaryTypeService.getInfoByTemplateId(dictionaryTypeId);
+            if (typeEntity != null) {
                 data = dictionaryDataService.getList(typeEntity.getId(), true);
             }
 
@@ -392,7 +395,6 @@ public class DictionaryDataController implements DictionaryDataApi {
     }
 
 
-
     /**
      * 获取字典数据信息列表
      */
@@ -417,14 +419,14 @@ public class DictionaryDataController implements DictionaryDataApi {
     /**
      * 获取数据字典信息
      *
-     * @param id 主键值
-     *            @param tenantId 租户id
+     * @param id       主键值
+     * @param tenantId 租户id
      * @return
      */
     @Override
     @GetMapping("/getInfo/{id}/{tenantId}")
-    public DictionaryDataEntity getInfo(@PathVariable("id")String id, @PathVariable("tenantId")String tenantId) {
-        return dictionaryDataService.getInfoForTenant(id,tenantId);
+    public DictionaryDataEntity getInfo(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) {
+        return dictionaryDataService.getInfoForTenant(id, tenantId);
     }
 
     /**
@@ -457,7 +459,7 @@ public class DictionaryDataController implements DictionaryDataApi {
         return dictionaryDataService.getList(dictionaryTypeId, false);
     }
 
-   /**
+    /**
      * 获取字典数据信息列表
      *
      * @param typeCode 字典分类code
@@ -476,34 +478,36 @@ public class DictionaryDataController implements DictionaryDataApi {
 
     @Override
     @PostMapping("/getDicList")
-    public List<DictionaryDataEntity> getDictionName(@RequestBody List<String> id){
+    public List<DictionaryDataEntity> getDictionName(@RequestBody List<String> id) {
         return dictionaryDataService.getDictionName(id);
     }
 
     @Override
     @GetMapping("/getSwapInfo/{value}/{parentId}")
-    public DictionaryDataEntity getSwapInfo(@PathVariable("value") String value,@PathVariable("parentId") String parentId){
-        return dictionaryDataService.getSwapInfo(value,parentId);
+    public DictionaryDataEntity getSwapInfo(@PathVariable("value") String value, @PathVariable("parentId") String parentId) {
+        return dictionaryDataService.getSwapInfo(value, parentId);
     }
+
     /**
      * 获取字典数据信息列表
      *
      * @param dictionaryTypeId 字典分类code
-     *          @param tenantId 租户id
+     * @param tenantId         租户id
      * @return
      */
     @Override
     public List<DictionaryDataEntity> getListByTypeDataCodeForTenant(String dictionaryTypeId, String tenantId) {
-        DictionaryTypeEntity dictionaryTypeEntity = dictionaryTypeService.getInfoByEnCodeForTenant(dictionaryTypeId,tenantId);
+        DictionaryTypeEntity dictionaryTypeEntity = dictionaryTypeService.getInfoByEnCodeForTenant(dictionaryTypeId, tenantId);
         List<DictionaryDataEntity> list = null;
         if (dictionaryTypeEntity != null) {
-            list = dictionaryDataService.getListForTenant(dictionaryTypeEntity.getId(),tenantId);
+            list = dictionaryDataService.getListForTenant(dictionaryTypeEntity.getId(), tenantId);
         }
         return list;
     }
 
     /**
      * 获取数据字典列表
+     *
      * @param tenantId
      * @return
      */
@@ -513,13 +517,13 @@ public class DictionaryDataController implements DictionaryDataApi {
         List<DictionaryTypeEntity> dictionaryTypeList = dictionaryTypeService.getList(tenantId);
         List<Map<String, Object>> list = new ArrayList<>();
         for (DictionaryTypeEntity dictionaryTypeEntity : dictionaryTypeList) {
-            List<DictionaryDataEntity> childNodeList = dictionaryDataService.getList(dictionaryTypeEntity.getId(), true,tenantId);
+            List<DictionaryDataEntity> childNodeList = dictionaryDataService.getList(dictionaryTypeEntity.getId(), true, tenantId);
             if (dictionaryTypeEntity.getIsTree() != null && dictionaryTypeEntity.getIsTree().compareTo(1) == 0) {
                 List<Map<String, Object>> selectList = new ArrayList<>();
                 for (DictionaryDataEntity item : childNodeList) {
                     Map<String, Object> ht = new HashMap<>();
                     ht.put("fullName", item.getFullName());
-                    ht.put("enCode", item.getEnCode()==null?"":item.getEnCode());
+                    ht.put("enCode", item.getEnCode() == null ? "" : item.getEnCode());
                     ht.put("id", item.getId());
                     ht.put("parentId", item.getParentId());
                     selectList.add(ht);
@@ -556,5 +560,11 @@ public class DictionaryDataController implements DictionaryDataApi {
         return vo;
     }
 
-
+    @Override
+    @PostMapping("/selectInfoByIds")
+    @ResponseBody
+    public List<DictionaryDataEntity> selectInfoByIds(@RequestBody DictionaryDataVO dictionaryDataVO) {
+        List<DictionaryDataEntity> dictionaryDataEntities = dictionaryDataService.selectInfoByIds(dictionaryDataVO.getIds());
+        return dictionaryDataEntities;
+    }
 }

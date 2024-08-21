@@ -5,6 +5,7 @@ import scip.model.ExportModel;
 import scip.base.vo.DownloadVO;
 import scip.file.FileApi;
 import org.springframework.stereotype.Component;
+import scip.model.FileParams;
 import scip.model.PreviewParams;
 
 /**
@@ -45,4 +46,15 @@ public class FileApiFallback implements FileApi {
     public ActionResult preview(PreviewParams previewParams) {
         return null;
     }
+
+    @Override
+    public ActionResult downloadUrl(String type, String fileName) {
+        return null;
+    }
+
+    @Override
+    public ActionResult downloadFileUrl(FileParams fileParams) {
+        return null;
+    }
+
 }

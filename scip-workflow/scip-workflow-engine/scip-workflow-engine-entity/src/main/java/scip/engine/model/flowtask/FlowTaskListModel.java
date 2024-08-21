@@ -41,4 +41,8 @@ public class FlowTaskListModel {
     private String sortCode;
     private String counterSign;
     private String templateId;
+    private String systemId;
+    private String flowTaskId;
+    private String systemName;
+    private String lastOperatorUser;
 }

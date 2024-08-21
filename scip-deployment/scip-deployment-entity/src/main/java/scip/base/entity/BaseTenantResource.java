@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.sql.Clob;
 import java.util.Date;
 
 /**
@@ -55,7 +56,7 @@ public class BaseTenantResource implements Serializable {
      * 数据
      */
     @TableField(value = "F_Json")
-    private Object json;
+    private String json;
 
     /**
      * 资源类型
@@ -68,6 +69,12 @@ public class BaseTenantResource implements Serializable {
      */
     @TableField(value = "F_ResourceReleaseTime")
     private Date resourceReleaseTime;
+
+    /**
+     * 发布类型 manual 手动 auto 自动 scheduled 定时
+     */
+//    @TableField(value = "F_PublishType")
+//    private String publishType;
 
     /**
      * 有效标志

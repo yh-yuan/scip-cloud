@@ -24,6 +24,7 @@ public interface EsbApiService extends IService<BaseMessagebusCustomerApi> {
 
     /**
      * 是否发布判断 是走发布还是更新
+     *
      * @param interfaceId
      * @throws Exception
      */

@@ -162,7 +162,7 @@ public class EsbXmlController {
     @ApiOperation("APISIX 路由转发测试")
     @PostMapping("/message/test")
     public void test(@RequestBody String body) throws Exception {
-        System.out.println("************"+body);
+        System.out.println("************" + body);
         Thread.sleep(3000);
     }
 

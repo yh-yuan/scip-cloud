@@ -61,7 +61,7 @@ public class FlowDynamicServiceImpl implements FlowDynamicService {
                 break;
             case submit:
                 //todo 获取表单最新数据
-                flowModel.setFormData(flowTaskUtil.infoData(formId, flowModel.getProcessId()));
+                //flowModel.setFormData(flowTaskUtil.infoData(formId, flowModel.getProcessId()));
                 flowTaskNewService.submit(flowModel);
                 break;
             default:

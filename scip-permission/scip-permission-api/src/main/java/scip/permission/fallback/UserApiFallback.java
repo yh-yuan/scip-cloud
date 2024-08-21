@@ -2,12 +2,11 @@ package scip.permission.fallback;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RequestBody;
 import scip.base.ActionResult;
 import scip.exception.DataException;
+import scip.message.model.SentMessageForm;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
-import scip.permission.entity.UserRelationEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.model.user.*;
 
@@ -191,4 +190,10 @@ public class UserApiFallback implements UserApi {
     public ActionResult<UserInfoVO> getInfoDetailForTenant(String id, String tenantId) throws DataException {
         return null;
     }
+
+    @Override
+    public List<UserIdListVo> getUserByOrgAndRoleCode(String orgId, String roleCode, String keyword) {
+        return new ArrayList<>();
+    }
+
 }

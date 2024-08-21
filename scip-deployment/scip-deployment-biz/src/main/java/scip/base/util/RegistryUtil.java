@@ -47,7 +47,7 @@ public class RegistryUtil {
     }
 
     public static void getInstance(String nacosAddr, String namespace, String serviceName, String taskId) throws Exception {
-        int status = 0;
+        String status = "0";
         String remark = "成功";
         Properties properties = new Properties();
         List<Instance> services = null;
@@ -61,36 +61,36 @@ public class RegistryUtil {
             if(services.size()==0){
                 remark = serviceName+"服务未启动！";
             }else{
-                status = 1;
+                status = "1";
             }
         } catch (NacosException e) {
             e.printStackTrace();
             remark = e.getMessage();
-            log.error(RegistryUtil.recordJson(taskId, "", 0, remark)+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", remark)+"");
         } finally {
             registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"获取服务实例",status,remark));
         }
-        if(status==0){
+        if(status.equals("0")){
             throw new Exception(remark);
         }
     }
 
     public static BaseTenantResource getResource(String id, String taskId) {
-        int status = 0;
+        String status = "0";
         String remark = "成功";
         BaseTenantResource tenantResource = new BaseTenantResource();
         try {
             BaseTenantResource btr = registryUtil.baseTenantResourceMapper.selectByPrimaryKey(id);
             if(!ObjectUtils.isEmpty(btr)) {
                 tenantResource = btr;
-                status = 1;
+                status = "1";
             }else{
                 remark = "未查到该资源信息！";
             }
         } catch (Exception e) {
             e.printStackTrace();
             remark = e.getMessage();
-            log.error(RegistryUtil.recordJson(taskId, "", 0, remark)+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", remark)+"");
         } finally {
             if(!ObjectUtils.isEmpty(taskId)){
                 registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"获取资源表信息",status,remark));
@@ -134,12 +134,12 @@ public class RegistryUtil {
      * @param taskId 任务ID，用于日志记录和问题追踪。
      * @throws Exception 如果服务重启失败或出现其他异常。
      */
-    public static void restartService(String ftpAddr, String remoteServiceName, String ftpUserName, String ftpPassword, String taskId) throws Exception {
-        int status = 0;
+    public static void restartService(String ftpAddr, int port, String remoteServiceName, String ftpUserName, String ftpPassword, String taskId) throws Exception {
+        String status = "0";
         String remark = "成功";
-        int port = 22; // SSH 端口，默认是22
+//        int port = 22; // SSH 端口，默认是22
         String command = "echo "+ftpPassword+" | sudo -S systemctl restart "+remoteServiceName+".service";
-
+        System.out.println(ftpAddr+" "+port+"重启服务"+remoteServiceName);
         try {
             JSch jsch = new JSch();
             Session session = jsch.getSession(ftpUserName, ftpAddr, port);
@@ -160,19 +160,19 @@ public class RegistryUtil {
             while (!exec.isClosed()) {
                 Thread.sleep(100);
             }
-            status=1;
+            status="1";
             exec.disconnect();
             session.disconnect();
 
         } catch (Exception e) {
             e.printStackTrace();
             remark = e.getMessage();
-            log.error(RegistryUtil.recordJson(taskId, "", 0, remark)+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", remark)+"");
         } finally {
-            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"重启服务",status,remark));
+            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,ftpAddr+" "+port+"重启服务",status,remark));
         }
-        if(status==0){
-            throw new Exception("服务重启失败！");
+        if(status.equals("0")){
+            throw new Exception(ftpAddr+" "+port+"服务重启失败！");
         }
 
     }
@@ -198,13 +198,13 @@ public class RegistryUtil {
      * @return 成功返回操作结果
      */
     public static void registry(ServModel servModel,String taskId) throws IOException {
-        int status = 0;
+        String status = "0";
         String remark = "成功";
         if(ObjectUtils.isEmpty(servModel) || ObjectUtils.isEmpty(servModel.getServiceName())
                 || ObjectUtils.isEmpty(servModel.getIp()) || ObjectUtils.isEmpty(servModel.getPort())
                 || ObjectUtils.isEmpty(servModel.getAccessToken()) || ObjectUtils.isEmpty(servModel.getEnabled())
                 || ObjectUtils.isEmpty(servModel.getNacosAddr()) || ObjectUtils.isEmpty(servModel.getNamespace()) ){
-            log.error(RegistryUtil.recordJson(taskId, "", 0, "缺少请求参数")+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", "缺少请求参数")+"");
             registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"服务上线或下线",status,"缺少请求参数"));
             throw new IOException("缺少请求参数");
         }
@@ -224,8 +224,9 @@ public class RegistryUtil {
             }else{
                 builder.addTextBody("enabled", "false");
             }
+            System.out.println(servModel.getIp()+" "+servModel.getPort()+" "+servModel.getServiceName()+"服务"+(servModel.getEnabled()?"上线":"下线"));
 
-            result = "";
+//            result = "";
             //不需要手动关闭httpClient
             HttpClient httpClient = HttpClientBuilder.create().build();
             HttpPut httpPut = new HttpPut(url);
@@ -242,14 +243,14 @@ public class RegistryUtil {
                 remark = "发送请求获取响应失败";
                 throw new IOException(remark);
             }else{
-                status = 1;
+                status = "1";
             }
         } catch (IOException e) {
             e.printStackTrace();
             remark = e.getMessage();
-            log.error(RegistryUtil.recordJson(taskId, "", 0, remark)+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", remark)+"");
         } finally {
-            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"服务"+(servModel.getEnabled()?"上线":"下线"),status,remark));
+            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,servModel.getIp()+" "+servModel.getPort()+" "+servModel.getServiceName()+"服务"+(servModel.getEnabled()?"上线":"下线"),status,remark));
         }
     }
 
@@ -262,13 +263,23 @@ public class RegistryUtil {
     public static void upload(String user, String password, String host, int port, String minioUrl, String remoteDir,
                                 String fileName, String taskId) throws Exception {
         File file = ToBase64Utils.urlToFile(minioUrl); // 转文件
-        int status = 0;
+        String status = "0";
         String remark = "附件上传成功";
+        String errorMsg = "";
+        if(ObjectUtils.isEmpty(file)){
+            errorMsg = errorMsg +host+"缺少请求参数 file，地址：" + minioUrl + "没获取到文件 ";
+        }
+        if(ObjectUtils.isEmpty(remoteDir)){
+            errorMsg = errorMsg +host+"缺少请求参数 remoteDir ";
+        }
+        if(ObjectUtils.isEmpty(fileName)){
+            errorMsg = errorMsg +host+"缺少请求参数 fileName ";
+        }
         if(ObjectUtils.isEmpty(user) || ObjectUtils.isEmpty(password) || ObjectUtils.isEmpty(host) || ObjectUtils.isEmpty(port)
                 || ObjectUtils.isEmpty(file) || ObjectUtils.isEmpty(remoteDir) || ObjectUtils.isEmpty(fileName)) {
-            log.error(RegistryUtil.recordJson(taskId, "", 0, "缺少请求参数")+"");
-            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"上传附件",status,"缺少请求参数"));
-            throw new Exception("缺少请求参数");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", errorMsg)+"");
+            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,host+"上传附件", status, errorMsg));
+            throw new Exception(errorMsg);
         }
 
         JSch jsch = new JSch();
@@ -279,6 +290,7 @@ public class RegistryUtil {
 //            File file = new File(localFile);
             // 封装Base64编码为InputStream
             InputStream inputStream = new FileInputStream(file);
+            log.info("{user:"+user+"，host:"+host+"，port:"+port+"，remoteDir:"+remoteDir+"}，开始上传附件...");
             // 建立SSH会话
             session = jsch.getSession(user, host, port);
             session.setConfig("StrictHostKeyChecking", "no");
@@ -294,12 +306,12 @@ public class RegistryUtil {
             // 上传文件
             sftpChannel.put(inputStream, fileName);
 
-            status = 1;
+            status = "1";
 
         } catch (Exception e) {
             e.printStackTrace();
             remark = e.getMessage();
-            log.error(RegistryUtil.recordJson(taskId, "", 0, remark)+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", remark)+"");
         } finally {
             // Close the channels and the session.
             if (sftpChannel != null) {
@@ -311,15 +323,15 @@ public class RegistryUtil {
             if (session != null) {
                 session.disconnect();
             }
-            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,"附件上传",status,remark));
+            registryUtil.subLogMapper.insertDeploymentsublog(dataFill(taskId,host+"附件上传",status,remark));
         }
 
-        if(status==0){
-            throw new Exception("附件上传失败" + remark);
+        if(status.equals("0")){
+            throw new Exception(host+"附件上传失败" + remark);
         }
     }
 
-    public static BaseDeploymentsublog dataFill(String taskId, String messageBody, int status, String remark){
+    public static BaseDeploymentsublog dataFill(String taskId, String messageBody, String status, String remark){
         BaseDeploymentsublog entity=new BaseDeploymentsublog();
         entity.setId(RandomUtil.uuId());
         entity.setCreatorTime(new Date());
@@ -331,7 +343,7 @@ public class RegistryUtil {
         return entity;
     }
 
-    public static JSONObject recordJson(String taskId, String id, int status, String remark) {
+    public static JSONObject recordJson(String taskId, String id, String status, String remark) {
         Map<String, Object> map = new HashMap<String, Object>();
         map.put("taskId", taskId);
         map.put("id", id);

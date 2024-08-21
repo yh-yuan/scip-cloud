@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="scip.engine.mapper.FlowTaskOperatorRecordMapper">
+
+
+
+    <select id="getLastOperatorsByTaskIds" resultType="java.util.Map">
+        SELECT f1.F_TASKID taskId, bu.F_REALNAME userName, bu.F_ACCOUNT accountName
+        FROM FLOW_TASKOPERATORRECORD f1
+                 LEFT JOIN BASE_USER bu ON bu.F_ID = f1.F_HANDLEID
+        WHERE f1.F_HANDLETIME =
+              (SELECT MAX(F_HANDLETIME) FROM FLOW_TASKOPERATORRECORD f2 WHERE f1.F_TASKID = f2.F_TASKID)
+          AND f1.F_TASKID IN
+        <foreach collection="taskIds" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+        GROUP BY f1.F_TASKID;
+    </select>
+</mapper>

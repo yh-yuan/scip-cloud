@@ -197,7 +197,20 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 			Integer primaryKeyPolicy = formDataModel.getPrimaryKeyPolicy();
 			@Cleanup Connection connection = DynamicDataSourceUtil.getCurrentConnection();
 			String pkeyId = onlineDevDbUtil.getKey(connection, mainTable, primaryKeyPolicy);
-			realList.stream().forEach(real -> real.put("id",real.get(pkeyId)));
+			realList.forEach(map -> {
+				// 尝试获取键名
+				Object value = map.getOrDefault(pkeyId, null);
+				if (value != null) {
+					map.put("id", value);
+				} else {
+					for (String key : map.keySet()) {
+						if (key.equalsIgnoreCase(pkeyId)) {
+							map.put("id", map.get(key));
+							break;
+						}
+					}
+				}
+			});
 		} catch (SQLException sqlException) {
 			sqlException.printStackTrace();
 		}
@@ -399,7 +412,8 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		}
 
 		String databaseProductName = connection.getMetaData().getDatabaseProductName().trim();
-		if (databaseProductName.contains("SQL Server") || databaseProductName.contains("DM DBMS")){
+//		if (databaseProductName.contains("SQL Server") || databaseProductName.contains("DM DBMS")){
+		if (databaseProductName.contains("SQL Server")) {
 			List<BasicColumn> groupBySqlTable = OnlineProductSqlUtils.getGroupBySqlTable(sqlModelList, visualDevJsonModel, collect);
 			groupBySqlTable.add(SqlTable.of(mainTable.getTable()).column(pkeyId));
 			where.groupBy(groupBySqlTable);
@@ -488,6 +502,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 			paginationModel.setCurrentPage(pageInfo.getPageNum());
 
 		} catch (Exception e) {
+		    log.error(e.getMessage());
 			e.printStackTrace();
 		} finally {
 		DynamicDataSourceUtil.clearSwitchDataSource();

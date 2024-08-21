@@ -5,6 +5,7 @@ package scip.message.controller;
 
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import scip.base.ActionResult;
@@ -14,6 +15,7 @@ import scip.base.UserInfo;
 import scip.base.vo.DownloadVO;
 import scip.config.ConfigValueUtil;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.message.entity.MessageDataTypeEntity;
 import scip.message.service.MessageDataTypeService;
 import scip.permission.entity.UserEntity;
@@ -94,6 +96,7 @@ public class MessageDataTypeController {
 
     @ApiOperation("获取数据")
     @GetMapping("/getTypeList/{type}")
+    @IgnoreTenant
     public ActionResult getList(@PathVariable("type") List<String> type){
         List<MessageDataTypeEntity> list = messageDataTypeService.getListByType(type);
         if(list != null && list.size()>0) {

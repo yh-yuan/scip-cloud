@@ -189,4 +189,10 @@ public class FlowTaskOperatorServiceImpl extends ServiceImpl<FlowTaskOperatorMap
         return list(queryWrapper);
     }
 
+    @Override
+    public List<FlowTaskOperatorEntity> getListByFTaskId(String taskId) {
+        QueryWrapper<FlowTaskOperatorEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(FlowTaskOperatorEntity::getTaskId, taskId);
+        return list(queryWrapper);
+    }
 }

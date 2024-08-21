@@ -1,16 +1,18 @@
 package scip.engine.fallback;
 
+import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import scip.base.ActionResult;
+import scip.engine.FlowTaskApi;
 import scip.engine.entity.*;
 import scip.engine.model.flowengine.FlowAppPageModel;
 import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowengine.FlowPagination;
 import scip.engine.model.flowtask.FlowRevokeModel;
 import scip.engine.model.flowtask.FlowTaskListModel;
-import scip.base.ActionResult;
-import scip.engine.FlowTaskApi;
-import scip.engine.entity.*;
-import org.springframework.stereotype.Component;
+import scip.engine.model.flowtask.FlowTaskOperatorListModel;
 import scip.exception.WorkFlowException;
 
 import java.util.ArrayList;
@@ -105,5 +107,29 @@ public class FlowTaskApiFallback implements FlowTaskApi {
 	@Override
 	public ActionResult saveFlowModel(@RequestBody FlowModel flowModel) throws WorkFlowException {
 		return ActionResult.success();
+	}
+
+	@Override
+	public ActionResult startFlowModel(@RequestBody FlowModel flowModel) throws WorkFlowException {
+		return ActionResult.success();
+	}
+
+	@Override
+	public FlowTemplateJsonEntity getFlowIdByFlowCode(String flowCode) {
+		return new FlowTemplateJsonEntity();
+	}
+
+	@Override
+	public 	FlowTaskOperatorListModel getFlowTaskOperatorList(String id)  {
+		return null;
+	}
+
+	@Override
+	public FlowTaskEntity getFlowTaskById(@PathVariable("id") String id) {
+		return null;
+	}
+
+	@Override
+	public void stopFlowTask(@PathVariable("id") String id) {
 	}
 }

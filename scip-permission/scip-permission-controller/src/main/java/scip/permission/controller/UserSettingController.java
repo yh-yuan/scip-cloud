@@ -121,9 +121,9 @@ public class UserSettingController {
         }
 
         // 获取用户
-        if (StringUtil.isNotEmpty(userInfo.getTenantId())) {
-            vo.setAccount(userInfo.getTenantId() + "@" + vo.getAccount());
-        }
+//        if (StringUtil.isNotEmpty(userInfo.getTenantId())) {
+//            vo.setAccount(userInfo.getTenantId() + "@" + vo.getAccount());
+//        }
 
         // 获取用户头像
         if (!StringUtil.isEmpty(userInfo.getUserIcon())) {

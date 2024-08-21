@@ -57,6 +57,9 @@ public class BaseMessagebusInterfaceCustomerRouterApi implements Serializable {
     @TableField("F_WebSocket")
     private Integer fWebSocket;
 
+    @TableField("F_TimeOut")
+    private Integer fTimeOut;
+
     @TableField("F_ApiSix_Id")
     private String fApiSixId;
 
@@ -86,4 +89,8 @@ public class BaseMessagebusInterfaceCustomerRouterApi implements Serializable {
 
     @TableField("F_DefaultParam")
     private String fDefaultParam;
+
+    @TableField("F_ReturnParam")
+    private String fReturnParam;
+
 }

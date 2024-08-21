@@ -62,7 +62,7 @@ public class BaseDeploymentsublogServiceImpl extends ServiceImpl<BaseDeployments
     }
 
     @Override
-    public void saveSubLogTable(String taskId, String messageBody, int status, String remark) {
+    public void saveSubLogTable(String taskId, String messageBody, String status, String remark) {
         BaseDeploymentsublog entity=new BaseDeploymentsublog();
         entity.setId(RandomUtil.uuId());
         entity.setCreatorTime(new Date());

@@ -2,6 +2,7 @@ package scip.base.service;
 
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import scip.base.entity.DictionaryDataEntity;
 import scip.base.entity.DictionaryTypeEntity;
 
 import java.util.List;
@@ -112,4 +113,8 @@ public interface DictionaryTypeService extends IService<DictionaryTypeEntity> {
     boolean next(String id);
 
     DictionaryTypeEntity getInfoByEnCodeForTenant(String dictionaryTypeId, String tenantId);
+
+    List<DictionaryTypeEntity> selectByCodes(List<String> codes);
+
+    DictionaryTypeEntity getInfoByTemplateId(String dictionaryTypeId);
 }

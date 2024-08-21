@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apache.camel.ProducerTemplate;
 import scip.base.LogApi;
 import scip.base.LogSortEnum;
 import scip.base.UserInfo;
@@ -75,6 +76,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
     private DataReportFeignClient dataReportFeignClient;
     @Autowired
     private LogService logService;
+    @Autowired
+    private ProducerTemplate producerTemplate;
 
     @Override
     public List<DbLinkEntity> getList() {
@@ -185,7 +188,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
             setPlatForm(ServletUtil.getUserAgent());
             setCategory(LogSortEnum.Operate.getCode());
         }};
-        logService.WriteLogAsync(logEntity);
+//        logService.WriteLogAsync(logEntity);
+        producerTemplate.asyncSendBody("direct:operation-log", JSON.toJSONString(logEntity));
     }
 
     public void dataReportFeign(DataSourceEncryptDTO dto) {
@@ -203,7 +207,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
             setPlatForm(ServletUtil.getUserAgent());
             setCategory(LogSortEnum.Operate.getCode());
         }};
-        logService.WriteLogAsync(logEntity);
+//        logService.WriteLogAsync(logEntity);
+        producerTemplate.asyncSendBody("direct:operation-log", JSON.toJSONString(logEntity));
     }
 
     @Override

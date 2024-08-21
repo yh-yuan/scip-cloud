@@ -335,7 +335,7 @@ public class TenantUserController {
         }
         List<OrganizeEntity> data = allList.stream().filter(t -> "1".equals(String.valueOf(t.getEnabledMark()))).collect(Collectors.toList());
         List<OrganizeByAuthModel> models = JsonUtil.getJsonToList(data, OrganizeByAuthModel.class);
-        if (!userProvider.get().getIsAdministrator()) {
+        /*if (!userProvider.get().getIsAdministrator()) {
             // 通过权限转树
             List<OrganizeAdministratorEntity> listss = organizeAdministratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId(), tenantId);
             Set<String> orgIds = new HashSet<>(16);
@@ -355,7 +355,7 @@ public class TenantUserController {
             // 得到所有有权限的组织
             List<OrganizeEntity> organizeName = organizeService.getOrganizeName(list1);
             models = JsonUtil.getJsonToList(organizeName, OrganizeByAuthModel.class);
-        }
+        }*/
         // 判断当前编辑的权限时候是否有上级
         if (entity != null) {
             if (models.stream().filter(t -> t.getId().equals(entity.getParentId())).findFirst().orElse(null) == null) {

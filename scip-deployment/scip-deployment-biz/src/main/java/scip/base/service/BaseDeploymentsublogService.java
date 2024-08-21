@@ -8,7 +8,7 @@ import scip.base.entity.BaseDeploymentsublog;
 */
 public interface BaseDeploymentsublogService extends IService<BaseDeploymentsublog> {
 
-    void saveSubLogTable(String taskId, String messageBody, int status, String remark);
+    void saveSubLogTable(String taskId, String messageBody, String status, String remark);
 
     public int insertDeploymentsublog(BaseDeploymentsublog baseDeploymentsublog);
 

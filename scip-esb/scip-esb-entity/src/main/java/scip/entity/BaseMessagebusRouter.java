@@ -12,21 +12,21 @@ import java.io.Serializable;
 import java.util.Date;
 
 /**
- *
  * esb-xml
  * 版本： V3.0.0
  * 版权： 上海建科(https://www.scipsoft.com)
  * 作者： scip
  * 日期： 2020-12-31
+ *
  * @author ly
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@TableName(value = "base_messagebus_router",autoResultMap = true)
+@TableName(value = "base_messagebus_router", autoResultMap = true)
 public class BaseMessagebusRouter implements Serializable {
 
-    @TableId(value = "F_Id",type = IdType.NONE)
+    @TableId(value = "F_Id", type = IdType.NONE)
     private String fId;
     @TableField("F_BusId")
     private String fBusId;

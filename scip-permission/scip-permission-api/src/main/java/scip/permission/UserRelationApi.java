@@ -59,4 +59,13 @@ public interface UserRelationApi {
      */
     @GetMapping("/getObjectVoList/{objectType}")
     List<PermissionModel> getObjectVoList(@PathVariable("objectType")String objectType);
+
+    /**
+     * 获取用户关系列表
+     *
+     * @return
+     */
+    @GetMapping("/getListByObjectTypeId")
+    List<UserRelationEntity> getListByObjectTypeId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType);
+
 }

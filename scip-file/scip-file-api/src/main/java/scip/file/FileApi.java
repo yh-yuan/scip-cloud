@@ -5,6 +5,7 @@ import scip.base.ActionResult;
 import scip.file.fallback.FileApiFallback;
 import scip.model.ExportModel;
 import scip.base.vo.DownloadVO;
+import scip.model.FileParams;
 import scip.model.PreviewParams;
 import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -57,6 +58,23 @@ public interface FileApi {
      * @param previewParams
      * @return
      */
-    @GetMapping("/preview")
-     ActionResult preview(PreviewParams previewParams) ;
+    @GetMapping("/Preview")
+    ActionResult preview(PreviewParams previewParams);
+
+    /**
+     * 下载
+     * @param type fileName
+     * @return
+     */
+    @GetMapping("/Download/{type}/{fileName}")
+    ActionResult downloadUrl(@PathVariable("type") String type, @PathVariable("fileName") String fileName);
+
+    /**
+     * 下载
+     * @param fileParams
+     * @return
+     */
+    @PostMapping("/DownloadFile")
+    ActionResult downloadFileUrl(@RequestBody FileParams fileParams);
+
 }

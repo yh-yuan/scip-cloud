@@ -181,7 +181,17 @@ public class SentMessageController implements SentMessageApi {
         messageService.sentMessage(toUserIds,title,bodyText,userInfo);
     }
 
-
+    /**
+     * 发送消息
+     *
+     * @param sentMessageForm  内容
+     */
+    @Override
+    @ApiOperation("发送消息")
+    @PostMapping("/sentMessageByMessageType")
+    public boolean sentMessageByMessageType(@RequestBody SentMessageForm sentMessageForm){
+       return messageService.sentMessageByMessageType(sentMessageForm);
+    }
 
     /**
      * 退出在线的WebSocket

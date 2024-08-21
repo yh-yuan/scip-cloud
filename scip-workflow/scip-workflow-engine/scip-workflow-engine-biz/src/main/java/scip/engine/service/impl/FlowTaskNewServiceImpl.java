@@ -143,6 +143,8 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
         }
         flowModel.setFlowTitle(flowTitle);
         flowTaskUtil.task(taskEntity, templateAllModel, flowModel);
+        // 流程设置系统Id
+        taskEntity.setSystemId(userInfo.getSystemId());
         //更新流程任务
         flowTaskService.createOrUpdate(taskEntity);
         return taskEntity;

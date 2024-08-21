@@ -1,6 +1,7 @@
 package scip.permission.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.springframework.web.bind.annotation.RequestParam;
 import scip.permission.entity.UserRelationEntity;
 import scip.permission.model.permission.PermissionModel;
 import scip.permission.model.userrelation.UserRelationForm;
@@ -186,5 +187,12 @@ public interface UserRelationService extends IService<UserRelationEntity> {
      */
     List<UserRelationEntity> getListByOrgId(List<String> orgIdList);
 
+    /**
+     * 判断组织下有哪些人
+     *
+     * @param objectId 对象主键 objectType 对象类型
+     * @return
+     */
+    List<UserRelationEntity> getListByObjectTypeId(String objectId, String objectType);
 
 }

@@ -5,6 +5,7 @@ import scip.base.Pagination;
 import scip.base.UserInfo;
 import scip.message.entity.MessageEntity;
 import scip.message.entity.MessageReceiveEntity;
+import scip.message.model.SentMessageForm;
 
 import java.util.List;
 import java.util.Map;
@@ -200,6 +201,13 @@ public interface MessageService extends IService<MessageEntity> {
      * @param bodyText  内容
      */
     void sentMessage(List<String> toUserIds, String title, String bodyText, UserInfo userInfo);
+
+    /**
+     * 发送消息
+     *
+     * @param sentMessageForm  内容
+     */
+    boolean sentMessageByMessageType(SentMessageForm sentMessageForm);
 
     /**
      * *   发送消息

@@ -29,19 +29,19 @@ public class SeaTunnelController {
     @Resource
     BaseDblinkMapper baseDblinkMapper;
 
-//    @Value("${config.file-storage.seatunnel.url}")
+    @Value("${config.file-storage.seatunnel.url}")
     private String serverUrl;  // "http://192.168.123.11:5801"
 
 //    @Value("${xxl.admin.register.log-query-address}")
 //    private String xxlJobLogUrl;
 
-//    @Value("${config.file-storage.minio[0].end-point}")
+    @Value("${config.file-storage.minio[0].end-point}")
     private String minioEndpoint;
 
-//    @Value("${config.file-storage.minio[0].access-key}")
+    @Value("${config.file-storage.minio[0].access-key}")
     private String minioAccessKey;
 
-//    @Value("${config.file-storage.minio[0].secret-key}")
+    @Value("${config.file-storage.minio[0].secret-key}")
     private String minioSecretKey;
     private final ConcurrentHashMap<Long, JobState> sharedMap = new ConcurrentHashMap<>();
     private final Map<String, String> dbTypeMap = new HashMap<String, String>() {

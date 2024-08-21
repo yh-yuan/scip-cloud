@@ -77,6 +77,7 @@ public class WebSocket {
     public void onOpen(Session session, @PathParam("token") String token) {
         this.init();
         this.userInfo = userProvider.get(token);
+        UserProvider.setLocalLoginUser(this.userInfo);
         if (this.userInfo.getUserId() == null) {
             try{
                 OnlineUserProvider.closeFrontWs(null, session);
@@ -100,6 +101,7 @@ public class WebSocket {
         }else{
             log.debug("WS连接断开, 无用户信息: {}", session.getId());
         }
+        UserProvider.clearLocalUser();
     }
 
     /**

@@ -30,9 +30,7 @@ public interface RoleApi {
     /**
      * 通过id获取角色信息(登录前)
      *
-     * @param tenantId
-     * @param dbName
-     * @param id
+     * @param roleInfoModel
      * @return
      */
     @PostMapping("/getListByUserId")

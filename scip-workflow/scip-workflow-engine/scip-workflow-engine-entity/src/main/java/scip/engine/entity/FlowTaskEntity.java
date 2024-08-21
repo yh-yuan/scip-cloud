@@ -252,4 +252,10 @@ public class FlowTaskEntity {
      */
     @TableField("F_TENANTID")
     private String tenantId;
+
+    /**
+     * 系统id
+     */
+    @TableField("F_SYSTEMID")
+    private String systemId;
 }

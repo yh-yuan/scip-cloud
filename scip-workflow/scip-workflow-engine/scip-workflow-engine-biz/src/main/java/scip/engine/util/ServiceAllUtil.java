@@ -227,13 +227,20 @@ public class ServiceAllUtil {
 
     //--------------------------------发送消息------------------------------
     public void sendMessage(List<SentMessageForm> messageListAll) {
-        for (SentMessageForm messageForm : messageListAll) {
-            if (messageForm.getToUserIds().size() > 0) {
-                if (messageForm.isSysMessage()) {
-                    sentMessageUtil.sendMessage(messageForm);
+        messageListAll.parallelStream().forEach( x-> {
+            if (x.getToUserIds().size() > 0) {
+                if (x.isSysMessage()) {
+                    sentMessageUtil.sendMessage(x);
                 }
             }
-        }
+        });
+//        for (SentMessageForm messageForm : messageListAll) {
+//            if (messageForm.getToUserIds().size() > 0) {
+//                if (messageForm.isSysMessage()) {
+//                    sentMessageUtil.sendMessage(messageForm);
+//                }
+//            }
+//        }
     }
 
     //------------------------------表单数据-------------------------------

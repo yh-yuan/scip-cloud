@@ -2,6 +2,8 @@ package scip.engine.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import scip.base.SystemApi;
+import scip.base.entity.SystemEntity;
 import scip.engine.entity.FlowTaskEntity;
 import scip.engine.entity.FlowTaskNodeEntity;
 import scip.engine.entity.FlowTaskOperatorEntity;
@@ -74,6 +76,9 @@ public class FlowBeforeController {
     @Autowired
     private FlowTaskNewService flowTaskNewService;
 
+    @Autowired
+    private SystemApi systemApi;
+
     /**
      * 获取待我审核列表
      *
@@ -84,6 +89,11 @@ public class FlowBeforeController {
     @ApiOperation("获取待我审核列表(有带分页)，1-待办事宜，2-已办事宜，3-抄送事宜,4-批量审批")
     @GetMapping("/List/{category}")
     public ActionResult list(@PathVariable("category") String category, PaginationFlowTask paginationFlowTask) {
+        SystemEntity systemEntity = flowTaskUtil.getSystemEntity();
+        if (systemEntity != null && systemEntity.getIsMain() == 0) {
+            paginationFlowTask.setSystemId(systemEntity.getId());
+        }
+
         List<FlowTaskListModel> data = new ArrayList<>();
         if (FlowNature.WAIT.equals(category)) {
             data = flowTaskService.getWaitList(paginationFlowTask);
@@ -97,6 +107,7 @@ public class FlowBeforeController {
         List<FlowBeforeListVO> listVO = new LinkedList<>();
         List<UserEntity> userList = serviceUtil.getUserName(data.stream().map(t -> t.getCreatorUserId()).collect(Collectors.toList()));
         boolean isBatch = FlowNature.BATCH.equals(category);
+
         for (FlowTaskListModel task : data) {
             FlowBeforeListVO vo = JsonUtil.getJsonToBean(task, FlowBeforeListVO.class);
             //用户名称赋值

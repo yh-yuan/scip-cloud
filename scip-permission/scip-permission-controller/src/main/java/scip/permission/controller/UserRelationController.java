@@ -141,4 +141,10 @@ public class UserRelationController implements UserRelationApi {
         return userRelationService.getObjectVoList(objectType);
     }
 
+    @Override
+    @GetMapping("/getListByObjectTypeId")
+    public List<UserRelationEntity> getListByObjectTypeId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType){
+        return userRelationService.getListByObjectTypeId(objectId, objectType);
+    }
+
 }

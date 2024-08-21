@@ -1,5 +1,8 @@
 package scip.engine.job;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.alibaba.fastjson.JSON;
+import scip.base.UserInfo;
 import scip.config.ConfigValueUtil;
 import scip.engine.entity.FlowTaskEntity;
 import scip.engine.entity.FlowTaskNodeEntity;
@@ -22,10 +25,8 @@ import scip.engine.util.FlowMsgUtil;
 import scip.engine.util.FlowTaskUtil;
 import scip.engine.util.FlowTimerUtil;
 import scip.exception.WorkFlowException;
-import scip.util.DateUtil;
-import scip.util.JsonUtil;
-import scip.util.RedisUtil;
-import scip.util.StringUtil;
+import scip.intercept.IgnoreTenant;
+import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,6 +81,8 @@ public class WorkTimeoutJobUtil {
     private FlowTimerUtil flowTimerUtil;
     @Autowired
     private FlowTaskUtil flowTaskUtil;
+    @Autowired
+    private UserProvider userProvider;
 
     private ScheduledThreadPoolExecutor scheduledThreadPoolExecutor;
 
@@ -100,7 +103,8 @@ public class WorkTimeoutJobUtil {
         workTimeoutJobModel.setOvertimeNum(0);
         String objectToString = JsonUtil.getObjectToString(workTimeoutJobModel);
         redisUtil.insertHash(WORKTIMEOUT_REDIS_KEY, workTimeoutJobModel.getTaskNodeOperatorId(), objectToString);
-        this.runTimeOutMethod(workTimeoutJobModel, false);
+        //todo isTimeTask参数不知所谓 ，false -> true 就会发送实现报警
+        this.runTimeOutMethod(workTimeoutJobModel, true);
     }
 
     /**
@@ -189,7 +193,9 @@ public class WorkTimeoutJobUtil {
                 }
                 //1.提醒设置 在限定时间范围内有效
                 if (noticeConfig.getOn() == 1 && realThisTime.getTime() >= limitStartTime.getTime() + timeout && realThisTime.getTime() <= limitEndTime.getTime() + timeout) {
-                    noticeMethod(entity, testFlag, thisTime, flowTask, templateAllModel , taskNodeList, flowTaskNodeEntity, flowTimeModel, noticeConfig, flowModel, limitStartTime, timeout, limitEndTime, isTimeTask, realThisTime);
+                    noticeMethod(entity, testFlag, thisTime, flowTask, templateAllModel ,
+                            taskNodeList, flowTaskNodeEntity, flowTimeModel, noticeConfig,
+                            flowModel, limitStartTime, timeout, limitEndTime, isTimeTask, realThisTime);
                 }
                 //2.超时,在限时时长之后生效
                 if (overTimeConfig.getOn() == 1 && realThisTime.getTime() >= limitEndTime.getTime() + timeout) {
@@ -235,31 +241,41 @@ public class WorkTimeoutJobUtil {
         if (overTimeConfig.getOverTimeDuring() == 0) {//超时间隔=0只提醒一次
             if (thisTime.compareTo(timeoutStartTime) == 0) {
                 TimeModel finalOverTimeConfig = overTimeConfig;
+                // 新线程需要添加用户信息避免租户拦截器报错
+                UserInfo userInfo = userProvider.get();
                 Runnable resetExpire = () -> {
-                    FlowTaskOperatorEntity operatorNow = null;
-                    if (isTimeTask) {
-                        operatorNow = onTimeCheckOperatorHave(entity, 1);
-                    } else {
-                        operatorNow = entity.getOperatorEntity();
-                    }
-                    if (operatorNow == null) return;
-                    //超时消息
-                    if (finalOverTimeConfig.getOverNotice()) {
-                        List<FlowTaskOperatorEntity> list = new ArrayList();
-                        list.add(operatorNow);
-                        sendMessge(false, flowTask, templateAllModel , taskNodeList, flowTaskNodeEntity, list, flowModel);
-                    }
-                    //超时事件
-                    if (finalOverTimeConfig.getOverEvent() && finalOverTimeConfig.getOverEventTime() >= 1) {
-                        sendEvent(entity, 7, flowTimeModel);
-                    }
-                    //超时自动审批
-                    if (finalOverTimeConfig.getOverAutoApprove() && finalOverTimeConfig.getOverAutoApproveTime() >= 1) {
+                    try {
+                        FlowTaskOperatorEntity operatorNow = null;
+                        UserProvider.setLocalLoginUser(userInfo);
+                        if (isTimeTask) {
+                            operatorNow = onTimeCheckOperatorHave(entity, 1);
+                        } else {
+                            operatorNow = entity.getOperatorEntity();
+                        }
+                        if (operatorNow == null) return;
+                        //超时消息
+                        if (finalOverTimeConfig.getOverNotice()) {
+                            List<FlowTaskOperatorEntity> list = new ArrayList();
+                            list.add(operatorNow);
+                            sendMessge(false, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
+                        }
+                        //超时事件
+                        if (finalOverTimeConfig.getOverEvent() && finalOverTimeConfig.getOverEventTime() >= 1) {
+                            sendEvent(entity, 7, flowTimeModel);
+                        }
+                        //超时自动审批
+                        if (finalOverTimeConfig.getOverAutoApprove() && finalOverTimeConfig.getOverAutoApproveTime() >= 1) {
 //                        _log("超时任务: {}-自动审批", entity.getTaskNodeOperatorId());
-                        //自动审批
-                        autoApprove(operatorNow, taskNodeList, flowTask, flowModel);
+                            //自动审批
+                            autoApprove(operatorNow, taskNodeList, flowTask, flowModel);
+                        }
+                        redisUtil.removeHash(this.WORKTIMEOUT_REDIS_KEY, entity.getTaskNodeOperatorId());//超时提醒只有一次的时候完成就移除
+                    } catch (Exception e) {
+                        System.out.println(e.getMessage());
+                    } finally {
+                        //释放租户信息缓存
+                        UserProvider.clearLocalUser();
                     }
-                    redisUtil.removeHash(this.WORKTIMEOUT_REDIS_KEY, entity.getTaskNodeOperatorId());//超时提醒只有一次的时候完成就移除
                 };
                 this.runScheduleTask(resetExpire, delayTime);
             }
@@ -303,34 +319,44 @@ public class WorkTimeoutJobUtil {
                 if (thisTime.compareTo(whileTime) == 0) {
                     int finalN = n;
                     TimeModel finalOverTimeConfig1 = overTimeConfig;
+                    // 新线程需要添加用户信息避免租户拦截器报错
+                    UserInfo userInfo = userProvider.get();
                     Runnable resetExpire = () -> {
-                        FlowTaskOperatorEntity operatorNow = null;
-                        if (isTimeTask) {
-                            operatorNow = onTimeCheckOperatorHave(entity, 1);
-                        } else {
-                            operatorNow = entity.getOperatorEntity();
-                        }
-                        if (operatorNow == null) return;
-                        //todo 超时通知
-                        if (finalOverTimeConfig1.getOverNotice()) {
+                        try {
+                            FlowTaskOperatorEntity operatorNow = null;
+                            UserProvider.setLocalLoginUser(userInfo);
+                            if (isTimeTask) {
+                                operatorNow = onTimeCheckOperatorHave(entity, 1);
+                            } else {
+                                operatorNow = entity.getOperatorEntity();
+                            }
+                            if (operatorNow == null) return;
+                            //todo 超时通知
+                            if (finalOverTimeConfig1.getOverNotice()) {
 //                            _log("超时任务: {}-第{}次的超时通知", entity.getTaskNodeOperatorId(), (finalN + 1));
-                            List<FlowTaskOperatorEntity> list = new ArrayList<>();
-                            list.add(operatorNow);
-                            sendMessge(false, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
-                        }
-                        //todo 超时事件
-                        if (finalOverTimeConfig1.getOverEvent() && finalOverTimeConfig1.getOverEventTime() == (finalN + 1)) {
+                                List<FlowTaskOperatorEntity> list = new ArrayList<>();
+                                list.add(operatorNow);
+                                sendMessge(false, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
+                            }
+                            //todo 超时事件
+                            if (finalOverTimeConfig1.getOverEvent() && finalOverTimeConfig1.getOverEventTime() == (finalN + 1)) {
 //                            _log("超时任务: {}-第{}次进入超时事件", entity.getTaskNodeOperatorId(), (finalN + 1));
-                            //节点事件
-                            sendEvent(entity, 7, flowTimeModel);
-                        }
-                        //todo 超时自动审批
-                        if (finalOverTimeConfig1.getOverAutoApprove() && finalOverTimeConfig1.getOverAutoApproveTime() == (finalN + 1)) {
+                                //节点事件
+                                sendEvent(entity, 7, flowTimeModel);
+                            }
+                            //todo 超时自动审批
+                            if (finalOverTimeConfig1.getOverAutoApprove() && finalOverTimeConfig1.getOverAutoApproveTime() == (finalN + 1)) {
 //                            _log("超时任务: {}-第{}次进入超时自动审批", entity.getTaskNodeOperatorId(), (finalN + 1));
-                            //自动审批
-                            autoApprove(operatorNow, taskNodeList, flowTask, flowModel);
+                                //自动审批
+                                autoApprove(operatorNow, taskNodeList, flowTask, flowModel);
+                            }
+                            addNum(entity.getTaskNodeOperatorId(), 1);
+                        } catch (Exception e) {
+                            System.out.println(e.getMessage());
+                        } finally {
+                            //释放租户信息缓存
+                            UserProvider.clearLocalUser();
                         }
-                        addNum(entity.getTaskNodeOperatorId(), 1);
                     };
                     this.runScheduleTask(resetExpire, delayTime);
                 }
@@ -350,9 +376,12 @@ public class WorkTimeoutJobUtil {
      * @copyright 上海建科
      *
      */
-    public void noticeMethod(WorkTimeoutJobModel entity, boolean testFlag, Date thisTime, FlowTaskEntity flowTask, FlowTemplateAllModel templateAllModel ,
-                             List<FlowTaskNodeEntity> taskNodeList, FlowTaskNodeEntity flowTaskNodeEntity, FlowTimeModel flowTimeModel, TimeModel noticeConfig,
-                             FlowModel flowModel, Date limitStartTime, long timeout, Date limitEndTime, boolean isTimeTask, Date realThisTime) {
+    public void noticeMethod(WorkTimeoutJobModel entity, boolean testFlag, Date thisTime,
+                             FlowTaskEntity flowTask, FlowTemplateAllModel templateAllModel ,
+                             List<FlowTaskNodeEntity> taskNodeList, FlowTaskNodeEntity flowTaskNodeEntity,
+                             FlowTimeModel flowTimeModel, TimeModel noticeConfig,
+                             FlowModel flowModel, Date limitStartTime, long timeout, Date limitEndTime,
+                             boolean isTimeTask, Date realThisTime) {
         Integer firstWarnTime = noticeConfig.getFirstOver();
         Integer warnInterval = noticeConfig.getOverTimeDuring();
         Date warnStartTime = DateUtil.dateAddHours(limitStartTime, firstWarnTime);
@@ -366,24 +395,34 @@ public class WorkTimeoutJobUtil {
         if (noticeConfig.getOverTimeDuring() == 0) {//提醒间隔为0-只提醒一次
             if (thisTime.compareTo(warnStartTime) == 0) {
                 TimeModel finalNoticeConfig = noticeConfig;
+                // 新线程需要添加用户信息避免租户拦截器报错
+                UserInfo userInfo = userProvider.get();
                 Runnable resetExpire = () -> {
-                    //待处理任务列表
-                    FlowTaskOperatorEntity operatorNow = null;
-                    if (isTimeTask) {
-                        operatorNow = onTimeCheckOperatorHave(entity, 0);
-                    } else {
-                        operatorNow = entity.getOperatorEntity();
+                    try {
+                        //待处理任务列表
+                        FlowTaskOperatorEntity operatorNow = null;
+                        UserProvider.setLocalLoginUser(userInfo);
+                        if (isTimeTask) {
+                            operatorNow = onTimeCheckOperatorHave(entity, 0);
+                        } else {
+                            operatorNow = entity.getOperatorEntity();
+                        }
+                        if (operatorNow == null) return;
+                        if (finalNoticeConfig.getOverNotice()) {
+                            List<FlowTaskOperatorEntity> list = new ArrayList();
+                            list.add(operatorNow);
+                            sendMessge(true, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
+                        }
+                        if (finalNoticeConfig.getOverEvent() && finalNoticeConfig.getOverEventTime() >= 1) {
+                            sendEvent(entity, 8, flowTimeModel);
+                        }
+                        addNum(entity.getTaskNodeOperatorId(), 0);
+                    } catch (Exception e) {
+                        System.out.println(e.getMessage());
+                    } finally {
+                        //释放租户信息缓存
+                        UserProvider.clearLocalUser();
                     }
-                    if (operatorNow == null) return;
-                    if (finalNoticeConfig.getOverNotice()) {
-                        List<FlowTaskOperatorEntity> list = new ArrayList();
-                        list.add(operatorNow);
-                        sendMessge(true, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
-                    }
-                    if (finalNoticeConfig.getOverEvent() && finalNoticeConfig.getOverEventTime() >= 1) {
-                        sendEvent(entity, 8, flowTimeModel);
-                    }
-                    addNum(entity.getTaskNodeOperatorId(), 0);
                 };
                 this.runScheduleTask(resetExpire, delayTime);
             }
@@ -413,30 +452,41 @@ public class WorkTimeoutJobUtil {
                     whileTime = DateUtil.dateAddMinutes(warnStartTime, warnInterval * n);
                 }
 //                _log("提醒任务: {}-第{}次提醒时间循环: {}", entity.getTaskNodeOperatorId(), (n + 1), DateUtil.dateFormat(whileTime));
-                if (isTimeTask && thisTime.compareTo(whileTime) == 0) {//定时器提醒时间
+//                if (isTimeTask && thisTime.compareTo(whileTime) == 0) {
+                if (isTimeTask) {//定时器提醒时间
                     int finalN = n;
                     TimeModel finalNoticeConfig1 = noticeConfig;
+                    // 新线程需要添加用户信息避免租户拦截器报错
+                    UserInfo userInfo = userProvider.get();
                     Runnable resetExpire = () -> {
-                        FlowTaskOperatorEntity operatorNow = null;
-                        if (isTimeTask) {
-                            operatorNow = onTimeCheckOperatorHave(entity, 0);
-                        } else {
-                            operatorNow = entity.getOperatorEntity();
-                        }
-                        if (operatorNow == null) return;
-                        //todo 提醒事件
-                        if (finalNoticeConfig1.getOverEvent() && finalNoticeConfig1.getOverEventTime() == (finalN + 1)) {
+                        try {
+                            UserProvider.setLocalLoginUser(userInfo);
+                            FlowTaskOperatorEntity operatorNow = null;
+                            if (isTimeTask) {
+                                operatorNow = onTimeCheckOperatorHave(entity, 0);
+                            } else {
+                                operatorNow = entity.getOperatorEntity();
+                            }
+                            if (operatorNow == null) return;
+                            //todo 提醒事件
+                            if (finalNoticeConfig1.getOverEvent() && finalNoticeConfig1.getOverEventTime() == (finalN + 1)) {
 //                            _log("提醒任务: {}-第{}次进入提醒事件", entity.getTaskNodeOperatorId(), (finalN + 1));
-                            sendEvent(entity, 8, flowTimeModel);
-                        }
-                        //todo 提醒通知
-                        if (finalNoticeConfig1.getOverNotice()) {
+                                sendEvent(entity, 8, flowTimeModel);
+                            }
+                            //todo 提醒通知
+                            if (finalNoticeConfig1.getOverNotice()) {
 //                            _log("提醒任务: {}-第{}次的提醒通知", entity.getTaskNodeOperatorId(), (finalN + 1));
-                            List<FlowTaskOperatorEntity> list = new ArrayList();
-                            list.add(operatorNow);
-                            sendMessge(true, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
+                                List<FlowTaskOperatorEntity> list = new ArrayList();
+                                list.add(operatorNow);
+                                sendMessge(true, flowTask, templateAllModel, taskNodeList, flowTaskNodeEntity, list, flowModel);
+                            }
+                            addNum(entity.getTaskNodeOperatorId(), 0);
+                        } catch (Exception exception) {
+                            System.out.println(exception);
+                        } finally {
+                            //释放租户信息缓存
+                            UserProvider.clearLocalUser();
                         }
-                        addNum(entity.getTaskNodeOperatorId(), 0);
                     };
                     this.runScheduleTask(resetExpire, delayTime);
                 }
@@ -464,7 +514,7 @@ public class WorkTimeoutJobUtil {
         }
     }
 
-    private FlowTaskOperatorEntity onTimeCheckOperatorHave(WorkTimeoutJobModel entity, Integer type) {
+    public FlowTaskOperatorEntity onTimeCheckOperatorHave(WorkTimeoutJobModel entity, Integer type) {
         FlowTaskOperatorEntity operatorNow = flowTaskOperatorService.getOperatorInfo(entity.getTaskNodeOperatorId());
         if (operatorNow == null || operatorNow.getCompletion() != 0 || operatorNow.getState() != 0) {
             removeTaskOperatorEntities(entity);

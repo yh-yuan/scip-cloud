@@ -10,18 +10,18 @@ import java.io.Serializable;
 import java.util.Date;
 
 /**
- *
  * esb-xml
  * 版本： V3.0.0
  * 版权： 上海建科(https://www.scipsoft.com)
  * 作者： scip
  * 日期： 2020-12-31
+ *
  * @author ly
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@TableName(value = "base_messagebus",autoResultMap = true)
+@TableName(value = "base_messagebus", autoResultMap = true)
 public class BaseMessagebus implements Serializable {
 
     @TableField("F_Id")

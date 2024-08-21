@@ -175,4 +175,6 @@ public interface DictionaryDataService extends IService<DictionaryDataEntity> {
     boolean importData(DictionaryExportModel exportModel) throws DataException;
 
     DictionaryDataEntity getInfoForTenant(String id, String tenantId);
+
+    List<DictionaryDataEntity> selectInfoByIds(List<String> ids);
 }

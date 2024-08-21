@@ -53,6 +53,11 @@
             <artifactId>camel-spring-boot-starter</artifactId>
             <version>3.10.0</version>
         </dependency>
+        <dependency>
+            <groupId>commons-beanutils</groupId>
+            <artifactId>commons-beanutils</artifactId>
+            <version>1.9.4</version>
+        </dependency>
     </dependencies>
 
 </project>

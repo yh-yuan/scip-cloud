@@ -41,6 +41,11 @@ public class SentMessageApiFallback implements SentMessageApi {
     }
 
     @Override
+    public boolean sentMessageByMessageType(SentMessageForm sentMessageForm){
+        return false;
+    }
+
+    @Override
     public void logoutWebsocketByToken(String token, String userId) {
 
     }

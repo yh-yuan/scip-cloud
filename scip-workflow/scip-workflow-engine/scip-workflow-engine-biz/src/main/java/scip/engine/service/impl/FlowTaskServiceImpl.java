@@ -8,27 +8,30 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import scip.engine.entity.*;
-import scip.engine.enums.FlowTaskStatusEnum;
-import scip.engine.model.flowbefore.FlowBatchModel;
-import scip.engine.model.flowtask.FlowTaskListModel;
-import scip.engine.model.flowtask.PaginationFlowTask;
-import scip.engine.service.*;
-import scip.engine.util.FlowNature;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import scip.base.UserInfo;
 import scip.constant.MsgCode;
 import scip.database.util.DataSourceUtil;
 import scip.database.util.DbTypeUtil;
 import scip.engine.entity.*;
+import scip.engine.enums.FlowTaskStatusEnum;
 import scip.engine.mapper.FlowTaskMapper;
+import scip.engine.mapper.FlowTaskOperatorRecordMapper;
+import scip.engine.model.flowbefore.FlowBatchModel;
+import scip.engine.model.flowengine.FlowOperatordModel;
+import scip.engine.model.flowmonitor.FlowMonitorListVO;
+import scip.engine.model.flowtask.FlowTaskListModel;
+import scip.engine.model.flowtask.PaginationFlowTask;
 import scip.engine.service.*;
+import scip.engine.util.FlowNature;
+import scip.engine.util.FlowTaskUtil;
 import scip.engine.util.ServiceAllUtil;
 import scip.exception.WorkFlowException;
+import scip.permission.entity.UserEntity;
 import scip.permission.entity.UserRelationEntity;
 import scip.util.*;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -70,8 +73,14 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
     @Autowired
     private DataSourceUtil dataSourceUtil;
 
+    @Autowired
+    private FlowTaskUtil flowTaskUtil;
+
+    @Autowired
+    private FlowTaskOperatorRecordMapper  flowTaskoperatorrecordMapper;
+
     @Override
-    public List<FlowTaskEntity> getMonitorList(PaginationFlowTask paginationFlowTask) {
+    public List<FlowMonitorListVO> getMonitorList(PaginationFlowTask paginationFlowTask) {
         // 定义变量判断是否需要使用修改时间倒序
         boolean flag = false;
         UserInfo userInfo = userProvider.get();
@@ -134,6 +143,12 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
             flag = true;
             queryWrapper.lambda().eq(FlowTaskEntity::getFlowUrgent, flowUrgent);
         }
+        // 系统id
+        String systemId = paginationFlowTask.getSystemId() != null ? paginationFlowTask.getSystemId() : null;
+        if (ObjectUtil.isNotEmpty(systemId)) {
+            flag = true;
+            queryWrapper.lambda().eq(FlowTaskEntity::getSystemId, systemId);
+        }
         //排序
 //        if ("desc".equals(paginationFlowTask.getSort().toLowerCase())) {
 //            queryWrapper.lambda().orderByDesc(FlowTaskEntity::getCreatorTime);
@@ -156,7 +171,10 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
             }
             flowTaskEntityPage.setRecords(this.list(queryWrapper));
         }
-        return paginationFlowTask.setData(flowTaskEntityPage.getRecords(), page.getTotal());
+        List<FlowTaskEntity> flowTaskEntities = paginationFlowTask.setData(flowTaskEntityPage.getRecords(), page.getTotal());
+        List<FlowMonitorListVO> res = JsonUtil.getJsonToList(flowTaskEntities, FlowMonitorListVO.class);
+        flowTaskUtil.setSystemNameAndLastOperatorUser1(res);
+        return res;
     }
 
     @Override
@@ -198,6 +216,11 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         Integer flowUrgent = paginationFlowTask.getFlowUrgent() != null ? paginationFlowTask.getFlowUrgent() : null;
         if (ObjectUtil.isNotEmpty(flowUrgent)) {
             queryWrapper.lambda().eq(FlowTaskEntity::getFlowUrgent, flowUrgent);
+        }
+        // 系统id
+        String systemId = paginationFlowTask.getSystemId() != null ? paginationFlowTask.getSystemId() : null;
+        if (ObjectUtil.isNotEmpty(systemId)) {
+            queryWrapper.lambda().eq(FlowTaskEntity::getSystemId, systemId);
         }
         //所属分类
         String flowCategory = paginationFlowTask.getFlowCategory() != null ? paginationFlowTask.getFlowCategory() : null;
@@ -289,6 +312,8 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         //紧急程度
         Integer flowUrgent = paginationFlowTask.getFlowUrgent() != null ? paginationFlowTask.getFlowUrgent() : null;
         map.put("flowUrgent", flowUrgent);
+        //系统id
+        map.put("systemId", paginationFlowTask.getSystemId());
         List<FlowTaskListModel> data = this.baseMapper.getWaitList(map);
         List<FlowTaskListModel> result = new LinkedList<>();
         for (FlowTaskListModel entity : data) {
@@ -307,6 +332,7 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
                 }
             }
         }
+        flowTaskUtil.setSystemNameAndLastOperatorUser(result);
         return result;
     }
 
@@ -344,6 +370,8 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         //紧急程度
         Integer flowUrgent = paginationFlowTask.getFlowUrgent() != null ? paginationFlowTask.getFlowUrgent() : null;
         map.put("flowUrgent", flowUrgent);
+        //系统id
+        map.put("systemId", paginationFlowTask.getSystemId());
         List<FlowTaskListModel> data = this.baseMapper.getTrialList(map);
         Map<String, List<FlowTaskListModel>> dataAll = data.stream().collect(Collectors.groupingBy(FlowTaskListModel::getThisStepId));
         List<FlowTaskListModel> result = new ArrayList<>();
@@ -354,6 +382,7 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
             }
         }
         result = result.stream().sorted(Comparator.comparing(FlowTaskListModel::getCreatorTime).reversed()).collect(Collectors.toList());
+        flowTaskUtil.setSystemNameAndLastOperatorUser(result);
         return paginationFlowTask.setData(PageUtil.getListPage((int) paginationFlowTask.getCurrentPage(), (int) paginationFlowTask.getPageSize(), result), result.size());
     }
 
@@ -425,8 +454,9 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         map.put("handleId", handleId);
         List<FlowTaskListModel> data = this.baseMapper.getWaitList(map);
         if (data.size() > 20) {
-            return data.subList(0, 20);
+            data = data.subList(0, 20);
         }
+        flowTaskUtil.setSystemNameAndLastOperatorUser(data);
         return data;
     }
 
@@ -469,7 +499,10 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         //紧急程度
         Integer flowUrgent = paginationFlowTask.getFlowUrgent() != null ? paginationFlowTask.getFlowUrgent() : null;
         map.put("flowUrgent", flowUrgent);
+        //系统id
+        map.put("systemId", paginationFlowTask.getSystemId());
         List<FlowTaskListModel> data = this.baseMapper.getCirculateList(map);
+        flowTaskUtil.setSystemNameAndLastOperatorUser(data);
         return paginationFlowTask.setData(PageUtil.getListPage((int) paginationFlowTask.getCurrentPage(), (int) paginationFlowTask.getPageSize(), data), data.size());
     }
 
@@ -723,5 +756,53 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         }
     }
 
+    /**
+     * 流程中止
+     */
+    @Override
+    public void stopFlowTask(String flowTaskId) {
+        QueryWrapper<FlowTaskEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(FlowTaskEntity::getId, flowTaskId);
+        FlowTaskEntity entity = this.getOne(queryWrapper);
+        if (entity == null) {
+            return;
+        }
+        //终止记录
+        if(entity != null) {
+            FlowTaskOperatorEntity flowTaskoperator = new FlowTaskOperatorEntity();
+            flowTaskoperator.setTaskId(flowTaskId);
+            flowTaskoperator.setNodeCode(entity.getThisStepId());
+            flowTaskoperator.setNodeName(entity.getThisStep());
+
+            FlowOperatordModel flowOperatordModel = FlowOperatordModel.builder()
+                    .status(5)
+                    .userId(userProvider.get().getUserId())
+                    .operator(flowTaskoperator).build();
+            FlowTaskOperatorRecordEntity flowTaskoperatorrecord = this.operatorRecord(flowOperatordModel);
+            flowTaskoperatorrecordMapper.insert(flowTaskoperatorrecord);
+            entity.setStatus(5);
+            entity.setEndTime(new Date());
+            this.updateById(entity);
+        } else {
+            log.error("该流程中止失败: " + flowTaskId);
+        }
+    }
+
+    private FlowTaskOperatorRecordEntity operatorRecord(FlowOperatordModel operatordModel) {
+        int status = operatordModel.getStatus();
+        String userId = operatordModel.getUserId();
+        FlowTaskOperatorEntity operator = operatordModel.getOperator();
+        FlowTaskOperatorRecordEntity record = new FlowTaskOperatorRecordEntity();
+        record.setId(RandomUtil.uuId());
+        record.setNodeCode(operator.getNodeCode());
+        record.setNodeName(operator.getNodeName());
+        record.setHandleStatus(status);
+        record.setHandleId(userId);
+        record.setHandleTime(new Date());
+        record.setTaskId(operator.getTaskId());
+        record.setStatus(1);
+        record.setApproverType(2);
+        return record;
+    }
 
 }

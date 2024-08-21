@@ -1,5 +1,6 @@
 package scip.base.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.nacos.api.NacosFactory;
 import com.alibaba.nacos.api.config.ConfigService;
@@ -7,6 +8,7 @@ import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import com.alibaba.nacos.api.naming.pojo.ListView;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
+import org.springframework.util.StringUtils;
 import scip.base.entity.BaseDeploymentlog;
 import scip.base.entity.BaseTenantResource;
 import scip.base.entity.ConfModel;
@@ -54,6 +57,8 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
     private String server_addr;
     @Value("${spring.cloud.nacos.discovery.namespace}")
     private String nacos_namespace;
+    @Value("${config.RestartDelayTime}")
+    private int restart_delay_time;
 
     /**
      * 热更新
@@ -65,18 +70,25 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
         String online = "on"; // 服务上下线状态
         ServModel onlineModel = new ServModel();
         //记录日志
-        String taskId = saveMainLogTable(0, null,"1");
+        String taskId = saveMainLogTable("0", null,"1");
         //获取资源信息
         BaseTenantResource tenantResource = RegistryUtil.getResource(id,taskId);
+        BaseDeploymentlog changeResourceName = new BaseDeploymentlog();
+        changeResourceName.setId(taskId);
+        changeResourceName.setRemark(tenantResource.getResourceName());
+        baseDeploymentlogService.updateById(changeResourceName);
+        System.out.println("json转换JSONObject 开始"+tenantResource.getJson());
         JSONObject obj = JSONObject.parseObject(tenantResource.getJson()+"");
+        System.out.println("json转换JSONObject 完成"+obj);
         if(ObjectUtils.isEmpty(obj)){
-            log.error(RegistryUtil.recordJson(taskId, "", 0, "获取资源信息json数据为空！")+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", "获取资源信息json数据为空！")+"");
             throw new Exception("json数据为空！");
         }
         String serviceName = tenantResource.getResourceName()+"";
         String fileName = serviceName + "-" + tenantResource.getResourceVersion() + ".jar";
         String minioUrl = obj.get("minioUrl")+""+ obj.get("bucket") + "/" + fileName;
         String nacosAddr = obj.get("ip") + ":" + obj.get("port");
+        JSONArray ftpConfig = (JSONArray) obj.get("ftpConfig");
 
         //记录ip防止重复点击
         Object accessToken = preventDuplicateClicks(obj.get("namespace").toString());
@@ -87,7 +99,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
                 //获取nacos登录token
                 accessToken = nacosLogin(obj.get("namespace").toString(), httpUrl, taskId);
                 if(ObjectUtils.isEmpty(accessToken)){
-                    log.error(RegistryUtil.recordJson(taskId, "", 0, serviceName+"nacos登录token获取失败！")+"");
+                    log.error(RegistryUtil.recordJson(taskId, "", "0", serviceName+"nacos登录token获取失败！")+"");
                     throw new Exception(serviceName+"nacos登录token获取失败！");
                 }
             }
@@ -98,37 +110,61 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
             NamingService naming = NacosFactory.createNamingService(properties); // 创建NamingService实例用于服务查询
             List<Instance> services = naming.getAllInstances(serviceName); // 获取指定服务的所有实例
             if(services.size()==0){
-                log.error(RegistryUtil.recordJson(taskId, "", 0, serviceName+"服务未启动！")+"");
+                log.error(RegistryUtil.recordJson(taskId, "", "0", serviceName+"服务未启动！")+"");
                 throw new Exception(serviceName+"服务未启动！");
             }
             // 获取指定服务的所有实例
             RegistryUtil.getInstance(nacosAddr, obj.get("namespace").toString(), serviceName, taskId);
 
             for (Instance instance : services) { // 遍历服务实例，将其信息组织成Map加入到结果列表中
+                String ftpUserName = null;
+                String ftpPassword = null;
+                String ftpIp = null;
+                int ftpPort = 0;
+                String resourceUrl = null;
+                String remoteServiceName = null;
+                for(int i=0; i<ftpConfig.size(); i++) {
+                    Map row = (Map) ftpConfig.get(i);
+                    ftpIp = row.get("ftpIp").toString();
+                    ftpPort = Integer.parseInt(row.get("ftpPort").toString());
+//                    log.error("ftpIp:"+ftpIp+",,,ftpPort:"+ftpPort);
+//                    log.error("ftpIp:"+instance.getIp()+",,,ftpPort:"+instance.getPort());
+                    if(ftpIp.equals(instance.getIp()) && ftpPort==instance.getPort()){
+                        ftpUserName = row.get("ftpUserName").toString();
+                        ftpPassword = row.get("ftpPassword").toString();
+                        resourceUrl = row.get("resourceUrl").toString();
+                        remoteServiceName = row.get("remoteServiceName").toString();
+                        break;
+                    }
+                }
+                if(ObjectUtils.isEmpty(ftpUserName)||ObjectUtils.isEmpty(ftpPassword)||ObjectUtils.isEmpty(ftpIp)||
+                        ObjectUtils.isEmpty(obj.get("ftpPort"))||ObjectUtils.isEmpty(remoteServiceName)){
+                    log.error(RegistryUtil.recordJson(taskId, "", "0", "ftpConfig配置错误！")+"");
+                }
                 // ServModel数据填充
                 ServModel servModel = RegistryUtil.dataFill(instance, accessToken, serviceName, nacosAddr,
                         obj.get("namespace").toString(), false);
                 // 调用下线实例接口
                 RegistryUtil.registry(servModel,taskId);
-
+                TimeUnit.SECONDS.sleep(10); // 休眠10秒
                 onlineModel = servModel; // 防止下线后异常
                 onlineModel.setEnabled(true); // 下线后异常切换上线
                 online = "off";
-
                 //1、附件上传 从minio上传jar包到指定目录  2、重启服务
-                RegistryUtil.upload(obj.get("ftpUserName").toString(),obj.get("ftpPassword").toString(),
-                        obj.get("ftpAddr").toString(),Integer.parseInt(obj.get("ftpPort").toString()),minioUrl,
-                        tenantResource.getResourceUrl().toString(), fileName, taskId);
-                TimeUnit.SECONDS.sleep(5); // 休眠5秒
+                RegistryUtil.upload(ftpUserName, ftpPassword, ftpIp, Integer.parseInt(obj.get("ftpPort").toString()), minioUrl,
+                        resourceUrl, fileName, taskId);
+                TimeUnit.SECONDS.sleep(restart_delay_time); // 休眠N秒
 
                 //重启服务
-                RegistryUtil.restartService(obj.get("ftpAddr").toString(),obj.get("remoteServiceName").toString(),
-                        obj.get("ftpUserName").toString(),obj.get("ftpPassword").toString(),taskId);
+                RegistryUtil.restartService(ftpIp, Integer.parseInt(obj.get("ftpPort").toString()), remoteServiceName,
+                        ftpUserName, ftpPassword, taskId);
                 // ServModel数据填充
                 servModel = RegistryUtil.dataFill(instance, accessToken, serviceName, nacosAddr,
                         obj.get("namespace").toString(), true);
+                TimeUnit.SECONDS.sleep(restart_delay_time); // 休眠N秒
                 // 调用上线实例接口
                 RegistryUtil.registry(servModel,taskId);
+                TimeUnit.SECONDS.sleep(5); // 休眠N秒
                 online = "on";
                 // 长轮询查实力是否已启用
                 tableLookUp(serviceName, instance, nacosAddr, obj.get("namespace").toString(), taskId);
@@ -149,7 +185,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
 
         BaseDeploymentlog deploymentlog = new BaseDeploymentlog();
         deploymentlog.setId(taskId);
-        deploymentlog.setReturnStatus(1);
+        deploymentlog.setReturnStatus("1");
         baseDeploymentlogService.updateById(deploymentlog);
     }
 
@@ -170,7 +206,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
     public Object nacosLogin(String namespace, String httpUrl, String taskId) throws Exception {
         String key = "nacos:token:"+namespace;
         Object accessToken = null;
-        int status = 0;
+        String status = "0";
         String remark = "Nacos登录成功";
         try {
             // 创建HttpClient实例
@@ -186,18 +222,18 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
             }
             JSONObject jsonObject = JSONObject.parseObject(result);
             if(jsonObject.get("accessToken")==null && jsonObject.get("tokenTtl")==null) {
-                log.error(RegistryUtil.recordJson(taskId, "", 0, "获取accessToken失败！")+"");
+                log.error(RegistryUtil.recordJson(taskId, "", "0", "获取accessToken失败！")+"");
                 throw new Exception("获取accessToken失败！");
             }
             accessToken = jsonObject.get("accessToken")+"";
             // 获取token时效
             int tokenTtl = Integer.parseInt(jsonObject.get("tokenTtl")+"");
             redisUtil.insert(key, accessToken, tokenTtl); // 18000默认时效
-            status = 1;
+            status = "1";
         } catch (Exception e) {
             e.printStackTrace();
             remark = e.getMessage();
-            log.error(RegistryUtil.recordJson(taskId, "", 0, remark)+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", remark)+"");
         } finally {
             baseDeploymentsublogService.saveSubLogTable(taskId,"登录Nacos",status,remark);
         }
@@ -211,7 +247,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
         do {
             if (limiter>20) {
                 // 超时未满足条件
-                log.error(RegistryUtil.recordJson(taskId, "", 0, "超过最大查询次数！")+"");
+                log.error(RegistryUtil.recordJson(taskId, "", "0", "超过最大查询次数！")+"");
                 throw new Exception("超过最大查询次数！");
             }
             conditionMet = RegistryUtil.checkCondition(serviceName, instance, nacosAddr, namespace);
@@ -231,7 +267,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
 //            log.info("满足条件ok！");
         } else {
             // 超时未满足条件
-            log.error(RegistryUtil.recordJson(taskId, "", 0, "超时未满足条件，查表失败！")+"");
+            log.error(RegistryUtil.recordJson(taskId, "", "0", "超时未满足条件，查表失败！")+"");
             throw new Exception("超时未满足条件，查表失败！");
         }
     }
@@ -415,8 +451,12 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
             return result;
         }
         //记录日志
-        String taskId = saveMainLogTable(0, null,"2");
+        String taskId = saveMainLogTable("0", null,"2");
         BaseTenantResource tenantResource = RegistryUtil.getResource(confModel.getId(),taskId);
+        BaseDeploymentlog changeResourceName = new BaseDeploymentlog();
+        changeResourceName.setId(taskId);
+        changeResourceName.setRemark(tenantResource.getResourceName());
+        baseDeploymentlogService.updateById(changeResourceName);
         JSONObject obj = JSONObject.parseObject(tenantResource.getJson()+"");
         if(ObjectUtils.isEmpty(obj)){
             result.put("msg","json数据为空！");
@@ -451,7 +491,18 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
         return result;
     }
 
-    public String saveMainLogTable(int status,String remark,String type) {
+    /**
+     * 保存主日志表信息。
+     *
+     * 该方法用于创建并保存一个部署日志条目，包括生成任务ID、设置创建时间、关联创建用户、
+     * 以及记录操作状态、备注和类型。此方法对于跟踪和审计系统中的部署操作非常有用。
+     *
+     * @param status 操作状态，表示此次操作的成功与否。
+     * @param remark 备注信息，可以是操作的详细说明或者额外的注释。
+     * @param type 操作类型，用于区分不同的操作性质，比如部署、更新、回滚等。
+     * @return 生成的任务ID，用于唯一标识此次操作。
+     */
+    public String saveMainLogTable(String status, String remark, String type) {
         String taskId = RandomUtil.uuId();
         BaseDeploymentlog entity=new BaseDeploymentlog();
         entity.setId(taskId);

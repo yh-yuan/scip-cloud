@@ -2,6 +2,7 @@ package scip.util;
 
 import cn.hutool.core.date.TemporalAccessorUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSONValidator;
 import scip.model.form.MultipleControlEnum;
 import scip.permission.OrganizeApi;
 import scip.permission.PositionApi;
@@ -15,7 +16,9 @@ import scip.permission.entity.UserEntity;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import springfox.documentation.spring.web.json.Json;
 
+import java.sql.Timestamp;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -68,8 +71,13 @@ public class FormInfoUtils {
 			switch (scipKey) {
 				case ScipKeyConsts.UPLOADFZ:
 				case ScipKeyConsts.UPLOADIMG:
-					List<Map<String, Object>> fileList = JsonUtil.getJsonToListMap(String.valueOf(value));
-					dataMap.put(vModel, fileList);
+					try {
+						List<Map<String, Object>> fileList = JsonUtil.getJsonToListMap(String.valueOf(value));
+						dataMap.put(vModel, fileList);
+					} catch (Exception e) {
+						dataMap.remove(vModel);
+					      log.error(e.getMessage());
+					}
 					break;
 
 				case ScipKeyConsts.DATE:
@@ -125,7 +133,12 @@ public class FormInfoUtils {
 					dataMap.put(vModel, value);
 					String pattern = "yyyy-MM-dd HH:mm:ss";
 					if(ObjectUtil.isNotEmpty(value)){
-						dataMap.put(vModel, DateUtil.dateToString(DateUtil.localDateTimeToDate((LocalDateTime)value),pattern));
+
+						if(value instanceof java.sql.Timestamp) {
+							dataMap.put(vModel, DateUtil.dateToString(DateUtil.localDateTimeToDate(((Timestamp) value).toLocalDateTime()), pattern));
+						} else {
+							dataMap.put(vModel, DateUtil.dateToString(DateUtil.localDateTimeToDate((LocalDateTime) value), pattern));
+						}
 					}
 					break;
 				default:

@@ -7,11 +7,14 @@ import scip.engine.entity.FlowTaskOperatorRecordEntity;
 import scip.engine.enums.FlowNodeEnum;
 import scip.engine.enums.FlowRecordEnum;
 import scip.engine.mapper.FlowTaskOperatorRecordMapper;
+import scip.engine.model.flowbefore.FlowTaskOperatorRecordModel;
 import scip.engine.service.FlowTaskOperatorRecordService;
 import scip.util.RandomUtil;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -115,5 +118,20 @@ public class FlowTaskOperatorRecordServiceImpl extends ServiceImpl<FlowTaskOpera
         queryWrapper.lambda().eq(FlowTaskOperatorRecordEntity::getTaskOperatorId,taskOperatorId);
         queryWrapper.lambda().eq(FlowTaskOperatorRecordEntity::getStatus,status);
         return this.getOne(queryWrapper);
+    }
+
+    @Override
+    public List<Map<String, String>> getLastOperatorsByTaskIds(List<String> taskIds) {
+        if (taskIds == null || taskIds.size() == 0) {
+            return new ArrayList<>();
+        }
+        return this.baseMapper.getLastOperatorsByTaskIds(taskIds);
+    }
+
+    @Override
+    public List<FlowTaskOperatorRecordEntity> getListByFTaskId(String taskId) {
+        QueryWrapper<FlowTaskOperatorRecordEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(FlowTaskOperatorRecordEntity::getTaskId, taskId);
+        return list(queryWrapper);
     }
 }

@@ -1,32 +1,36 @@
 package scip.base.controller;
 
 
+import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.base.LogApi;
+import org.apache.commons.beanutils.PropertyUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
+import scip.base.UserInfo;
 import scip.config.ConfigValueUtil;
 import scip.constant.MsgCode;
+import scip.database.exception.EmsCustomizeException;
+import scip.database.exception.EmsStatusCodeEnum;
 import scip.permission.model.user.UserLogForm;
 import scip.util.JsonUtil;
 import scip.util.NoDataSourceBind;
 import scip.util.StringUtil;
 import scip.base.ActionResult;
-import scip.base.PaginationTime;
 import scip.base.vo.PaginationVO;
 import scip.base.model.logmodel.*;
 import scip.base.entity.LogEntity;
 import scip.base.service.LogService;
+import scip.util.UserProvider;
 import scip.util.data.DataSourceContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.map.HashedMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import scip.base.controller.util.PooledHttpClientUtils;
 
 import javax.servlet.http.HttpServletRequest;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 系统日志
@@ -41,10 +45,15 @@ import java.util.Set;
 @Slf4j
 public class LogController {
 
+    @Value("${config.LogServiceUrl}")
+    private String LOG_SERVICE_URL;
+
     @Autowired
     private LogService logService;
     @Autowired
     private ConfigValueUtil configValueUtil;
+    @Autowired
+    private UserProvider userProvider;
 
     /**
      * 获取系统日志信息
@@ -86,6 +95,43 @@ public class LogController {
     }
 
     /**
+     * 获取系统日志信息
+     *
+     * @param category 主键值分类 1：登录日志，2.访问日志，3.操作日志，4.异常日志，5.请求日志
+     * @return
+     */
+    @ApiOperation("获取系统日志列表")
+    @GetMapping("/v2/{category}")
+    public ActionResult getInfoListv2(@PathVariable("category") String category, PaginationLogModel paginationTime) {
+        if (StringUtil.isEmpty(category) || !StringUtil.isNumeric(category)) {
+            return ActionResult.fail("获取失败");
+        }
+        UserInfo userInfo = userProvider.get();
+        Map<String, Object> params;
+        try {
+            params = PropertyUtils.describe(paginationTime);
+            // 移除class属性
+            params.remove("class");
+        } catch (Exception e) {
+            throw new EmsCustomizeException(EmsStatusCodeEnum.USER_REQUEST_PARAMETER_ERROR,
+                    EmsStatusCodeEnum.USER_REQUEST_PARAMETER_ERROR.getDescription());
+        }
+        //用户Id
+        String userId = userInfo.getUserId() != null ? userInfo.getUserId() : null;
+        String userAccount = userInfo.getUserAccount() != null ? userInfo.getUserAccount() : null;
+        if (!StringUtils.isEmpty(userId)) {
+            params.put("userId", userId);
+        }else if (!StringUtils.isEmpty(userAccount)){
+            params.put("userAccount", userAccount);
+        }
+        String result = PooledHttpClientUtils.doGet(LOG_SERVICE_URL + category, new HashMap<>(), params);
+        JSONObject response = JSONObject.parseObject(result);
+        log.info(response.toJSONString());
+        return JSONObject.parseObject(result, ActionResult.class);
+
+    }
+
+    /**
      * 保存日志
      *
      * @param logCrFrom
@@ -114,6 +160,29 @@ public class LogController {
     }
 
     /**
+     * 批量删除系统日志
+     *
+     * @return
+     */
+    @ApiOperation("批量删除系统日志")
+    @DeleteMapping("/v2")
+    public ActionResult deletev2(@RequestBody LogDelForm logDelForm) {
+        Map<String, Object> params;
+        try {
+            params = PropertyUtils.describe(logDelForm);
+            // 移除class属性
+            params.remove("class");
+        } catch (Exception e) {
+            throw new EmsCustomizeException(EmsStatusCodeEnum.USER_REQUEST_PARAMETER_ERROR,
+                    EmsStatusCodeEnum.USER_REQUEST_PARAMETER_ERROR.getDescription());
+        }
+        String result = PooledHttpClientUtils.doPost(LOG_SERVICE_URL + "batchDelete", new HashMap<>(), params);
+        JSONObject response = JSONObject.parseObject(result);
+        log.info(response.toJSONString());
+        return JSONObject.parseObject(result, ActionResult.class);
+    }
+
+    /**
      * 一键清空操作日志
      *
      * @return
@@ -123,6 +192,21 @@ public class LogController {
     public ActionResult deleteHandelLog(@PathVariable("type") String type) {
         logService.deleteHandleLog(type);
         return ActionResult.success(MsgCode.SU005.get());
+    }
+
+    /**
+     * 一键清空操作日志
+     *
+     * @return
+     */
+    @ApiOperation("一键清空操作日志")
+    @DeleteMapping("/v2/{type}")
+    public ActionResult deleteHandelLogv2(@PathVariable("type") String type) {
+        Map<String, Object> params = new HashMap<>();
+        String result = PooledHttpClientUtils.doGet(LOG_SERVICE_URL + "clear/" + type, new HashMap<>(), params);
+        JSONObject response = JSONObject.parseObject(result);
+        log.info(response.toJSONString());
+        return JSONObject.parseObject(result, ActionResult.class);
     }
 
     /**

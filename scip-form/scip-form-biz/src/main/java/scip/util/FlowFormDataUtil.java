@@ -1021,7 +1021,7 @@ public class FlowFormDataUtil {
 				data = this.update(fieLdsModel, data, true);
 				boolean dataTimestamp = "yyyy-MM-dd HH:mm:ss".equals(fieLdsModel.getFormat());
 				String dateFunc = dataTimestamp ? "to_timestamp" : "to_date";
-				if (data==null) {
+				if (data == null) {
 					updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(field)).equalToNull();
 				} else {
 					if (isOracle && (ScipKeyConsts.DATE.equals(scipkey) || ScipKeyConsts.MODIFYTIME.equals(scipkey) || ScipKeyConsts.CREATETIME.equals(scipkey))){
@@ -1033,7 +1033,7 @@ public class FlowFormDataUtil {
 				}
 			}
 			//sql主键
-			if (primaryKeyPolicy == 1) {
+ 			if (primaryKeyPolicy == 1 && !mastKeyName.equals(childKeyName)) {
 				updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(childKeyName)).equalTo(RandomUtil.uuId());
 			}
 			UpdateStatementProvider updateStatementProvider = updateModelUpdateDSL.where(sqlTable.column(childKeyName), SqlBuilder.isEqualTo(mainId)).build().render(RenderingStrategies.MYBATIS3);

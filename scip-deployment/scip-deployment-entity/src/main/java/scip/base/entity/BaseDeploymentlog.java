@@ -25,7 +25,7 @@ public class BaseDeploymentlog implements Serializable {
      * 调用消息返回状态1成功0失败
      */
     @TableField(value = "F_ReturnStatus")
-    private Integer returnStatus;
+    private String returnStatus;
 
     /**
      * 日志摘要

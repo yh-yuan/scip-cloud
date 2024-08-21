@@ -6,6 +6,7 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonMappingException;
+import org.apache.camel.ProducerTemplate;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import scip.base.*;
 import scip.base.entity.LogEntity;
@@ -46,6 +47,8 @@ public class ResultException {
     private UserProvider userProvider;
     @Autowired
     private ConfigValueUtil configValueUtil;
+    @Autowired
+    private ProducerTemplate producerTemplate;
 
 
     @ResponseBody
@@ -261,7 +264,8 @@ public class ResultException {
             if (configValueUtil.isMultiTenancy() && StringUtil.isEmpty(DataSourceContextHolder.getDatasourceId()) && !userInfo.getIsAdministrator()) {
                 log.error("请求异常， 无登陆租户：" + ReflectionUtil.toString(entity), e);
             } else {
-                logProvider.writeLogRequest(entity);
+//                logProvider.writeLogRequest(entity);
+                producerTemplate.asyncSendBody("direct:exception-log", JSON.toJSONString(entity));
             }
         } catch (Exception g) {
             log.error(g.getMessage());

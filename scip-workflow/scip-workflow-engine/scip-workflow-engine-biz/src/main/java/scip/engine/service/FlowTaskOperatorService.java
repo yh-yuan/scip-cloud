@@ -146,4 +146,6 @@ public interface FlowTaskOperatorService extends IService<FlowTaskOperatorEntity
      * @return
      */
     List<FlowTaskOperatorEntity> getBatchList();
+
+    List<FlowTaskOperatorEntity> getListByFTaskId(String taskId);
 }

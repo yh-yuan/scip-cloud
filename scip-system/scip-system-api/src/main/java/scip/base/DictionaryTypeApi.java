@@ -3,12 +3,15 @@ package scip.base;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
+import scip.base.entity.DictionaryTypeEntity;
 import scip.base.fallback.DictionaryTypeApiFallback;
 import scip.base.model.dictionarytype.*;
+import scip.base.model.util.DictionaryDataVO;
 import scip.exception.DataException;
 import scip.utils.FeignName;
 
 import javax.validation.Valid;
+import java.util.List;
 
 /**
  * 调用系统菜单Api
@@ -76,4 +79,16 @@ public interface DictionaryTypeApi {
     @ApiOperation("删除字典分类")
     @DeleteMapping("/{id}")
      ActionResult delete(@PathVariable("id") String id);
+
+
+    /**
+     * 查询typeIDs
+     * @return
+     */
+    @ApiOperation("查询typeIDs")
+    @PostMapping("/selectByCodes")
+    @ResponseBody
+    List<DictionaryTypeEntity> selectByCodes(@RequestBody DictionaryDataVO dictionaryDataVO);
+
+
 }

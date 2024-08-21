@@ -2,17 +2,18 @@ package scip.engine.util;
 
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSONObject;
+import scip.base.SystemApi;
+import scip.base.entity.SystemEntity;
 import scip.engine.entity.*;
 import scip.engine.enums.*;
 import scip.engine.model.flowengine.*;
+import scip.engine.model.flowlaunch.FlowLaunchListVO;
+import scip.engine.model.flowmonitor.FlowMonitorListVO;
 import scip.engine.model.flowtask.*;
 import scip.engine.service.*;
 import scip.base.UserInfo;
 import scip.constant.MsgCode;
-import scip.engine.entity.*;
-import scip.engine.enums.*;
 import scip.engine.model.flowbefore.FlowTemplateAllModel;
-import scip.engine.model.flowengine.*;
 import scip.engine.model.flowengine.shuntjson.childnode.ChildNode;
 import scip.engine.model.flowengine.shuntjson.childnode.FlowAssignModel;
 import scip.engine.model.flowengine.shuntjson.childnode.Properties;
@@ -22,12 +23,10 @@ import scip.engine.model.flowengine.shuntjson.nodejson.ConditionList;
 import scip.engine.model.flowengine.shuntjson.nodejson.Custom;
 import scip.engine.model.flowengine.shuntjson.nodejson.DateProperties;
 import scip.engine.model.flowmessage.FlowMsgModel;
-import scip.engine.model.flowtask.*;
 import scip.engine.model.flowtask.method.TaskChild;
 import scip.engine.model.flowtask.method.TaskHandleIdStatus;
 import scip.engine.model.flowtask.method.TaskOperatoUser;
 import scip.engine.model.flowtask.method.TaskOperator;
-import scip.engine.service.*;
 import scip.exception.WorkFlowException;
 import scip.permission.entity.OrganizeEntity;
 import scip.permission.entity.UserEntity;
@@ -61,6 +60,9 @@ public class FlowTaskUtil {
     public String taskId = "taskId";
 
     @Autowired
+    private UserProvider userProvider;
+
+    @Autowired
     public FlowUserService flowUserService;
     @Autowired
     public FlowCandidatesService flowCandidatesService;
@@ -84,6 +86,9 @@ public class FlowTaskUtil {
     public ServiceAllUtil serviceUtil;
     @Autowired
     private FlowOperatorUserService flowOperatorUserService;
+
+    @Autowired
+    private SystemApi systemApi;
 
 
     //--------------------------------------候选人------------------------------------------------------------------
@@ -2578,5 +2583,95 @@ public class FlowTaskUtil {
         Set<FlowTaskNodeEntity> rejectNodeList = new HashSet<>();
         this.upNodeList(taskNodeList, nodeIdList, rejectNodeList, null);
         nodeList.addAll(rejectNodeList.stream().map(FlowTaskNodeEntity::getNodeCode).collect(Collectors.toList()));
+    }
+
+    /**
+     * 给FlowTaskListModel设置系统名称和上一个操作人
+     * @param data
+     */
+    public void setSystemNameAndLastOperatorUser(List<FlowTaskListModel> data) {
+        if (data == null || data.size() == 0) {
+            return;
+        }
+        // 获取所有的systemId 并查找对应system
+        List<String> systemIds = data.stream().map(FlowTaskListModel::getSystemId).distinct().filter(StringUtil::isNotEmpty).collect(Collectors.toList());
+        List<SystemEntity> systemEntityList = systemApi.getListByIds(systemIds);
+        Map<String, SystemEntity> systemEntityMap = new HashMap<>();
+        systemEntityList.forEach(v -> systemEntityMap.put(v.getId(), v));
+        // 获取所有流程上一步操作人员
+        List<String> flowTaskIds = data.stream().map(FlowTaskListModel::getFlowTaskId).distinct().filter(StringUtil::isNotEmpty).collect(Collectors.toList());
+        List<Map<String, String>> lastOperatorsAndTaskIds = flowTaskOperatorRecordService.getLastOperatorsByTaskIds(flowTaskIds);
+        Map<String, String> lastOperatorsAndTaskIdsMap = new HashMap<>();
+        lastOperatorsAndTaskIds.forEach(v -> lastOperatorsAndTaskIdsMap.
+                put(v.getOrDefault("taskId", ""), v.getOrDefault("userName", "") + "/" + v.getOrDefault("accountName", "")));
+
+        data.forEach(v -> {
+            v.setSystemName(systemEntityMap.getOrDefault(v.getSystemId(), new SystemEntity()).getFullName());
+            v.setLastOperatorUser(lastOperatorsAndTaskIdsMap.getOrDefault(v.getFlowTaskId(), ""));
+        });
+    }
+
+    /**
+     * 给FlowMonitorListVO设置系统名称和上一个操作人
+     * @param data
+     */
+    public void setSystemNameAndLastOperatorUser1(List<FlowMonitorListVO> data) {
+        if (data == null || data.size() == 0) {
+            return;
+        }
+        // 获取所有的systemId 并查找对应system
+        List<String> systemIds = data.stream().map(FlowMonitorListVO::getSystemId).distinct().filter(StringUtil::isNotEmpty).collect(Collectors.toList());
+        List<SystemEntity> systemEntityList = systemApi.getListByIds(systemIds);
+        Map<String, SystemEntity> systemEntityMap = new HashMap<>();
+        systemEntityList.forEach(v -> systemEntityMap.put(v.getId(), v));
+        // 获取所有流程上一步操作人员
+        List<String> flowTaskIds = data.stream().map(FlowMonitorListVO::getId).distinct().filter(StringUtil::isNotEmpty).collect(Collectors.toList());
+        List<Map<String, String>> lastOperatorsAndTaskIds = flowTaskOperatorRecordService.getLastOperatorsByTaskIds(flowTaskIds);
+        Map<String, String> lastOperatorsAndTaskIdsMap = new HashMap<>();
+        lastOperatorsAndTaskIds.forEach(v -> lastOperatorsAndTaskIdsMap.
+                put(v.getOrDefault("taskId", ""), v.getOrDefault("userName", "") + "/" + v.getOrDefault("accountName", "")));
+
+        data.forEach(v -> {
+            v.setSystemName(systemEntityMap.getOrDefault(v.getSystemId(), new SystemEntity()).getFullName());
+            v.setLastOperatorUser(lastOperatorsAndTaskIdsMap.getOrDefault(v.getId(), ""));
+        });
+    }
+
+    /**
+     * 获取当前系统
+     * @return
+     */
+    public SystemEntity getSystemEntity() {
+        UserInfo userInfo = userProvider.get();
+        if (StringUtil.isNotEmpty(userInfo.getSystemId())) {
+            return systemApi.getInfoById(userInfo.getSystemId());
+        }
+        return null;
+    }
+
+    /**
+     * 给FlowLaunchListVO设置系统名称和上一个操作人
+     * @param data
+     */
+    public void setSystemNameAndLastOperatorUser2(List<FlowLaunchListVO> data) {
+        if (data == null || data.size() == 0) {
+            return;
+        }
+        // 获取所有的systemId 并查找对应system
+        List<String> systemIds = data.stream().map(FlowLaunchListVO::getSystemId).distinct().filter(StringUtil::isNotEmpty).collect(Collectors.toList());
+        List<SystemEntity> systemEntityList = systemApi.getListByIds(systemIds);
+        Map<String, SystemEntity> systemEntityMap = new HashMap<>();
+        systemEntityList.forEach(v -> systemEntityMap.put(v.getId(), v));
+        // 获取所有流程上一步操作人员
+        List<String> flowTaskIds = data.stream().map(FlowLaunchListVO::getId).distinct().filter(StringUtil::isNotEmpty).collect(Collectors.toList());
+        List<Map<String, String>> lastOperatorsAndTaskIds = flowTaskOperatorRecordService.getLastOperatorsByTaskIds(flowTaskIds);
+        Map<String, String> lastOperatorsAndTaskIdsMap = new HashMap<>();
+        lastOperatorsAndTaskIds.forEach(v -> lastOperatorsAndTaskIdsMap.
+                put(v.getOrDefault("taskId", ""), v.getOrDefault("userName", "") + "/" + v.getOrDefault("accountName", "")));
+
+        data.forEach(v -> {
+            v.setSystemName(systemEntityMap.getOrDefault(v.getSystemId(), new SystemEntity()).getFullName());
+            v.setLastOperatorUser(lastOperatorsAndTaskIdsMap.getOrDefault(v.getId(), ""));
+        });
     }
 }

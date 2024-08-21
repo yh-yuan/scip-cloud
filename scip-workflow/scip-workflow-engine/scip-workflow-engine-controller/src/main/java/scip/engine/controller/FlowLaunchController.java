@@ -2,6 +2,7 @@ package scip.engine.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import scip.base.entity.SystemEntity;
 import scip.engine.entity.FlowTaskEntity;
 import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowlaunch.FlowLaunchListVO;
@@ -13,6 +14,7 @@ import scip.base.ActionResult;
 import scip.base.UserInfo;
 import scip.base.vo.PaginationVO;
 import scip.constant.MsgCode;
+import scip.engine.util.FlowTaskUtil;
 import scip.exception.WorkFlowException;
 import scip.util.JsonUtil;
 import scip.util.StringUtil;
@@ -41,6 +43,8 @@ public class FlowLaunchController {
     private UserProvider userProvider;
     @Autowired
     private FlowTaskNewService flowTaskNewService;
+    @Autowired
+    private FlowTaskUtil flowTaskUtil;
 
     /**
      * 获取流程发起列表
@@ -51,8 +55,14 @@ public class FlowLaunchController {
     @ApiOperation("获取流程发起列表(带分页)")
     @GetMapping
     public ActionResult list(PaginationFlowTask paginationFlowTask) {
+        SystemEntity systemEntity = flowTaskUtil.getSystemEntity();
+        if (systemEntity != null && systemEntity.getIsMain() == 0) {
+            paginationFlowTask.setSystemId(systemEntity.getId());
+        }
+
         List<FlowTaskEntity> data = flowTaskService.getLaunchList(paginationFlowTask);
         List<FlowLaunchListVO> listVO = JsonUtil.getJsonToList(data, FlowLaunchListVO.class);
+        flowTaskUtil.setSystemNameAndLastOperatorUser2(listVO);
         PaginationVO paginationVO = JsonUtil.getJsonToBean(paginationFlowTask, PaginationVO.class);
         return ActionResult.page(listVO, paginationVO);
     }

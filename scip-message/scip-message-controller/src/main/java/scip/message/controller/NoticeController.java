@@ -3,6 +3,7 @@ package scip.message.controller;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.util.ObjectUtils;
 import scip.exception.DataException;
 import scip.message.NoticeApi;
 import scip.message.entity.MessageReceiveEntity;
@@ -66,12 +67,15 @@ public class NoticeController implements NoticeApi {
         List<MessageNoticeVO> voList = JsonUtil.getJsonToList(list, MessageNoticeVO.class);
         voList.forEach(t -> {
             UserEntity user = userList.stream().filter(ul -> ul.getId().equals(t.getCreatorUser())).findFirst().orElse(null);
-            t.setCreatorUser(user != null ? user.getRealName() + "/" + user.getAccount() : "");
-            if (t.getEnabledMark() == 1) {
-                t.setReleaseTime(t.getLastModifyTime());
-                UserEntity entity = usersApi.getInfoById(t.getLastModifyUserId());
-                t.setReleaseUser(entity != null ? entity.getRealName() + "/" + entity.getAccount() : "");
+            if(!ObjectUtils.isEmpty(user)){
+                t.setCreatorUser(user != null ? user.getRealName() + "/" + user.getAccount() : "");
+                if (ObjectUtils.isEmpty(t.getEnabledMark()) || t.getEnabledMark() == 1) {
+                    t.setReleaseTime(t.getLastModifyTime());
+                    UserEntity entity = usersApi.getInfoById(t.getLastModifyUserId());
+                    t.setReleaseUser(entity != null ? entity.getRealName() + "/" + entity.getAccount() : "");
+                }
             }
+
         });
         return ActionResult.page(voList, paginationVO);
     }

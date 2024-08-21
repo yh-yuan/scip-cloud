@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.service.IService;
 import scip.engine.entity.FlowTaskEntity;
 import scip.engine.model.flowbefore.FlowBatchModel;
+import scip.engine.model.flowmonitor.FlowMonitorListVO;
 import scip.engine.model.flowtask.FlowTaskListModel;
 import scip.engine.model.flowtask.PaginationFlowTask;
 import scip.exception.WorkFlowException;
@@ -26,7 +27,7 @@ public interface FlowTaskService extends IService<FlowTaskEntity> {
      * @param paginationFlowTask
      * @return
      */
-    List<FlowTaskEntity> getMonitorList(PaginationFlowTask paginationFlowTask);
+    List<FlowMonitorListVO> getMonitorList(PaginationFlowTask paginationFlowTask);
 
     /**
      * 列表（我发起的）
@@ -261,5 +262,7 @@ public interface FlowTaskService extends IService<FlowTaskEntity> {
      * @return
      */
     List<String> getChildAllList(String id);
+
+    void stopFlowTask(String flowTaskId);
 
 }

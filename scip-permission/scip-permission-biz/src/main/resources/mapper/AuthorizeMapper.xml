@@ -164,7 +164,9 @@
 <!--    </select>-->
 
     <select id="findModule" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module') and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc
+        SELECT * FROM base_module
+        WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'module')
+        and F_EnabledMark = 1  Order by F_SortCode asc,F_ParentId desc
     </select>
 
     <select id="findButton" parameterType="String" resultMap="ButtonVO">
@@ -285,7 +287,7 @@
 
 
     <select id="findModuleAdminByTenant" parameterType="String" resultMap="ModuleVO">
-        SELECT * FROM base_module WHERE (F_EnabledMark = #{mark} and F_TenantId is null)or F_TenantId =#{tenantId} Order by F_SortCode asc
+        SELECT * FROM base_module WHERE (F_EnabledMark = #{mark} and F_TenantId is null) or F_TenantId =#{tenantId} Order by F_SortCode asc
     </select>
 
     <select id="findButtonAdminByTenant" parameterType="String" resultMap="ButtonVO">

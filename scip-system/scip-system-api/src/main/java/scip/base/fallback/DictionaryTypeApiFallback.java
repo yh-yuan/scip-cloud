@@ -3,9 +3,14 @@ package scip.base.fallback;
 import org.springframework.stereotype.Component;
 import scip.base.ActionResult;
 import scip.base.DictionaryTypeApi;
+import scip.base.entity.DictionaryTypeEntity;
 import scip.base.model.dictionarytype.DictionaryTypeCrForm;
 import scip.base.model.dictionarytype.DictionaryTypeUpForm;
+import scip.base.model.util.DictionaryDataVO;
 import scip.exception.DataException;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 调用系统菜单Api降级处理
@@ -46,5 +51,10 @@ public class DictionaryTypeApiFallback implements DictionaryTypeApi {
     @Override
     public ActionResult delete(String id) {
         return null;
+    }
+
+    @Override
+    public List<DictionaryTypeEntity> selectByCodes(DictionaryDataVO dictionaryDataVO) {
+        return new ArrayList<>();
     }
 }

@@ -73,10 +73,13 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
 
     @Resource
     private BaseMessagebusCustomerApiMapper baseMessagebusCustomerApiMapper;
+
     @Resource
     private BaseMessagebusRouterApiDefaultMapper baseMessagebusRouterApiDefaultMapper;
+
     @Resource
     private BaseMessagebusRouterApiParamMapper baseMessagebusRouterApiParamMapper;
+
     @Resource
     private BaseMessagebusInterfaceCustomerRouteApiMapper baseMessagebusInterfaceCustomerRouteApiMapper;
 
@@ -201,7 +204,7 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
                 delete.lambda().eq(BaseMessagebusInterfaceCustomerRouterApi::getFId, interfaceId);
                 baseMessagebusInterfaceCustomerRouteApiMapper.delete(delete);
             }
-            throw new RuntimeException("无接口路由数据或未发布，停止操作!");
+            return;
         }
 
         String token = login();
@@ -287,10 +290,10 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
      * @throws Exception
      */
     String publishTask(String token, JSONObject jsonObject) throws Exception {
-        log.info("*********************************PUBLISH_Host："+PUBLISH_Host);
-        log.info("*********************************PUBLISH_URI："+PUBLISH_URI);
-        log.info("*********************************LOGIN_URI："+LOGIN_URI);
-        log.info("*********************************LOGIN_Host："+LOGIN_Host);
+        log.info("*********************************PUBLISH_Host：" + PUBLISH_Host);
+        log.info("*********************************PUBLISH_URI：" + PUBLISH_URI);
+        log.info("*********************************LOGIN_URI：" + LOGIN_URI);
+        log.info("*********************************LOGIN_Host：" + LOGIN_Host);
         Map<String, String> headers = new HashMap<>(16);
         headers.put("Content-Type", "application/json; charset=UTF-8");
         headers.put("Authorization", token);
@@ -369,6 +372,7 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
         JSONObject elasticsearch = new JSONObject();
         elasticsearch.put("endpoint_addr", ES_ADDR);
         JSONObject field = new JSONObject();
+        //ES日志索引  固定索引名称 apisix_logger  如果需要改  则还需要改另一个服务  log_service  全局替换即可
         field.put("index", "apisix_logger");
         field.put("type", "collector");
         elasticsearch.put("field", field);
@@ -387,8 +391,8 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
         JSONObject auth = new JSONObject();
         auth.put("username", username);
         auth.put("password", password);
-        elasticsearch.put("auth",auth);
-        log.info("ES账号登录：{}，{}，{}", elasticsearch.toJSONString(),username,password);
+        elasticsearch.put("auth", auth);
+        log.info("ES账号登录：{}，{}，{}", elasticsearch.toJSONString(), username, password);
         return elasticsearch;
     }
 
@@ -462,11 +466,15 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
      * @param baseMessagebusCustomerApi
      * @param upstream
      */
-    void upstream(BaseMessagebusRouterApiDefault baseMessagebusRouterApiDefault, BaseMessagebusCustomerApi baseMessagebusCustomerApi, JSONObject upstream) {
+    void upstream(BaseMessagebusRouterApiDefault baseMessagebusRouterApiDefault, BaseMessagebusCustomerApi baseMessagebusCustomerApi, JSONObject upstream, BaseMessagebusInterfaceCustomerRouterApi baseMessagebusInterfaceCustomerRouterApi) {
         JSONObject timeout = new JSONObject();
         timeout.put("connect", baseMessagebusRouterApiDefault.getFUpstreamTimeoutConnect());
         timeout.put("send", baseMessagebusRouterApiDefault.getFUpstreamTimeoutSend());
         timeout.put("read", baseMessagebusRouterApiDefault.getFUpstreamTimeoutRead());
+        if (baseMessagebusInterfaceCustomerRouterApi.getFWebSocket() != null && baseMessagebusInterfaceCustomerRouterApi.getFWebSocket() == 1 && baseMessagebusInterfaceCustomerRouterApi.getFTimeOut() != null){
+            timeout.put("read", baseMessagebusInterfaceCustomerRouterApi.getFTimeOut());
+        }
+
         upstream.put("timeout", timeout);
 
         JSONObject keepalivePool = new JSONObject();
@@ -587,7 +595,7 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
 
         // TODO 如果还需要其他插件  创建方法   返回JSONObject  put plugins 即可
         jsonObject.put("plugins", plugins);
-        upstream(baseMessagebusRouterApiDefault, baseMessagebusCustomerApi, upstream);
+        upstream(baseMessagebusRouterApiDefault, baseMessagebusCustomerApi, upstream,baseMessagebusInterfaceCustomerRouterApi);
         jsonObject.put("upstream", upstream);
         setVars(jsonObject, interfaceId);
     }
@@ -652,23 +660,35 @@ public class EsbApiServiceImpl extends ServiceImpl<BaseMessagebusCustomerApiMapp
      * @return
      */
     JSONObject setDefaultParam(BaseMessagebusInterfaceCustomerRouterApi baseMessagebusInterfaceCustomerRouterApi) {
-        if (StrUtil.isEmpty(baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam())) {
+        if (StrUtil.isEmpty(baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam()) && StrUtil.isEmpty(baseMessagebusInterfaceCustomerRouterApi.getFReturnParam())) {
             return null;
         }
         JSONObject bodyTransformer = new JSONObject();
-        JSONObject request = new JSONObject();
-        // 校验 格式异常 直接报异常
-        try {
-            JSONObject check = JSONObject.parseObject(baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam());
-        } catch (Exception e) {
-            throw new RuntimeException("JSON格式异常，停止发布!");
+
+        if (StrUtil.isNotEmpty(baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam())) {
+            JSONObject request = new JSONObject();
+            // 校验 格式异常 直接报异常
+            try {
+                JSONObject check = JSONObject.parseObject(baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam());
+            } catch (Exception e) {
+                throw new RuntimeException("JSON格式异常，停止发布!");
+            }
+
+            request.put("template", baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam()
+                    .replaceAll("\t", "")
+                    .replaceAll("\r", "")
+                    .replaceAll("\n", ""));
+            bodyTransformer.put("request", request);
         }
 
-        request.put("template", baseMessagebusInterfaceCustomerRouterApi.getFDefaultParam()
-                .replaceAll("\t", "")
-                .replaceAll("\r", "")
-                .replaceAll("\n", ""));
-        bodyTransformer.put("request", request);
+        if (StrUtil.isNotEmpty(baseMessagebusInterfaceCustomerRouterApi.getFReturnParam())) {
+            JSONObject response = new JSONObject();
+            response.put("template", baseMessagebusInterfaceCustomerRouterApi.getFReturnParam()
+                    .replaceAll("\t", "")
+                    .replaceAll("\r", "")
+                    .replaceAll("\n", ""));
+            bodyTransformer.put("response", response);
+        }
         return bodyTransformer;
     }
 }

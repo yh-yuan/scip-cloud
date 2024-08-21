@@ -3,23 +3,27 @@ package scip.engine.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import scip.base.ActionResult;
 import scip.base.UserInfo;
+import scip.base.vo.PaginationVO;
 import scip.constant.MsgCode;
 import scip.engine.FlowTaskApi;
 import scip.engine.entity.*;
 import scip.engine.enums.FlowStatusEnum;
+import scip.engine.model.flowbefore.FlowTemplateAllModel;
 import scip.engine.model.flowengine.FlowAppPageModel;
 import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowengine.FlowPagination;
 import scip.engine.model.flowtask.FlowRevokeModel;
 import scip.engine.model.flowtask.FlowTaskListModel;
+import scip.engine.model.flowtask.FlowTaskOperatorListModel;
 import scip.engine.service.*;
-import scip.base.ActionResult;
-import scip.base.vo.PaginationVO;
+import scip.engine.util.FlowTaskUtil;
 import scip.exception.WorkFlowException;
 import scip.util.JsonUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 import scip.util.UserProvider;
 
 import java.util.Arrays;
@@ -47,7 +51,15 @@ public class FlowTempJsonComtroller implements FlowTaskApi {
     private UserProvider userProvider;
 
     @Autowired
+    private FlowTaskOperatorService flowTaskOperatorService;
+
+    @Autowired
+    private FlowTaskOperatorRecordService flowTaskOperatorRecordService;
+
+    @Autowired
     private FlowDynamicService flowDynamicService;
+    @Autowired
+    private FlowTaskUtil flowTaskUtil;
 
     //———————————————流程任务数据——————————
 
@@ -188,7 +200,6 @@ public class FlowTempJsonComtroller implements FlowTaskApi {
         flowTaskService.delete(taskEntity);
     }
 
-
     /**
      * 保存
      *
@@ -212,6 +223,76 @@ public class FlowTempJsonComtroller implements FlowTaskApi {
         flowDynamicService.batchCreateOrUpdate(flowModel);
         String msg = FlowStatusEnum.save.getMessage().equals(flowModel.getStatus()) ? MsgCode.SU002.get() : MsgCode.SU006.get();
         return ActionResult.success(msg);
-
     }
+
+    /**
+     * 启动流程
+     * @param flowModel 动态表单
+     * @return
+     */
+    @ApiOperation("启动流程")
+    @PostMapping("/startFlowModel")
+    public ActionResult startFlowModel(@RequestBody FlowModel flowModel) throws WorkFlowException {
+//        UserInfo userInfo = userProvider.get();
+//        flowModel.setUserInfo(userInfo);
+//        LambdaQueryWrapper<FlowTaskEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+//        lambdaQueryWrapper.eq(FlowTaskEntity::getFlowCode,flowModel.getFlowCode());
+//        FlowTaskEntity flowTaskEntity = flowTaskService.getBaseMapper().selectOne(lambdaQueryWrapper);
+//        if (flowTaskEntity!=null){
+//            flowModel.setFlowId(flowTaskEntity.getFlowId());
+//            flowDynamicService.batchCreateOrUpdate(flowModel);
+//        }else {
+//            return ActionResult.fail("当前code未找到对应流程");
+//        }
+//        flowDynamicService.batchCreateOrUpdate(flowModel);
+//        String msg = FlowStatusEnum.save.getMessage().equals(flowModel.getStatus()) ? MsgCode.SU002.get() : MsgCode.SU006.get();
+//        return ActionResult.success(msg);
+        UserInfo userInfo = userProvider.get();
+        flowModel.setUserInfo(userInfo);
+        flowDynamicService.batchCreateOrUpdate(flowModel);
+        String msg = FlowStatusEnum.save.getMessage().equals(flowModel.getStatus()) ? MsgCode.SU002.get() : MsgCode.SU006.get();
+        return ActionResult.success(msg);
+    }
+
+    /**
+     * 获取引擎id
+     * @return
+     */
+    @ApiOperation("获取引擎id")
+    @GetMapping("/getFlowIdByFlowCode/{flowCode}")
+    public FlowTemplateJsonEntity getFlowIdByFlowCode(@PathVariable("flowCode") String flowCode) {
+        FlowTemplateJsonEntity templateJson = new FlowTemplateJsonEntity();
+        try {
+            FlowTemplateEntity entity = flowTemplateService.getFlowIdByCode(flowCode);
+            FlowTemplateAllModel template = flowTaskUtil.template(entity.getId());
+            templateJson = template.getTemplateJson();
+        } catch (WorkFlowException e) {
+            e.printStackTrace();
+        }
+        return templateJson;
+    }
+
+    @Override
+    @GetMapping("/getFlowTaskOperatorList/{id}")
+    public FlowTaskOperatorListModel getFlowTaskOperatorList(@PathVariable("id") String id) {
+
+        FlowTaskOperatorListModel flowTaskOperatorListModel = new FlowTaskOperatorListModel();
+        flowTaskOperatorListModel.setFlowTaskId(id);
+        flowTaskOperatorListModel.setFlowTaskOperatorEntities(flowTaskOperatorService.getListByFTaskId(id));
+        flowTaskOperatorListModel.setFlowTaskOperatorRecordEntities(flowTaskOperatorRecordService.getListByFTaskId(id));
+        return flowTaskOperatorListModel;
+    }
+
+    @Override
+    @GetMapping("/getFlowTaskById/{id}")
+    public FlowTaskEntity getFlowTaskById(@PathVariable("id") String id) throws WorkFlowException {
+        return flowTaskService.getInfo(id);
+    }
+
+    @Override
+    @GetMapping("/stopFlowTask/{id}")
+    public void stopFlowTask(@PathVariable("id") String id) {
+        flowTaskService.stopFlowTask(id);
+    }
+
 }

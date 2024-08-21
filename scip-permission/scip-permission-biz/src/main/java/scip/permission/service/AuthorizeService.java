@@ -100,6 +100,8 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
 
     List<AuthorizeEntity> getListByItemId(String itemId);
 
+    List<AuthorizeEntity> getListByItem(String itemId, String itemType, String objectType);
+
     void saveAuth(String itemId, SaveAuthForm saveAuthForm);
 
     byte[] getCondition(AuthorizeConditionModel conditionModel) throws Exception;

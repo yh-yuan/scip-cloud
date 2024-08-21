@@ -130,7 +130,14 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
     public DataInterfaceEntity getInfo(String id) {
         QueryWrapper<DataInterfaceEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(DataInterfaceEntity::getId, id);
-        return this.getOne(queryWrapper);
+        DataInterfaceEntity dataInterfaceEntity = this.getOne(queryWrapper);
+        if(dataInterfaceEntity == null) {
+            QueryWrapper<DataInterfaceEntity> tenantQueryWrapper = new QueryWrapper<>();
+            tenantQueryWrapper.lambda()
+                    .eq(DataInterfaceEntity::getTemplateId, id);
+            dataInterfaceEntity = this.getOne(tenantQueryWrapper);
+        }
+        return dataInterfaceEntity;
     }
 
     @Override

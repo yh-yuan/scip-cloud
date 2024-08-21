@@ -30,11 +30,19 @@ import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.io.*;
+import java.sql.Clob;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import java.sql.Clob;
+import java.sql.SQLException;
+import java.util.List;
 /**
  * 自定义流程表单处理
  *
@@ -182,6 +190,7 @@ public class FlowFormCustomUtils {
             if (mainAllMap == null) {
                 return new HashMap<>();
             }
+            mainAllMap=exchangeClob(mainAllMap);
             //主表
             List<String> mainTableFields = mast.stream().filter(m -> StringUtil.isNotEmpty(m.getFormColumnModel().getFieLdsModel().getVModel()))
                     .map(s -> s.getFormColumnModel().getFieLdsModel().getVModel()).collect(Collectors.toList());
@@ -192,6 +201,7 @@ public class FlowFormCustomUtils {
             List<BasicColumn> mainTableBasicColumn = mainTableFields.stream().map(m -> SqlTable.of(mainTable.getTable()).column(m)).collect(Collectors.toList());
             SelectStatementProvider mainRender = SqlBuilder.select(mainTableBasicColumn).from(mainSqlTable).where(mainSqlTable.column(pKeyName), SqlBuilder.isEqualTo(id)).build().render(RenderingStrategies.MYBATIS3);
             Map<String, Object> mainMap = flowFormDataMapper.selectOneMappedRow(mainRender);
+            mainMap=  exchangeClob(mainAllMap);
             if (ObjectUtil.isNotEmpty(mainMap)) {
                 //转换主表里的数据
                 List<FieLdsModel> mainFieldList = mast.stream().filter(m -> StringUtil.isNotEmpty(m.getFormColumnModel().getFieLdsModel().getVModel()))
@@ -227,6 +237,7 @@ public class FlowFormCustomUtils {
             }
 
             //设计子表
+            Map<String, Object> finalMainAllMap1= mainAllMap;
             table.stream().map(t -> t.getChildList()).forEach(
                     t1 -> {
                         String childTableName = t1.getTableName();
@@ -235,7 +246,7 @@ public class FlowFormCustomUtils {
                         List<BasicColumn> childFields = t1.getChildList().stream().filter(t2 -> StringUtil.isNotEmpty(t2.getFieLdsModel().getVModel()))
                                 .map(t2 -> childSqlTable.column(t2.getFieLdsModel().getVModel())).collect(Collectors.toList());
                         String relation = isSnowFlake ? tableModel.getRelationField().toLowerCase() : "f_flowtaskid";
-                        String relationValue = String.valueOf(FormPublicUtils.mapKeyToLower(mainAllMap).get(relation));
+                        String relationValue = String.valueOf(FormPublicUtils.mapKeyToLower(finalMainAllMap1).get(relation));
                         SelectStatementProvider childRender = SqlBuilder.select(childFields).from(childSqlTable).where(childSqlTable.column(tableModel.getTableField()), SqlBuilder.isEqualTo(relationValue)).build().render(RenderingStrategies.MYBATIS3);
                         try {
                             List<Map<String, Object>> childMapList = flowFormDataMapper.selectManyMappedRows(childRender);
@@ -264,5 +275,65 @@ public class FlowFormCustomUtils {
             DynamicDataSourceUtil.clearSwitchDataSource();
         }
         return allDataMap;
+    }
+    public  static   Map<String, Object>  exchangeClob (Map<String, Object> mainAllMap) throws SQLException, IOException {
+        Map<String, Object>  finalMainAllMap=new HashMap<>();
+        //DM clob 处理
+        // 遍历 Map 的每一个 entry
+        for (Map.Entry<String, Object> entry : mainAllMap.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+
+            // 检查 value 是否为 Clob 类型
+            if (value instanceof Clob) {
+                // value 是 Clob 类型
+                Clob clobValue = (Clob) value;
+
+                // 在这里处理 Clob 对象，例如转换为字符串
+                String clobContent = convertClobToJsonString(clobValue);
+
+                // 你可以将转换后的字符串重新放入 map 中，覆盖原来的 Clob 对象
+                finalMainAllMap.put(key, clobContent);
+            }
+            // 如果 value 不是 Clob 类型，你可以在这里处理其他类型的数据
+            else {
+                finalMainAllMap.put(key,value);
+            }
+        }
+        return finalMainAllMap;
+    }
+    public static String convertClobToJsonString(Clob clob) throws SQLException, IOException {
+        InputStream inputStream=  getClobInputStream(clob);
+        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
+        StringBuilder clobContentBuilder = new StringBuilder();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            clobContentBuilder.append(line);
+        }
+        reader.close();
+        String clobContent = clobContentBuilder.toString();
+
+        // 解析 JSON 字符串为 Java 对象列表
+        List<JSONObject> dataList = JSON.parseArray(clobContent, JSONObject.class);
+
+        // 将 Java 对象列表转换回 JSON 字符串
+        return JSON.toJSONString(dataList);
+    }
+    public static InputStream getClobInputStream(Clob clob) throws IOException, SQLException {
+        // Read the content of Clob into a string.
+        Reader reader = clob.getCharacterStream();
+        StringBuilder sb = new StringBuilder();
+        char[] buffer = new char[1024];
+        int read;
+        while ((read = reader.read(buffer)) != -1) {
+            sb.append(buffer, 0, read);
+        }
+        reader.close();
+
+        // Convert the string to a byte array using the desired charset.
+        byte[] bytes = sb.toString().getBytes("UTF-8");
+
+        // Create an InputStream from the byte array.
+        return new ByteArrayInputStream(bytes);
     }
 }

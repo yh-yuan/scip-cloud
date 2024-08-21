@@ -48,6 +48,13 @@ public interface SentMessageApi {
     @PostMapping("/sentMessage")
     void sentMessage(@RequestParam("toUserIds") List<String> toUserIds, @RequestParam("title") String title , @RequestParam("bodyText") String bodyText, @RequestBody UserInfo userInfo);
 
+    /**
+     * 发送消息
+     * @param sentMessageForm  内容
+     */
+    @PostMapping("/sentMessageByMessageType")
+    boolean sentMessageByMessageType(@RequestBody SentMessageForm sentMessageForm);
+
     @GetMapping("/logoutWS")
     void logoutWebsocketByToken(@RequestParam(name = "token", required = false) String token, @RequestParam(name = "userId", required = false) String userId);
 }

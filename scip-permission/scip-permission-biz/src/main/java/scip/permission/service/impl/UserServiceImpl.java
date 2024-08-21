@@ -2671,7 +2671,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         }
         //获取下级组织
         if (!StringUtil.isEmpty(organizeId)) {
-            List<String> orgIdList = organizeService.getUnderOrganizationss(organizeId, tenantId);
+//            List<String> orgIdList = organizeService.getUnderOrganizationss(organizeId, tenantId);
+            List<String> orgIdList = null;
             PageHelper.startPage((int) pagination.getCurrentPage(), (int) pagination.getPageSize());
             // 用户idList
             List<String> query = new ArrayList<>(16);

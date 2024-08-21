@@ -2,11 +2,13 @@ package scip.engine.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import scip.base.entity.SystemEntity;
 import scip.engine.entity.FlowTaskEntity;
 import scip.engine.model.flowmonitor.FlowMonitorListVO;
 import scip.engine.model.flowtask.FlowAssistModel;
 import scip.engine.model.flowtask.PaginationFlowTask;
 import scip.engine.service.FlowTaskService;
+import scip.engine.util.FlowTaskUtil;
 import scip.engine.util.ServiceAllUtil;
 import scip.base.ActionResult;
 import scip.base.vo.PageListVO;
@@ -39,6 +41,8 @@ public class FlowMonitorController {
     private FlowTaskService flowTaskService;
     @Autowired
     private ServiceAllUtil serviceUtil;
+    @Autowired
+    private FlowTaskUtil flowTaskUtil;
 
     /**
      * 获取流程监控列表
@@ -49,18 +53,20 @@ public class FlowMonitorController {
     @ApiOperation("获取流程监控列表")
     @GetMapping
     public ActionResult<PageListVO<FlowMonitorListVO>> list(PaginationFlowTask paginationFlowTask) {
-        List<FlowTaskEntity> list = flowTaskService.getMonitorList(paginationFlowTask);
+        SystemEntity systemEntity = flowTaskUtil.getSystemEntity();
+        if (systemEntity != null && systemEntity.getIsMain() == 0) {
+            paginationFlowTask.setSystemId(systemEntity.getId());
+        }
+
+        List<FlowMonitorListVO> list = flowTaskService.getMonitorList(paginationFlowTask);
         List<UserEntity> userList = serviceUtil.getUserName(list.stream().map(t -> t.getCreatorUserId()).collect(Collectors.toList()));
-        List<FlowMonitorListVO> listVO = new LinkedList<>();
-        for (FlowTaskEntity taskEntity : list) {
+        for (FlowMonitorListVO taskEntity : list) {
             //用户名称赋值
-            FlowMonitorListVO vo = JsonUtil.getJsonToBean(taskEntity, FlowMonitorListVO.class);
             UserEntity user = userList.stream().filter(t -> t.getId().equals(taskEntity.getCreatorUserId())).findFirst().orElse(null);
-            vo.setUserName(user != null ? user.getRealName() + "/" + user.getAccount() : "");
-            listVO.add(vo);
+            taskEntity.setUserName(user != null ? user.getRealName() + "/" + user.getAccount() : "");
         }
         PaginationVO paginationVO = JsonUtil.getJsonToBean(paginationFlowTask, PaginationVO.class);
-        return ActionResult.page(listVO, paginationVO);
+        return ActionResult.page(list, paginationVO);
     }
 
     /**

@@ -33,6 +33,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -44,6 +46,8 @@ import java.time.temporal.TemporalAccessor;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static scip.util.FlowFormCustomUtils.exchangeClob;
 
 /**
  * 在线详情编辑工具类
@@ -306,8 +310,13 @@ public class OnlineDevInfoUtils {
 
 						case ScipKeyConsts.UPLOADFZ:
 						case ScipKeyConsts.UPLOADIMG:
-							List<Map<String, Object>> fileList = JsonUtil.getJsonToListMap(String.valueOf(dataMap.get(vModel)));
-							dataMap.put(vModel, fileList);
+							try {
+								List<Map<String, Object>> fileList = JsonUtil.getJsonToListMap(String.valueOf(dataMap.get(vModel)));
+								dataMap.put(vModel, fileList);
+							}
+							catch (Exception e){
+								log.error(e.getMessage());
+							}
 							break;
 
 						default:
@@ -335,9 +344,10 @@ public class OnlineDevInfoUtils {
 	 * @param dataMap 数据
 	 * @return
 	 */
-	public Map<String, Object> swapDataInfoType(List<FieLdsModel> modelList, Map<String, Object> dataMap) {
+	public Map<String, Object> swapDataInfoType(List<FieLdsModel> modelList, Map<String, Object> dataMap) throws SQLException, IOException {
 		dataMap = Optional.ofNullable(dataMap).orElse(new HashMap<>());
 		try {
+			dataMap=  exchangeClob(dataMap);
 			List<String> systemConditions = new ArrayList(){{
 				add(ScipKeyConsts.CURRORGANIZE);
 				add(ScipKeyConsts.CURRDEPT);

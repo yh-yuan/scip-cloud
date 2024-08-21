@@ -3,21 +3,21 @@ package scip.base.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.ResponseBody;
+import scip.base.entity.DictionaryDataEntity;
+import scip.base.entity.DictionaryTypeEntity;
+import scip.base.mapper.DictionaryTypeMapper;
 import scip.base.service.DictionaryDataService;
 import scip.base.service.DictionaryTypeService;
 import scip.util.RandomUtil;
 import scip.util.StringUtil;
-import scip.base.entity.DictionaryTypeEntity;
-import scip.base.mapper.DictionaryTypeMapper;
 import scip.util.UserProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -26,7 +26,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Service
 public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper, DictionaryTypeEntity> implements DictionaryTypeService {
@@ -41,6 +40,8 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().orderByAsc(DictionaryTypeEntity::getSortCode)
                 .orderByDesc(DictionaryTypeEntity::getCreatorTime);
+//        List<DictionaryTypeEntity> list =  this.list(queryWrapper);
+//        list =Optional.ofNullable(list).orElse(new ArrayList<>()).stream().filter(a->a.getDeleteMark()==null || a.getDeleteMark().equals(0)).collect(Collectors.toList());
         return this.list(queryWrapper);
     }
 
@@ -55,8 +56,8 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
     @Override
     public List<DictionaryTypeEntity> getList(String tenantId) {
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
-            queryWrapper.lambda().eq(DictionaryTypeEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId)) {
+            queryWrapper.lambda().eq(DictionaryTypeEntity::getTenantId, tenantId);
         }
         queryWrapper.lambda().orderByAsc(DictionaryTypeEntity::getSortCode)
                 .orderByDesc(DictionaryTypeEntity::getCreatorTime);
@@ -99,7 +100,7 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
 
     @Override
     public void create(DictionaryTypeEntity entity) {
-        if (StringUtil.isEmpty(entity.getId())){
+        if (StringUtil.isEmpty(entity.getId())) {
             entity.setId(RandomUtil.uuId());
             entity.setCreatorUserId(userProvider.get().getUserId());
         }
@@ -111,7 +112,7 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
         entity.setId(id);
         entity.setLastModifyTime(new Date());
         entity.setLastModifyUserId(userProvider.get().getUserId());
-         return this.updateById(entity);
+        return this.updateById(entity);
     }
 
     @Override
@@ -119,7 +120,7 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
         List<DictionaryTypeEntity> dictionaryTypeEntityList = list().stream().filter(t -> entity.getId().equals(t.getParentId())).collect(Collectors.toList());
         //没有子分类的时候才能删
         if (dictionaryTypeEntityList.size() == 0) {
-            if (dictionaryDataService.getList(entity.getId()).size() == 0){
+            if (dictionaryDataService.getList(entity.getId()).size() == 0) {
                 this.removeById(entity.getId());
                 return true;
             }
@@ -182,10 +183,25 @@ public class DictionaryTypeServiceImpl extends ServiceImpl<DictionaryTypeMapper,
     @Override
     public DictionaryTypeEntity getInfoByEnCodeForTenant(String dictionaryTypeId, String tenantId) {
         QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
-            queryWrapper.lambda().eq(DictionaryTypeEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId)) {
+            queryWrapper.lambda().eq(DictionaryTypeEntity::getTenantId, tenantId);
         }
         queryWrapper.lambda().eq(DictionaryTypeEntity::getEnCode, dictionaryTypeId);
+        return this.getOne(queryWrapper);
+    }
+
+    @Override
+    @ResponseBody
+    public List<DictionaryTypeEntity> selectByCodes(List<String> codes) {
+        QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().in(DictionaryTypeEntity::getEnCode, codes);
+        return this.getBaseMapper().selectList(queryWrapper);
+    }
+
+    @Override
+    public DictionaryTypeEntity getInfoByTemplateId(String dictionaryTypeId) {
+        QueryWrapper<DictionaryTypeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(DictionaryTypeEntity::getTemplateId, dictionaryTypeId);
         return this.getOne(queryWrapper);
     }
 }

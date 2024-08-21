@@ -38,6 +38,11 @@ public class AuthorizeApiFallback implements AuthorizeApi {
         return new ArrayList<>();
     }
 
+    @Override
+    public List<AuthorizeEntity> getListByItem(String itemId, String itemType, String objectType) {
+        return new ArrayList<>();
+    }
+
     /**
      * 根据对象类型获取列表
      *

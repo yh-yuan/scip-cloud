@@ -3,18 +3,19 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.base.DictionaryTypeApi;
-import scip.exception.DataException;
-import scip.util.JsonUtil;
-import scip.base.ActionResult;
-import scip.base.vo.ListVO;
-import scip.base.model.dictionarytype.*;
-import scip.base.entity.DictionaryTypeEntity;
-import scip.base.service.DictionaryTypeService;
-import scip.util.treeutil.SumTree;
-import scip.util.treeutil.TreeDotUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import scip.base.ActionResult;
+import scip.base.DictionaryTypeApi;
+import scip.base.entity.DictionaryTypeEntity;
+import scip.base.model.dictionarytype.*;
+import scip.base.model.util.DictionaryDataVO;
+import scip.base.service.DictionaryTypeService;
+import scip.base.vo.ListVO;
+import scip.exception.DataException;
+import scip.util.JsonUtil;
+import scip.util.treeutil.SumTree;
+import scip.util.treeutil.TreeDotUtils;
 
 import javax.validation.Valid;
 import java.util.LinkedList;
@@ -26,12 +27,11 @@ import java.util.List;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Api(tags = "数据字典分类", value = "DictionaryType")
 @RestController
 @RequestMapping("/DictionaryType")
-public class DictionaryTypeController  implements DictionaryTypeApi {
+public class DictionaryTypeController implements DictionaryTypeApi {
 
     @Autowired
     private DictionaryTypeService dictionaryTypeService;
@@ -167,4 +167,11 @@ public class DictionaryTypeController  implements DictionaryTypeApi {
         return ActionResult.fail("删除失败，数据不存在");
     }
 
+    @Override
+    @PostMapping("/selectByCodes")
+    @ResponseBody
+    public List<DictionaryTypeEntity> selectByCodes(@RequestBody DictionaryDataVO dictionaryDataVO) {
+        List<DictionaryTypeEntity> dictionaryTypeEntities = dictionaryTypeService.selectByCodes(dictionaryDataVO.getIds());
+        return dictionaryTypeEntities;
+    }
 }

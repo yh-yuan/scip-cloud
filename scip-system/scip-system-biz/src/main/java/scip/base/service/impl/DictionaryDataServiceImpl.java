@@ -23,10 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -89,6 +86,7 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
                 t -> t.eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
                         .or().eq(DictionaryDataEntity::getEnCode, dictionaryTypeId)
         );
+
         queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode)
                 .orderByDesc(DictionaryDataEntity::getCreatorTime);
         return this.list(queryWrapper);
@@ -106,7 +104,7 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
         );
         queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode)
                 .orderByDesc(DictionaryDataEntity::getCreatorTime);
-        return this.list(queryWrapper);
+        return  this.list(queryWrapper);
     }
 
     @Override
@@ -130,7 +128,6 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
                 t -> t.eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
                         .or().eq(DictionaryDataEntity::getEnCode, dictionaryTypeId)
         );
-        queryWrapper.lambda().select(DictionaryDataEntity::getId, DictionaryDataEntity::getFullName, DictionaryDataEntity::getEnCode);
         return this.list(queryWrapper);
     }
 
@@ -379,4 +376,10 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
         return this.getOne(queryWrapper);
     }
 
+    @Override
+    public List<DictionaryDataEntity> selectInfoByIds(List<String> ids) {
+        QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().in(DictionaryDataEntity::getId, ids);
+        return dictionaryDataMapper.selectList(queryWrapper);
+    }
 }

@@ -6,7 +6,6 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
 import scip.service.EsbApiService;
-import scip.vo.HawtioRouteMessageVO;
 
 import javax.annotation.Resource;
 
@@ -68,12 +67,6 @@ public class EsbApiController {
     public ActionResult delete(@PathVariable String interfaceId) throws Exception {
         esbApiService.put(interfaceId, "delete", null);
         return ActionResult.success(interfaceId);
-    }
-
-    @ApiOperation("test")
-    @PostMapping("/test")
-    public ActionResult messagePage(@RequestBody HawtioRouteMessageVO hawtioRouteMessageVO) throws Exception {
-        return ActionResult.success(hawtioRouteMessageVO);
     }
 
 }

@@ -2,8 +2,10 @@ package scip.engine.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import scip.engine.entity.FlowTaskOperatorRecordEntity;
+import scip.engine.model.flowbefore.FlowTaskOperatorRecordModel;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -98,4 +100,13 @@ public interface FlowTaskOperatorRecordService extends IService<FlowTaskOperator
     void update(String taskId);
 
     FlowTaskOperatorRecordEntity getIsCheck(String taskOperatorId, Integer status);
+
+    /**
+     * 根据任务主键 查询操作记录表 查找上一步操作人员
+     * @param taskIds 任务主键
+     * @return taskId，userName
+     */
+    List<Map<String, String>> getLastOperatorsByTaskIds(List<String> taskIds);
+
+    List<FlowTaskOperatorRecordEntity> getListByFTaskId(String taskId);
 }

@@ -4,7 +4,11 @@ import cn.scip.spring.file.storage.FileInfo;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import org.jetbrains.annotations.NotNull;
+import lombok.Cleanup;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import scip.annotation.UserPermission;
 import scip.base.*;
 import scip.base.vo.DownloadVO;
@@ -12,8 +16,9 @@ import scip.base.vo.ListVO;
 import scip.base.vo.PageListVO;
 import scip.base.vo.PaginationVO;
 import scip.config.ConfigValueUtil;
-import scip.constant.MsgCode;
 import scip.constant.FileTypeConstant;
+import scip.constant.MsgCode;
+import scip.engine.FlowTaskApi;
 import scip.exception.DataException;
 import scip.exception.ImportException;
 import scip.file.FileApi;
@@ -39,11 +44,6 @@ import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
-import lombok.Cleanup;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
 import java.io.ByteArrayInputStream;
@@ -243,7 +243,9 @@ public class UserController implements UserApi {
             treeModel.setFullName(entity.getRealName() + "/" + entity.getAccount());
             treeModel.setType("user");
             treeModel.setIcon("icon-jk icon-jk-tree-user2");
-            treeList.add(treeModel);
+            if(!entity.getId().equals(entity.getOrganizeId())){
+                treeList.add(treeModel);
+            }
         }
         List<SumTree<UserSelectorModel>> trees = TreeDotUtils.convertListToTreeDot(treeList);
         List<UserSelectorVO> listvo = JsonUtil.getJsonToList(trees, UserSelectorVO.class);
@@ -1549,6 +1551,7 @@ public class UserController implements UserApi {
     @Override
     @PostMapping("/updateById")
     @NoDataSourceBind
+    @IgnoreTenant
     public Boolean updateById(@RequestBody UserUpdateModel userUpdateModel) {
         //判断是否为多租户
         if (configValueUtil.isMultiTenancy()) {
@@ -2017,6 +2020,51 @@ public class UserController implements UserApi {
         }
         vo.setOrganizeIdTree(PermissionUtil.getOrgIdsTree(organizeIds, 1, organizeService));
         return ActionResult.success(vo);
+    }
+
+    @Override
+    @GetMapping("/getUserByOrgAndRoleCode")
+    public List<UserIdListVo> getUserByOrgAndRoleCode(@RequestParam("orgId") String orgId, @RequestParam("roleCode") String roleCode, @RequestParam("keyword") String keyword) {
+        String departmentId = orgId;
+        // 判断是否获取当前组织下的人员
+        if ("0".equals(departmentId)) {
+            departmentId = userProvider.get().getDepartmentId();
+            // 为空则取组织id
+            if (StringUtil.isEmpty(departmentId)) {
+                departmentId = userProvider.get().getOrganizeId();
+            }
+        }
+        List<RoleEntity> roleList = roleService.getList().stream().filter(v->v.getEnCode().equals(roleCode)).collect(Collectors.toList());
+        if(roleList.size()==0){
+            return new ArrayList<>();
+        }
+        String roleId = roleList.get(0).getId();
+        List<UserEntity> listRow = userService.getListByOrganizeId(departmentId, keyword);
+        List<UserEntity> listRole = userService.getListByRoleId(roleId);
+        List<UserEntity> list = listRow.stream()
+                .filter(item1 -> listRole.stream().anyMatch(item2 -> item2.getId().equals(item1.getId())))
+                .collect(Collectors.toList());
+        List<UserIdListVo> jsonToList = JsonUtil.getJsonToList(list, UserIdListVo.class);
+        jsonToList.forEach(t -> {
+            t.setRealName(t.getRealName());
+            t.setFullName(t.getRealName() + "/" + t.getAccount());
+            List<UserRelationEntity> listByUserId = userRelationService.getListByUserId(t.getId()).stream().filter(ur -> ur != null && PermissionConst.ORGANIZE.equals(ur.getObjectType())).collect(Collectors.toList());
+            StringBuilder stringBuilder = new StringBuilder();
+            listByUserId.forEach(tt -> {
+                OrganizeEntity organizeEntity = organizeService.getInfo(tt.getObjectId());
+                if (organizeEntity != null) {
+                    String fullNameByOrgIdTree = organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/");
+                    if (StringUtil.isNotEmpty(fullNameByOrgIdTree)) {
+                        stringBuilder.append("," + fullNameByOrgIdTree);
+                    }
+                }
+            });
+            if (stringBuilder.length() > 0) {
+                t.setOrganize(stringBuilder.toString().replaceFirst(",", ""));
+            }
+            t.setHeadIcon(UploaderUtil.uploaderImg(t.getHeadIcon()));
+        });
+        return jsonToList;
     }
 
 }

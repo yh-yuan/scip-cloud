@@ -158,8 +158,8 @@ public class FormTableCre {
                     tableListAll.put(tableModel, tableList);
                 }
             }
-            String[] field = new String[]{"f_version", "f_flowtaskid"};
-            String[] label = new String[]{"乐观锁", "流程任务主键"};
+            String[] field = new String[]{"f_version", "f_flowtaskid", "F_TenantId"};
+            String[] label = new String[]{"乐观锁", "流程任务主键", "租户id"};
             for (int i = 0; i < field.length; i++) {
                 String model = field[i];
                 String dataType = "f_version".equals(model) ? "int" : "varchar";
