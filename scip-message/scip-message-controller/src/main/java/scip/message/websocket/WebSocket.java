@@ -128,6 +128,7 @@ public class WebSocket {
             //切库失败
             OnlineUserProvider.closeFrontWs(null, session);
         }
+        UserProvider.setLocalLoginUser(userInfo);
         switch (receivedMethod) {
             case ConnectionType.CONNECTION_ONCONNECTION:
                 //建立连接
@@ -353,6 +354,7 @@ public class WebSocket {
             default:
                 break;
         }
+        UserProvider.clearLocalUser();
     }
 
     /**

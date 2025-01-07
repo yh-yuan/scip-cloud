@@ -176,8 +176,7 @@ public class FileUploadUtils {
 
     /**
      * 下载文件得到字节数组
-     *  @param path
-     * @param fileName
+     *  @param fileName
      * @param origin
      */
     public static byte[] downloadFileByte(String path, String fileName, boolean origin) {

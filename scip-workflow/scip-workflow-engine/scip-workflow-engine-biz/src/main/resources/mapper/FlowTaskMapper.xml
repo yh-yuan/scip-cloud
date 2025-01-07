@@ -188,4 +188,116 @@
         Order by F_CreatorTime DESC
     </select>
 
+    <select id="getFlowTaskCurrentNodeList" resultType="scip.engine.entity.FlowTaskCurrentNode">
+        select
+            ft.F_ID as flowTaskId,
+            ft.F_TASKNODEID as flowTaskNodeId,
+            fto.F_ID as flowTaskOperatorId
+        from flow_task ft
+        left join FLOW_TASKOPERATOR fto on fto.F_TASKID = ft.F_ID and ft.F_THISSTEPID = fto.F_NODECODE
+        and fto.F_COMPLETION = 0 AND ft.F_COMPLETION != 100
+        where fto.F_HANDLEID = #{userId,jdbcType=VARCHAR}
+        and ft.F_ID in
+        <foreach collection="taskIds" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+    </select>
+
+    <select id="getFlowTaskCurrentNodeName" resultType="scip.engine.entity.FlowTaskCurrentNode">
+        select
+        ft.F_ID as flowTaskId,
+        ft.F_THISSTEP as currentNodeName
+        from flow_task ft
+        where ft.F_ID in
+        <foreach collection="taskIds" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+    </select>
+
+    <select id="getFlowTaskNodeList" resultType="scip.engine.entity.FlowTaskCurrentNode">
+        select
+        ft.F_ID as flowTaskId,
+        ft.F_TASKNODEID as flowTaskNodeId,
+        fto.F_ID as flowTaskOperatorId
+        from flow_task ft
+        left join FLOW_TASKOPERATOR fto on fto.F_TASKID = ft.F_ID
+        where 1 = 1
+        <if test="userId != null and userId != ''">
+            and fto.F_HANDLEID = #{userId,jdbcType=VARCHAR}
+        </if>
+        and ft.F_ID in
+        <foreach collection="taskIds" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+    </select>
+
+    <select id="getListByUserIdAndFlowCodes" resultType="scip.engine.model.flowengine.FlowTaskOperatorVO">
+        select fto.F_ID AS id,
+        fto.F_HANDLETYPE AS handleType,
+        fto.F_Type AS type,
+        fto.F_HANDLEID AS handleId,
+        fto.F_TASKID AS taskId,
+        fto.F_NODENAME AS nodeName,
+        ft.F_FLOWCODE AS flowCode,
+        ft.F_FLOWNAME AS flowName,
+        fto.F_TASKNODEID AS taskNodeId,
+        ft.F_PROCESSID AS processId
+        from flow_task ft
+        left join FLOW_TASKOPERATOR fto on fto.F_TASKID = ft.F_ID
+        where fto.F_HANDLEID =  #{userId,jdbcType=VARCHAR}
+        /*and fto.F_HANDLETIME  is null and fto.F_COMPLETION = 0*/
+        <if test="keyword !=null and keyword != '' ">
+            AND fto.F_NODENAME || fto.F_CREATORTIME like CONCAT('%',  #{keyword} , '%')
+        </if>
+        and ft.F_FLOWCODE in
+        <foreach collection="flowCodes" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+    </select>
+
+    <select id="getToDoPageByUserIdAndFlowCodes" resultType="scip.engine.model.flowengine.FlowTaskOperatorVO">
+        select fto.F_ID AS id,
+        fto.F_HANDLETYPE AS handleType,
+        fto.F_Type AS type,
+        fto.F_HANDLEID AS handleId,
+        fto.F_TASKID AS taskId,
+        fto.F_NODENAME AS nodeName,
+        ft.F_FLOWCODE AS flowCode,
+        ft.F_FLOWNAME AS flowName,
+        fto.F_TASKID AS taskId,
+        fto.F_TASKNODEID AS taskNodeId,
+        ft.F_FLOWID AS flowId,
+        ft.F_STATUS AS status,
+        ft.F_FULLNAME AS fullName,
+        fef.F_FORMTYPE AS formType,
+        fto.F_CREATORTIME AS creatorTime,
+        ft.F_PROCESSID AS processId
+        from flow_task ft
+        left join FLOW_TASKOPERATOR fto on fto.F_TASKID = ft.F_ID and ft.F_THISSTEPID = fto.F_NODECODE
+        and fto.F_COMPLETION = 0 AND ft.F_COMPLETION != 100
+        left join FLOW_ENGINEFORM fef on fef.F_FLOWID = ft.F_FLOWID
+        where fto.F_HANDLEID =  #{userId,jdbcType=VARCHAR}
+        <if test="keyword !=null and keyword != '' ">
+            AND (ft.F_FULLNAME || fto.F_NODENAME || fto.F_CREATORTIME) like CONCAT('%',  #{keyword} , '%')
+        </if>
+        and ft.F_FLOWCODE in
+        <foreach collection="flowCodes" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+        ORDER BY fto.F_CREATORTIME desc
+        limit #{pageSize} offset #{offset}
+    </select>
+
+    <select id="getToDoIdsByUserIdAndFlowCodes" resultType="String">
+        select fto.F_Id
+        from flow_task ft
+        left join FLOW_TASKOPERATOR fto on fto.F_TASKID = ft.F_ID and ft.F_THISSTEPID = fto.F_NODECODE
+        and fto.F_COMPLETION = 0 AND ft.F_COMPLETION != 100
+        where fto.F_HANDLEID =  #{userId,jdbcType=VARCHAR}
+        and ft.F_FLOWCODE in
+        <foreach collection="flowCodes" item="item" separator="," open="(" close=")">
+            #{item,jdbcType=VARCHAR}
+        </foreach>
+    </select>
+
 </mapper>

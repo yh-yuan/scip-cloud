@@ -652,8 +652,9 @@
 
         <repository>
             <id>nexus</id>
-            <url>http://127.0.0.1:8083/nexus/repository/maven-releases/</url>
-<!--            <url>http://10.1.94.201:9092/repository/maven-public</url>-->
+            <url>http://192.168.1.60/nexus/repository/maven-releases/</url>
+<!--            <url>http://10.1.94.201:9092/repository/maven-releases</url>-->
+<!--            <url>http://192.168.123.201:9092/repository/maven-releases</url>-->
         </repository>
     </distributionManagement>
 

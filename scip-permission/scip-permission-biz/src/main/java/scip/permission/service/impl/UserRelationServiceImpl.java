@@ -2,6 +2,7 @@ package scip.permission.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.util.ObjectUtils;
 import scip.base.UserInfo;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.*;
@@ -369,6 +370,15 @@ public class UserRelationServiceImpl extends ServiceImpl<UserRelationMapper, Use
     @Override
     public List<UserRelationEntity> getListByObjectTypeId(String objectId, String objectType) {
         QueryWrapper<UserRelationEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(UserRelationEntity::getObjectId, objectId);
+        queryWrapper.lambda().eq(UserRelationEntity::getObjectType, objectType);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<UserRelationEntity> getObjectListByTenantId(String objectId, String objectType, String tenantId) {
+        QueryWrapper<UserRelationEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(tenantId), UserRelationEntity::getTenantId, tenantId);
         queryWrapper.lambda().eq(UserRelationEntity::getObjectId, objectId);
         queryWrapper.lambda().eq(UserRelationEntity::getObjectType, objectType);
         return this.list(queryWrapper);

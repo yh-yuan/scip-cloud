@@ -1111,7 +1111,12 @@ public class FlowTaskUtil {
         String userId = operatordModel.getUserId();
         FlowTaskOperatorEntity operator = operatordModel.getOperator();
         String operatorId = operatordModel.getOperatorId();
-        record.setHandleOpinion(flowModel.getHandleOpinion());
+        if(StringUtil.isNotEmpty(flowModel.getHandleOpinion())) {
+            record.setHandleOpinion(flowModel.getHandleOpinion());
+        } else if(StringUtil.isEmpty(flowModel.getHandleOpinion())
+                && StringUtil.isEmpty(flowModel.getRejectStep())){
+            record.setHandleOpinion("同意");
+        }
         record.setHandleId(userId);
         record.setHandleTime(new Date());
         record.setHandleStatus(status);
@@ -1478,7 +1483,8 @@ public class FlowTaskUtil {
         }
         operatorList.addAll(nextList);
         if (userAll.size() == 0 && !verify) {
-            List<String> operatorUserList = flowTaskOperatorService.getList(childNode.getTaskId()).stream().filter(t -> FlowNodeEnum.Process.getCode().equals(t.getState()) && t.getTaskNodeId().equals(childNode.getTaskNodeId())).map(FlowTaskOperatorEntity::getHandleId).collect(Collectors.toList());
+            List<String> operatorUserList = flowTaskOperatorService.getList(childNode.getTaskId()).stream()
+                    .filter(t -> FlowNodeEnum.Process.getCode().equals(t.getState()) && t.getTaskNodeId().equals(childNode.getTaskNodeId())).map(FlowTaskOperatorEntity::getHandleId).collect(Collectors.toList());
             userAll.addAll(serviceUtil.getUserName(operatorUserList));
         }
         return userAll;
@@ -1588,6 +1594,13 @@ public class FlowTaskUtil {
             FlowDataModel flowDataModel = new FlowDataModel(childNode, taskNodeListAll, flowModel, false, true);
             Map<String, Object> dataAll = this.createOrUpdate(flowDataModel);
             Object data = dataAll.get(properties.getFormField());
+            if(data == null) {
+                String key = filterNonAlphaNumeric(properties.getFormField());
+                data = dataAll.get(key);
+                if(data == null) {
+                    data = dataAll.get("F_" + key);
+                }
+            }
             if (data != null) {
                 List<String> list = new ArrayList<>();
                 try {
@@ -1614,7 +1627,8 @@ public class FlowTaskUtil {
         }
         //【服务】
         if (FlowTaskOperatorEnum.Serve.getCode().equals(type)) {
-            String url = properties.getGetUserUrl() + "?" + taskNodeId + "=" + childNode.getTaskNodeId() + "&" + taskId + "=" + childNode.getTaskId();
+//            String url = properties.getGetUserUrl() + "?" + taskNodeId + "=" + childNode.getTaskNodeId() + "&" + taskId + "=" + childNode.getTaskId();
+            String url = properties.getGetUserUrl() +( properties.getGetUserUrl().contains("?")?"&":"?") + taskNodeId + "=" + childNode.getTaskNodeId() + "&" + taskId + "=" + childNode.getTaskId();
             String token = UserProvider.getToken();
             JSONObject object = HttpUtil.httpRequest(url, "GET", null, token);
             if (object != null) {
@@ -2673,5 +2687,9 @@ public class FlowTaskUtil {
             v.setSystemName(systemEntityMap.getOrDefault(v.getSystemId(), new SystemEntity()).getFullName());
             v.setLastOperatorUser(lastOperatorsAndTaskIdsMap.getOrDefault(v.getId(), ""));
         });
+    }
+
+    public static String filterNonAlphaNumeric(String str) {
+        return str.replaceAll("[^a-zA-Z0-9_]", "");
     }
 }

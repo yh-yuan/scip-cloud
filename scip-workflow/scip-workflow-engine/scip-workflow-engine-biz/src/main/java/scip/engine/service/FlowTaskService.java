@@ -2,13 +2,18 @@ package scip.engine.service;
 
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.springframework.web.bind.annotation.RequestBody;
+import scip.engine.entity.FlowTaskCurrentNode;
 import scip.engine.entity.FlowTaskEntity;
+import scip.engine.entity.FlowTaskOperatorEntity;
 import scip.engine.model.flowbefore.FlowBatchModel;
+import scip.engine.model.flowengine.FlowTaskOperatorVO;
 import scip.engine.model.flowmonitor.FlowMonitorListVO;
 import scip.engine.model.flowtask.FlowTaskListModel;
 import scip.engine.model.flowtask.PaginationFlowTask;
 import scip.exception.WorkFlowException;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -264,5 +269,19 @@ public interface FlowTaskService extends IService<FlowTaskEntity> {
     List<String> getChildAllList(String id);
 
     void stopFlowTask(String flowTaskId);
+
+    List<FlowTaskOperatorEntity> getFlowTaskOperatorListByTaskId (String taskId);
+
+    List<FlowTaskCurrentNode> getFlowTaskNodeList(String userId, List<String> taskIds);
+
+    List<FlowTaskCurrentNode> getFlowTaskCurrentNodeList(String userId, List<String> taskIds);
+
+    List<FlowTaskOperatorVO> getListByUserIdAndFlowCodes(String userId, String keyword, Collection<String> flowCodes);
+
+    List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes);
+
+    List<String> getToDoIdsByUserIdAndFlowCodes(String userId, Collection<String> flowCodes);
+
+    List<FlowTaskCurrentNode>  getCurrentNodeName(List<String> taskIds);
 
 }

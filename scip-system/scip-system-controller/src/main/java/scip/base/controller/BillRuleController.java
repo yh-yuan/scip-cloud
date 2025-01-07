@@ -126,7 +126,7 @@ public class BillRuleController implements BillRuleApi {
      */
     @HandleLog(moduleName = "单据规则", requestMethod = "修改")
     @ApiOperation("更新单据规则状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult update(@PathVariable("id") String id) {
         BillRuleEntity entity = billRuleService.getInfo(id);
         if (entity != null) {
@@ -200,7 +200,7 @@ public class BillRuleController implements BillRuleApi {
      */
     @HandleLog(moduleName = "单据规则", requestMethod = "修改")
     @ApiOperation("修改单据规则")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody BillRuleUpForm billRuleUpForm) {
         BillRuleEntity entity = JsonUtil.getJsonToBean(billRuleUpForm, BillRuleEntity.class);
         if (billRuleService.isExistByFullName(entity.getFullName(), id)) {
@@ -224,7 +224,7 @@ public class BillRuleController implements BillRuleApi {
      */
     @HandleLog(moduleName = "单据规则", requestMethod = "删除")
     @ApiOperation("删除单据规则")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         BillRuleEntity entity = billRuleService.getInfo(id);
         if (entity != null) {

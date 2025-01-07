@@ -252,7 +252,7 @@ public class DataInterfaceController implements DataInterFaceApi {
         // 判断是否有敏感字
         String containsSensitive = containsSensitive(dataInterfaceCrForm.getQuery());
         if (StringUtil.isNotEmpty(containsSensitive)) {
-            return ActionResult.fail(containsSensitive);
+            return ActionResult.fail("存在敏感字：" + containsSensitive);
         }
         if (StringUtil.isEmpty(entity.getQuerySql())) {
             entity.setQuerySql(" ");
@@ -294,7 +294,7 @@ public class DataInterfaceController implements DataInterFaceApi {
      * @return
      */
     @ApiOperation("修改接口")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@RequestBody @Valid DataInterfaceUpForm dataInterfaceUpForm, @PathVariable("id") String id) throws DataException {
         DataInterfaceEntity entity = JsonUtilEx.getJsonToBeanEx(dataInterfaceUpForm, DataInterfaceEntity.class);
         // 判断是否有敏感字
@@ -322,7 +322,7 @@ public class DataInterfaceController implements DataInterFaceApi {
      * @return
      */
     @ApiOperation("删除接口")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable String id) {
         DataInterfaceEntity entity = dataInterfaceService.getInfo(id);
         if (entity != null) {
@@ -339,7 +339,7 @@ public class DataInterfaceController implements DataInterFaceApi {
      * @return
      */
     @ApiOperation("更新接口状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult update(@PathVariable("id") String id) throws DataException {
         DataInterfaceEntity entity = dataInterfaceService.getInfo(id);
         if (entity != null) {

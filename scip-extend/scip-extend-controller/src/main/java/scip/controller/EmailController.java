@@ -112,7 +112,7 @@ public class EmailController implements EmailApi {
      * @return
      */
     @ApiOperation("删除邮件")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
        boolean flag= emailReceiveService.delete(id);
         if(flag==false){
@@ -128,7 +128,7 @@ public class EmailController implements EmailApi {
      * @return
      */
     @ApiOperation("设置已读邮件")
-    @PutMapping("/{id}/Actions/Read")
+    @PostMapping("/{id}/Actions/Read")
     public ActionResult receiveRead(@PathVariable("id") String id) {
         boolean flag= emailReceiveService.receiveRead(id, 1);
         if(flag==false){
@@ -144,7 +144,7 @@ public class EmailController implements EmailApi {
      * @return
      */
     @ApiOperation("设置未读邮件")
-    @PutMapping("/{id}/Actions/Unread")
+    @PostMapping("/{id}/Actions/Unread")
     public ActionResult receiveUnread(@PathVariable("id") String id) {
         boolean flag= emailReceiveService.receiveRead(id, 0);
         if(flag==false){
@@ -160,7 +160,7 @@ public class EmailController implements EmailApi {
      * @return
      */
     @ApiOperation("设置星标邮件")
-    @PutMapping("/{id}/Actions/Star")
+    @PostMapping("/{id}/Actions/Star")
     public ActionResult receiveYesStarred(@PathVariable("id") String id) {
         boolean flag= emailReceiveService.receiveStarred(id, 1);
         if(flag==false){
@@ -176,7 +176,7 @@ public class EmailController implements EmailApi {
      * @return
      */
     @ApiOperation("设置取消星标")
-    @PutMapping("/{id}/Actions/Unstar")
+    @PostMapping("/{id}/Actions/Unstar")
     public ActionResult receiveNoStarred(@PathVariable("id") String id) {
         boolean flag= emailReceiveService.receiveStarred(id, 0);
         if(flag==false){
@@ -271,7 +271,7 @@ public class EmailController implements EmailApi {
      * @return
      */
     @ApiOperation("更新邮件配置")
-    @PutMapping("/Config")
+    @PostMapping("/Config")
     public ActionResult saveConfig(@RequestBody @Valid EmailCheckForm emailCheckForm) throws DataException {
         EmailConfigEntity entity = JsonUtil.getJsonToBean(emailCheckForm, EmailConfigEntity.class);
         emailReceiveService.saveConfig(entity);

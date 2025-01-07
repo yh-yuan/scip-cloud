@@ -85,7 +85,7 @@ public class ProductclassifyController {
      * @param id
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @ApiOperation("更新")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ProductclassifyUpForm classifyUpForm) {
         ProductclassifyEntity entity = JsonUtil.getJsonToBean(classifyUpForm, ProductclassifyEntity.class);
@@ -102,7 +102,7 @@ public class ProductclassifyController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @ApiOperation("删除")
     public ActionResult delete(@PathVariable("id") String id) {
         ProductclassifyEntity entity = productclassifyService.getInfo(id);

@@ -54,4 +54,15 @@ public class SentMessageForm {
      * 用户信息
      */
     private UserInfo userInfo;
+
+    /**
+     * 业务表id
+     */
+    private String bussinessId;
+
+    /**
+     * 业务类型（流程编码）
+     */
+    private String enCode;
+
 }

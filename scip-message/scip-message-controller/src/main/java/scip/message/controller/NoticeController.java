@@ -3,28 +3,39 @@ package scip.message.controller;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.ObjectUtils;
+import org.springframework.web.bind.annotation.*;
+import scip.base.ActionResult;
+import scip.base.Pagination;
+import scip.base.UserInfo;
+import scip.base.service.DictionaryDataService;
+import scip.base.service.DictionaryTypeService;
+import scip.base.vo.PaginationVO;
+import scip.engine.FlowTaskApi;
+import scip.engine.service.FlowTaskNodeService;
+import scip.engine.service.FlowTaskOperatorService;
 import scip.exception.DataException;
 import scip.message.NoticeApi;
+import scip.message.entity.MessageEntity;
 import scip.message.entity.MessageReceiveEntity;
+import scip.message.model.*;
+import scip.message.service.MessageService;
+import scip.message.service.MessagereceiveService;
 import scip.message.service.UserDeviceService;
 import scip.message.util.unipush.UinPush;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
 import scip.util.JsonUtil;
-import scip.base.ActionResult;
-import scip.base.Pagination;
-import scip.base.vo.PaginationVO;
-import scip.message.entity.MessageEntity;
-import scip.message.model.*;
-import scip.message.service.MessageService;
 import scip.util.JsonUtilEx;
 import scip.util.StringUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import scip.util.UserProvider;
 
+import javax.annotation.Resource;
 import javax.validation.Valid;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -38,19 +49,37 @@ import java.util.stream.Collectors;
  * @copyright scip
  *
  */
+@Slf4j
 @Api(tags = "系统公告", description = "Message")
 @RestController
 @RequestMapping
 public class NoticeController implements NoticeApi {
 
     @Autowired
+    DictionaryTypeService dictionaryTypeService;
+    @Autowired
+    DictionaryDataService dictionaryDataService;
+    @Autowired
     private MessageService messageService;
+    @Autowired
+    private MessagereceiveService messagereceiveService;
+    @Autowired
+    private FlowTaskNodeService flowTaskNodeService;
+    @Autowired
+    private FlowTaskOperatorService flowTaskOperatorService;
+
     @Autowired
     private UserApi usersApi;
     @Autowired
     private UinPush uinPush;
     @Autowired
     private UserDeviceService userDeviceService;
+
+    @Autowired
+    private UserProvider userProvider;
+    @Resource
+    private FlowTaskApi flowTaskApi;
+
 
     /**
      * 列表（通知公告）
@@ -89,7 +118,9 @@ public class NoticeController implements NoticeApi {
     @ApiOperation("添加系统公告")
     @PostMapping
     public ActionResult create(@RequestBody @Valid NoticeCrForm noticeCrForm) {
+        UserInfo userInfo = userProvider.get();
         MessageEntity entity = JsonUtil.getJsonToBean(noticeCrForm, MessageEntity.class);
+        entity.setTenantId(userInfo.getTenantId());
         messageService.create(entity);
         return ActionResult.success("新建成功");
     }
@@ -102,7 +133,7 @@ public class NoticeController implements NoticeApi {
      * @return
      */
     @ApiOperation("修改系统公告")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid NoticeUpForm messageUpForm) {
         MessageEntity entity = JsonUtil.getJsonToBean(messageUpForm, MessageEntity.class);
         boolean flag = messageService.update(id, entity);
@@ -148,7 +179,7 @@ public class NoticeController implements NoticeApi {
      * @return
      */
     @ApiOperation("删除系统公告")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         MessageEntity entity = messageService.getInfo(id);
         if (entity != null) {
@@ -165,7 +196,7 @@ public class NoticeController implements NoticeApi {
      * @return
      */
     @ApiOperation("发布系统公告")
-    @PutMapping("/{id}/Actions/Release")
+    @PostMapping("/{id}/Actions/Release")
     public ActionResult Release(@PathVariable("id") String id) {
         MessageEntity entity = messageService.getInfo(id);
         if (entity != null) {
@@ -212,6 +243,74 @@ public class NoticeController implements NoticeApi {
     }
 //=======================================站内消息、消息中心=================================================
 
+    /**
+     * 根据业务类型获取消息中心列表
+     * @return
+     */
+    @ApiOperation("新加消息中心首页未读消息")
+    @GetMapping("/noticeCenter/{dictionaryTypeCode}")
+    public List<NoticeCenterVO> noticeCenter(
+            @PathVariable("dictionaryTypeCode") String dictionaryTypeCode,
+            @RequestParam("userId") String userId) {
+        List<NoticeCenterVO> listVO = messageService.getNoticeCenter(dictionaryTypeCode, userId);
+        return listVO;
+    }
+
+    /**
+     * 获取消息中心数量
+     * @return
+     */
+    @ApiOperation("获取消息中心数量")
+    @GetMapping("/noticeNum/{dictionaryTypeCode}")
+    public NoticeCenterNmVO noticeNum(
+            @PathVariable("dictionaryTypeCode") String dictionaryTypeCode,
+            @RequestParam("userId") String userId) {
+        NoticeCenterNmVO result = messageService.getNoticeNum(dictionaryTypeCode, userId);
+        return result;
+    }
+
+    /**
+     * 获取消息中心数量
+     * @return
+     */
+    @ApiOperation("获取消息中心明细数量")
+    @GetMapping("/noticeDetailNum/{dictionaryTypeCode}/{code}")
+    public NoticeCenterNmVO noticeDetailNum(@PathVariable("dictionaryTypeCode") String dictionaryTypeCode,
+                                                         @PathVariable("code") String code,
+                                                         @RequestParam("userId") String userId) {
+        NoticeCenterNmVO result = messageService.noticeDetailNum(dictionaryTypeCode, code, userId);
+        return result;
+    }
+
+    /**
+     * 根据流程经办id更新消息表为已阅读
+     * @return
+     */
+    @ApiOperation("获取消息中心明细数量")
+    @PostMapping("/toReadNotice/{taskOperatorId}")
+    public void toReadNotice(@PathVariable("taskOperatorId") String taskOperatorId){
+        UserInfo userInfo = userProvider.get();
+        messageService.toReadNotice(taskOperatorId, userInfo);
+    }
+
+    /**
+     * 根据业务类型获取消息中心列表
+     * @param pagination
+     * @return
+     */
+    @ApiOperation("消息中心列表消息明细")
+    @PostMapping("/noticeList")
+    public synchronized List<NoticeDetailVO> noticeList(@RequestBody PaginationMessage pagination) {
+        String userId = pagination.getUserId();
+        //type  toDo待办 doRead待阅 notice通知
+        List<NoticeDetailVO> noticeDetailVOList = new ArrayList<>();
+        if(pagination.getType().equals("toDo")){
+            noticeDetailVOList = messageService.getToDoNoticeDetail(pagination, userId);
+        }else{
+            noticeDetailVOList = messageService.getDoReadAndNoticeDetail(pagination, userId);
+        }
+        return noticeDetailVOList;
+    }
 
     /**
      * 获取消息中心列表
@@ -237,7 +336,6 @@ public class NoticeController implements NoticeApi {
         PaginationVO paginationVO = JsonUtil.getJsonToBean(pagination, PaginationVO.class);
         return ActionResult.page(listVO, paginationVO);
     }
-
 
     /**
      * 读取消息
@@ -295,7 +393,7 @@ public class NoticeController implements NoticeApi {
      * @return
      */
     @ApiOperation("删除消息")
-    @DeleteMapping("/Record")
+    @GetMapping("/Record")
     public ActionResult deleteRecord(@RequestBody MessageRecordForm recordForm) {
         String[] id = recordForm.getIds().split(",");
         List<String> list = Arrays.asList(id);
@@ -323,6 +421,17 @@ public class NoticeController implements NoticeApi {
     @PostMapping("/SentMessage")
     public void sentMessage(@RequestBody SentMessageModel sentMessageModel){
         messageService.sentMessage(sentMessageModel.getToUserIds(),sentMessageModel.getTitle(),sentMessageModel.getBodyText());
+    }
+
+    /**
+     * 获取当前用户的维度未读数据
+     * @param
+     * @return
+     */
+    @Override
+    @PostMapping("/getDashboardUnReadNoticeList")
+    public List<MessageEntity> getDashboardUnReadNoticeList(){
+        return messageService.getDashboardUnReadNoticeList();
     }
 
 }

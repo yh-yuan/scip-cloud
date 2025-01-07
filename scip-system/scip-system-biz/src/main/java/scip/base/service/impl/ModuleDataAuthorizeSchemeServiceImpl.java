@@ -3,7 +3,9 @@ package scip.base.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import scip.base.entity.ModuleEntity;
 import scip.base.mapper.ModuleDataAuthorizeSchemeMapper;
+import scip.base.mapper.ModuleMapper;
 import scip.base.service.ModuleDataAuthorizeSchemeService;
 import scip.util.DateUtil;
 import scip.util.RandomUtil;
@@ -29,6 +31,9 @@ public class ModuleDataAuthorizeSchemeServiceImpl extends ServiceImpl<ModuleData
 
     @Autowired
     private UserProvider userProvider;
+
+    @Autowired
+    private ModuleMapper moduleMapper;
 
     @Override
     public List<ModuleDataAuthorizeSchemeEntity> getList() {
@@ -167,4 +172,21 @@ public class ModuleDataAuthorizeSchemeServiceImpl extends ServiceImpl<ModuleData
         queryWrapper.lambda().eq(ModuleDataAuthorizeSchemeEntity::getAllData, 1);
         return this.count(queryWrapper) > 0;
     }
+
+    @Override
+    public String getMenuIdForApp(String moduleId) {
+        QueryWrapper<ModuleEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(ModuleEntity::getModuleId, moduleId)
+                .eq(ModuleEntity::getCategory, "App");
+        ModuleEntity moduleEntity = moduleMapper.selectOne(queryWrapper);
+        String appEncode = moduleEntity.getEnCode();
+        if(!moduleEntity.getEnCode().contains("APP")) {
+            appEncode = appEncode + "APP";
+        }
+        QueryWrapper<ModuleEntity> menuIdQueryWrapper = new QueryWrapper<>();
+        menuIdQueryWrapper.lambda().eq(ModuleEntity::getEnCode, appEncode);
+        ModuleEntity appModuleEntity = moduleMapper.selectOne(menuIdQueryWrapper);
+        return appModuleEntity.getId();
+    }
+
 }

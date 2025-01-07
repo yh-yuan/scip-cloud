@@ -150,7 +150,7 @@ public class TenantDictionaryTypeController{
      * @return
      */
     @ApiOperation("修改字典分类")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DictionaryTypeUpForm dictionaryTypeUpForm) {
         DictionaryTypeEntity entity = JsonUtil.getJsonToBean(dictionaryTypeUpForm, DictionaryTypeEntity.class);
         if (dictionaryTypeService.isExistByFullName(entity.getFullName(), id)) {
@@ -173,7 +173,7 @@ public class TenantDictionaryTypeController{
      * @return
      */
     @ApiOperation("删除字典分类")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         DictionaryTypeEntity entity = dictionaryTypeService.getInfo(id);
         if (entity != null) {

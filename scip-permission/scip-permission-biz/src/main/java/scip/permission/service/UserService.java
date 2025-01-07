@@ -4,12 +4,10 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import scip.base.Page;
 import scip.base.Pagination;
 import scip.base.vo.DownloadVO;
+import scip.intercept.IgnoreTenant;
 import scip.permission.entity.UserEntity;
 import scip.permission.model.authorize.SaveBatchForm;
-import scip.permission.model.user.PaginationUser;
-import scip.permission.model.user.UserByRoleVO;
-import scip.permission.model.user.UserExportVO;
-import scip.permission.model.user.UserImportVO;
+import scip.permission.model.user.*;
 
 import java.util.List;
 import java.util.Map;
@@ -152,6 +150,7 @@ public interface UserService extends IService<UserEntity> {
      * @param tenantId 租户id
      * @return
      */
+    @IgnoreTenant
     UserEntity getInfoForTenantId(String id,String tenantId);
 
     /**
@@ -184,6 +183,14 @@ public interface UserService extends IService<UserEntity> {
      * @param entity 实体对象
      */
     Boolean create(UserEntity entity) throws Exception;
+
+    /**
+     * 创建
+     *
+     * @param entity 实体对象
+     */
+    String createAndReturnId(UserEntity entity) throws Exception;
+
     /**
      * 创建
      *
@@ -429,4 +436,12 @@ public interface UserService extends IService<UserEntity> {
      * @return
      */
     List<UserEntity> getListForTenant(PaginationUser pagination, String organizeId, boolean flag, boolean filter, String tenantId);
+
+    /**
+     * 根据 单位或者部门获取用户列表
+     * @param orgId
+     * @param deptId
+     * @return
+     */
+    List<UserInfoVO> getUserListByOrgOrDept(String orgId, String deptId);
 }

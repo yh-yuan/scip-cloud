@@ -1,6 +1,7 @@
 package scip.base.controller;
 
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import scip.util.treeutil.SumTree;
 import scip.util.treeutil.TreeDotUtils;
 
 import javax.validation.Valid;
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -130,7 +132,7 @@ public class DictionaryTypeController implements DictionaryTypeApi {
      * @return
      */
     @ApiOperation("修改字典分类")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DictionaryTypeUpForm dictionaryTypeUpForm) {
         DictionaryTypeEntity entity = JsonUtil.getJsonToBean(dictionaryTypeUpForm, DictionaryTypeEntity.class);
         if (dictionaryTypeService.isExistByFullName(entity.getFullName(), id)) {
@@ -153,7 +155,7 @@ public class DictionaryTypeController implements DictionaryTypeApi {
      * @return
      */
     @ApiOperation("删除字典分类")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         DictionaryTypeEntity entity = dictionaryTypeService.getInfo(id);
         if (entity != null) {
@@ -173,5 +175,27 @@ public class DictionaryTypeController implements DictionaryTypeApi {
     public List<DictionaryTypeEntity> selectByCodes(@RequestBody DictionaryDataVO dictionaryDataVO) {
         List<DictionaryTypeEntity> dictionaryTypeEntities = dictionaryTypeService.selectByCodes(dictionaryDataVO.getIds());
         return dictionaryTypeEntities;
+    }
+
+    @Override
+    @GetMapping("/selectByParentId/{parentId}")
+    @ResponseBody
+    public List<DictionaryTypeEntity> selectByParentId(@PathVariable("parentId") String parentId) {
+        List<DictionaryTypeEntity> result = new ArrayList<>();
+        selectChildsByParentId(result, parentId);
+        return result;
+    }
+
+    private void selectChildsByParentId(List<DictionaryTypeEntity> result, String parentId) {
+        LambdaQueryWrapper<DictionaryTypeEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(DictionaryTypeEntity::getParentId, parentId);
+        List<DictionaryTypeEntity> tmp = dictionaryTypeService.list(queryWrapper);
+        if(tmp == null || tmp.isEmpty()) {
+            return;
+        }
+        result.addAll(tmp);
+        for (DictionaryTypeEntity dictionaryTypeEntity : tmp) {
+            selectChildsByParentId(result, dictionaryTypeEntity.getId());
+        }
     }
 }

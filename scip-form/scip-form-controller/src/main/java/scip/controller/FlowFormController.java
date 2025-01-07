@@ -155,7 +155,7 @@ public class FlowFormController implements FlowFormApi {
     }
 
     @ApiOperation("修改表单")
-    @PutMapping
+    @PostMapping("/Update")
     public ActionResult update(@RequestBody FlowFormModel formModel) throws Exception {
         FlowFormEntity entity = JsonUtil.getJsonToBean(formModel, FlowFormEntity.class);
         if (flowFormService.isExistByFullName(entity.getFullName(), entity.getId())) {
@@ -212,7 +212,7 @@ public class FlowFormController implements FlowFormApi {
     }
 
     @ApiOperation("删除表单")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         //todo 该表单已被流程引用，无法删除 -完成
         List<FlowFormRelationEntity> listByFormId = flowFormRelationService.getListByFormId(id);

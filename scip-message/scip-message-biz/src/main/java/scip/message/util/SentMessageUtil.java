@@ -195,7 +195,9 @@ public class SentMessageUtil {
                     }
 
                     // 创建消息实体
-                    MessageEntity messageEntity = ScipMessageUtil.setMessageEntity(userInfo.getUserId(), content, null, Integer.parseInt(sendType));
+                    MessageEntity messageEntity = ScipMessageUtil.setMessageEntity(
+                            userInfo.getUserId(), userInfo.getTenantId(),
+                            content, null, Integer.parseInt(sendType));
                     //创建消息监控
                     monitorEntity = createMessageMonitor(monitorEntity, msgTemEntity, accountEntity, content, userInfo, toUserIdsList, title);
                     // 获取接收人员的企业微信号、创建消息用户实体
@@ -210,7 +212,7 @@ public class SentMessageUtil {
                     } else {
                         toWxUserId = toWxUserId.append("|").append(wxUserId);
                     }
-                    messageReceiveList.add(ScipMessageUtil.setMessageReceiveEntity(messageEntity.getId(), userId));
+                    messageReceiveList.add(ScipMessageUtil.setMessageReceiveEntity(messageEntity.getId(), userId, userInfo.getTenantId()));
 
                     // 处理企业微信号信息串并验证
                     toUserIdAll = toWxUserId.toString();
@@ -391,7 +393,7 @@ public class SentMessageUtil {
                     }
 
                     // 创建消息实体
-                    MessageEntity messageEntity = ScipMessageUtil.setMessageEntity(userInfo.getUserId(), content, null, Integer.parseInt(sendType));
+                    MessageEntity messageEntity = ScipMessageUtil.setMessageEntity(userInfo.getUserId(), userInfo.getTenantId(), content, null, Integer.parseInt(sendType));
                     //创建消息监控
                     monitorEntity = createMessageMonitor(monitorEntity, msgTemEntity, accountEntity, content, userInfo, toUserIdsList, title);
                     // 获取接收人员的钉钉号、创建消息用户实体
@@ -406,7 +408,7 @@ public class SentMessageUtil {
                     } else {
                         toDingUserId = toDingUserId.append(",").append(dingUserId);
                     }
-                    messageReceiveList.add(ScipMessageUtil.setMessageReceiveEntity(messageEntity.getId(), userId));
+                    messageReceiveList.add(ScipMessageUtil.setMessageReceiveEntity(messageEntity.getId(), userId, userInfo.getTenantId()));
 
                     // 处理接收人员的钉钉号信息串并验证
                     toUserIdAll = toDingUserId.toString();
@@ -695,7 +697,7 @@ public class SentMessageUtil {
                         emailModel.setEmailContent(content);
 
                         // 创建消息实体
-                        MessageEntity messageEntity = ScipMessageUtil.setMessageEntity(userInfo.getUserId(), title, emailModel.getEmailContent(), Integer.parseInt(sendType));
+                        MessageEntity messageEntity = ScipMessageUtil.setMessageEntity(userInfo.getUserId(), userInfo.getTenantId(), title, emailModel.getEmailContent(), Integer.parseInt(sendType));
                         //创建消息监控
                         monitorEntity = createMessageMonitor(monitorEntity, msgTemEntity, accountEntity, content, userInfo, toUserIdsList, title);
                         // 获取收件人的邮箱地址、创建消息用户实体
@@ -711,7 +713,7 @@ public class SentMessageUtil {
                         } else {
                             nullUserInfo = nullUserInfo.append(",").append(userId);
                         }
-                        messageReceiveList.add(ScipMessageUtil.setMessageReceiveEntity(messageEntity.getId(), userId));
+                        messageReceiveList.add(ScipMessageUtil.setMessageReceiveEntity(messageEntity.getId(), userId, userInfo.getTenantId()));
 
 
                         // 处理接收人员的邮箱信息串并验证

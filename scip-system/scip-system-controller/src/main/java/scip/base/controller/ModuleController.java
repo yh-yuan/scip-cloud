@@ -10,6 +10,7 @@ import scip.base.ModuleApi;
 import scip.base.UserInfo;
 import scip.base.entity.SystemEntity;
 import scip.base.model.online.VisualMenuModel;
+import scip.base.service.ModuleDataAuthorizeSchemeService;
 import scip.base.service.SystemService;
 import scip.base.util.visualUtil.PubulishUtil;
 import scip.base.vo.DownloadVO;
@@ -21,6 +22,7 @@ import scip.base.ActionResult;
 import scip.base.vo.ListVO;
 import scip.base.model.module.*;
 import scip.base.entity.ModuleEntity;
+import scip.intercept.IgnoreTenant;
 import scip.model.AppObjectDataModel;
 import scip.model.UserMenuModel;
 import scip.base.service.ModuleService;
@@ -74,6 +76,14 @@ public class ModuleController implements ModuleApi {
     private AppApi appApi;
     @Autowired
     private AuthorizeService authorizeService;
+    @Autowired
+    private ModuleDataAuthorizeSchemeService moduleDataAuthorizeSchemeService;
+
+
+    @GetMapping("/getMenuIdByModuleIdForApp")
+    public String getMenuIdByModuleIdForApp(@RequestParam("moduleId") String moduleId) {
+        return moduleDataAuthorizeSchemeService.getMenuIdForApp(moduleId);
+    }
 
     /**
      * 获取菜单列表
@@ -255,7 +265,7 @@ public class ModuleController implements ModuleApi {
      * @return ignore
      */
     @ApiOperation("更新系统功能")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ModuleUpForm moduleUpForm) {
         ModuleEntity entity = JsonUtil.getJsonToBean(moduleUpForm, ModuleEntity.class);
         //判断如果是目录则不能修改类型
@@ -301,7 +311,7 @@ public class ModuleController implements ModuleApi {
      * @return ignore
      */
     @ApiOperation("删除系统功能")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) throws Exception {
         ModuleEntity entity = moduleService.getInfo(id);
         if (entity != null) {
@@ -330,7 +340,7 @@ public class ModuleController implements ModuleApi {
      * @return ignore
      */
     @ApiOperation("更新菜单状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         ModuleEntity entity = moduleService.getInfo(id);
         if (entity != null) {
@@ -423,13 +433,24 @@ public class ModuleController implements ModuleApi {
 
     /**
      * 列表
-     *
      * @return
      */
     @Override
     @GetMapping("/getList")
     public List<ModuleEntity> getList() {
         List<ModuleEntity> list = moduleService.getList();
+        return list;
+    }
+
+    /**
+     * 列表
+     * @return
+     */
+    @Override
+    @GetMapping("/getListByTenantId")
+    @IgnoreTenant
+    public List<ModuleEntity> getListByTenantId(@RequestParam("tenantId") String tenantId) {
+        List<ModuleEntity> list = moduleService.getListByTenantId(tenantId);
         return list;
     }
 
@@ -456,6 +477,12 @@ public class ModuleController implements ModuleApi {
     @PostMapping("/pubulishToSys")
     public Integer pubulish(@RequestBody(required = false) VisualMenuModel visualMenuModel) {
         return pubulishUtil.publishMenu(visualMenuModel);
+    }
+
+    @Override
+    @PostMapping("/getModuleByIdList")
+    public List<ModuleEntity> getModuleByIdList(@RequestParam("objectIdList") List<String> objectIdList) {
+        return moduleService.getModuleByIdList(objectIdList);
     }
 
 }

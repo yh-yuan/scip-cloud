@@ -175,7 +175,6 @@ public class DbTableServiceImpl implements DbTableService {
             // 第一步：旧表改名（临时表名）(表名无法用?占位符的方式)
             SqlFastUtil.reTableName(dbLinkEntity, oldTable, signTableName);
             // 第二步：创建新表 (成功则删除旧表，失败则回滚)
-            ;
             SqlFastUtil.creTable(dbLinkEntity, new DbTableFieldModel(
                     dbTableFieldModel.getUpdateNewTable(),
                     dbTableFieldModel.getComment(),
@@ -185,8 +184,10 @@ public class DbTableServiceImpl implements DbTableService {
             SqlFastUtil.reTableName(dbLinkEntity, signTableName, oldTable);
             throw e;
         }
-        // 第三步：删除旧表
-        SqlFastUtil.dropTable(dbLinkEntity, signTableName);
+//        getFieldList(dbLinkEntity.getId(),oldTable);
+//        SqlFastUtil.batchInsert(dbLinkEntity,);
+        // 第三步：删除旧表   20240923不删除旧表，保留记录
+//        SqlFastUtil.dropTable(dbLinkEntity, signTableName);
     }
 
     @Override

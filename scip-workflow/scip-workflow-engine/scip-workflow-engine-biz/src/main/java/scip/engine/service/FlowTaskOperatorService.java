@@ -2,9 +2,12 @@ package scip.engine.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import scip.engine.entity.FlowTaskOperatorEntity;
+import scip.engine.model.flowengine.FlowTaskOperatorVO;
 import scip.exception.WorkFlowException;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -148,4 +151,10 @@ public interface FlowTaskOperatorService extends IService<FlowTaskOperatorEntity
     List<FlowTaskOperatorEntity> getBatchList();
 
     List<FlowTaskOperatorEntity> getListByFTaskId(String taskId);
+
+    List<FlowTaskOperatorVO> getListByUserIdAndFlowCodes(String userId, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
+
+    List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
+
+    Integer getToDoNumberByUserIdAndFlowCodes(String userId, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
 }

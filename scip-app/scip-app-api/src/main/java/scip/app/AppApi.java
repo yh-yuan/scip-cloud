@@ -31,7 +31,7 @@ public interface AppApi {
      *
      * @return
      */
-    @PutMapping("/updateData")
+    @PostMapping("/updateData")
     void updateData(@RequestBody AppDataEntity appDataEntity);
 
 }

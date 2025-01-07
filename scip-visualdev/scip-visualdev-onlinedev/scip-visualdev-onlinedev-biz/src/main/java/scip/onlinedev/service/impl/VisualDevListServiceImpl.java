@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import lombok.extern.slf4j.Slf4j;
 import scip.base.DataSourceApi;
 import scip.base.UserInfo;
 import scip.base.model.ColumnDataModel;
@@ -23,6 +24,7 @@ import scip.database.util.DynamicDataSourceUtil;
 import scip.engine.entity.FlowTaskEntity;
 import scip.model.visualJson.FieLdsModel;
 import scip.model.visualJson.TableModel;
+import scip.model.visualJson.config.ConfigModel;
 import scip.onlinedev.entity.VisualdevModelDataEntity;
 import scip.onlinedev.mapper.VisualdevModelDataMapper;
 import scip.onlinedev.mapper.VsiaulDevDataMapper;
@@ -60,6 +62,7 @@ import java.util.stream.Collectors;
  * @copyright scip
  *
  */
+@Slf4j
 @Service
 public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapper, VisualdevModelDataEntity> implements VisualDevListService {
 	@Autowired
@@ -87,7 +90,8 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 
 	@Override
 	public List<Map<String, Object>> getDataList(VisualDevJsonModel visualDevJsonModel, PaginationModel paginationModel) throws WorkFlowException {
-
+		//当前用户信息
+		UserInfo userInfo = userProvider.get();
 		List<Map<String, Object>> realList;
 		// 提取可视化开发模型中的列数据和表单数据
 		ColumnDataModel columnDataModel = visualDevJsonModel.getColumnData();
@@ -102,7 +106,16 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		//封装查询条件
 		if (StringUtil.isNotEmpty(paginationModel.getQueryJson())){
 			Map<String, Object> keyJsonMap = JsonUtil.stringToMap(paginationModel.getQueryJson());
+			Object statusObject = keyJsonMap.getOrDefault("F_TabStatus", null);
+			if(statusObject != null) {
+				String status = statusObject.toString();
+				if (status != null && status.equals("0")) {
+					keyJsonMap.put("F_CreatorUserId", userInfo.getUserId());
+				}
+			}
 			searchVOList= JsonUtil.getJsonToList(columnDataModel.getSearchList(),VisualColumnSearchVO.class);
+			List<VisualColumnSearchVO> visualColumnSearchVOs = getSpecial(paginationModel.getMenuId());
+			searchVOList.addAll(visualColumnSearchVOs);
 			searchVOList =	searchVOList.stream().map(searchVO->{
 				searchVO.setValue(keyJsonMap.get(searchVO.getVModel()));
 				return searchVO;
@@ -136,8 +149,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		visualDevJsonModel.setFormListModels(fields);
 		//判断有无表
 		if (visualTables.size()>0){
-			//当前用户信息
-			UserInfo userInfo = userProvider.get();
+
 			//菜单id
 			String moduleId = paginationModel.getMenuId();
 			// 构建查询条件列表
@@ -275,6 +287,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		DynamicDataSourceUtil.switchToDataSource(linkEntity);
 		@Cleanup Connection connection = ConnUtil.getConnOrDefault(linkEntity);
 		List<TableModel> tableModelList = visualDevJsonModel.getVisualTables();
+
 		//主表
 		TableModel mainTable = tableModelList.stream().filter(t -> t.getTypeId().equals("1")).findFirst().orElse(null);
 
@@ -350,7 +363,8 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 				conditionModel.setModuleId(moduleId);
 				conditionModel.setFormS(where);
 				conditionModel.setSqlModelList(sqlModelList);
-				QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder conditionSql = authorizeUtil.getConditionSql(conditionModel);
+				QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder conditionSql
+						= authorizeUtil.getConditionSql(conditionModel);
 				if (conditionSql == null){
 					//未分配方案不显示数据
 					return new ArrayList<>();
@@ -411,8 +425,12 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 			where.orderBy(sortSpecification.descending());
 		}
 
+//		 2024/10/15 注释由于oracle groupby无效
+//		 GROUP BY
+//			base_tenant.f_id
+//		> ORA-00979: not a GROUP BY expression
 		String databaseProductName = connection.getMetaData().getDatabaseProductName().trim();
-//		if (databaseProductName.contains("SQL Server") || databaseProductName.contains("DM DBMS")){
+	//	if (databaseProductName.contains("SQL Server") || databaseProductName.contains("DM DBMS")){
 		if (databaseProductName.contains("SQL Server")) {
 			List<BasicColumn> groupBySqlTable = OnlineProductSqlUtils.getGroupBySqlTable(sqlModelList, visualDevJsonModel, collect);
 			groupBySqlTable.add(SqlTable.of(mainTable.getTable()).column(pkeyId));
@@ -430,10 +448,20 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		}
 
 		SelectStatementProvider render = where.build().render(RenderingStrategies.MYBATIS3);
+		System.out.println("查询数据sql: " + render.getSelectStatement());
+		log.info("查询数据sql: " + render.getSelectStatement());
 		dataList = flowFormDataMapper.selectManyMappedRows(render);
 
 		String finalPkeyId = pkeyId;
-		List<String> idStringList = dataList.stream().map(m -> m.get(finalPkeyId).toString()).distinct().collect(Collectors.toList());
+		// 2024/10/15修改 finalPkeyId是小写无法匹配大写字段
+//		List<String> idStringList = dataList.stream().map(m -> m.get(finalPkeyId).toString()).distinct().collect(Collectors.toList());
+		List<String> idStringList =dataList.stream().map(m->{
+	      Object value=  m.get(finalPkeyId);
+	      if (Objects.isNull(value)) {
+			  m.get(finalPkeyId.toUpperCase());
+		  }
+			return  Objects.isNull(value)?"": value.toString();
+		}).distinct().collect(Collectors.toList());;
 		if (idStringList.size()>0){
 			//处理子表
 			List<String> tableFields = collect.stream().filter(c -> c.toLowerCase().contains("tablefield")).collect(Collectors.toList());
@@ -681,4 +709,40 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		}
 		return noSwapDataList;
 	}
+
+	private List<VisualColumnSearchVO> getSpecial(String moduleId) {
+		List<VisualColumnSearchVO> visualColumnSearchVOs = new ArrayList<>();
+		ConfigModel configModel = new ConfigModel();
+		configModel.setLabel("标签");
+		configModel.setShowLabel(false);
+		configModel.setTag("el-input");
+		configModel.setTagIcon("icon-jk icon-jk-generator-input");
+		configModel.setRequired(true);
+		configModel.setUnique(false);
+		configModel.setLayout("colFormItem");
+		configModel.setSpan(12);
+		VisualColumnSearchVO visualColumnSearchVO = new VisualColumnSearchVO();
+		visualColumnSearchVO.setSearchType("2");
+		visualColumnSearchVO.setVModel("F_TabStatus");
+		visualColumnSearchVO.setValue("");
+		visualColumnSearchVO.setConfig(configModel);
+		visualColumnSearchVOs.add(visualColumnSearchVO);
+		ConfigModel configModelUserId = new ConfigModel();
+		configModelUserId.setLabel("标签");
+		configModelUserId.setShowLabel(false);
+		configModelUserId.setTag("el-input");
+		configModelUserId.setTagIcon("icon-jk icon-jk-generator-input");
+		configModelUserId.setRequired(true);
+		configModelUserId.setUnique(false);
+		configModelUserId.setLayout("colFormItem");
+		configModelUserId.setSpan(12);
+		VisualColumnSearchVO visualColumnSearchVOUserId = new VisualColumnSearchVO();
+		visualColumnSearchVOUserId.setSearchType("2");
+		visualColumnSearchVOUserId.setVModel("F_CreatorUserId");
+		visualColumnSearchVOUserId.setValue("");
+		visualColumnSearchVOUserId.setConfig(configModel);
+		visualColumnSearchVOs.add(visualColumnSearchVOUserId);
+		return visualColumnSearchVOs;
+	}
+
 }

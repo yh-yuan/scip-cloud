@@ -6,6 +6,10 @@ server:
 
 # Spring
 spring:
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
   profiles:
     # 环境配置
     active: test

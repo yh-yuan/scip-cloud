@@ -1,6 +1,7 @@
 package scip.util;
 
 import cn.hutool.core.util.ObjectUtil;
+import lombok.extern.slf4j.Slf4j;
 import scip.base.DataSourceApi;
 import scip.base.UserInfo;
 import scip.database.model.entity.DbLinkEntity;
@@ -51,6 +52,7 @@ import java.util.List;
  * @copyright scip
  *
  */
+@Slf4j
 @Component
 public class FlowFormCustomUtils {
     @Autowired
@@ -203,6 +205,8 @@ public class FlowFormCustomUtils {
             Map<String, Object> mainMap = flowFormDataMapper.selectOneMappedRow(mainRender);
             mainMap=  exchangeClob(mainAllMap);
             if (ObjectUtil.isNotEmpty(mainMap)) {
+                 //todo 验证主键是否加入formData返回
+                mainMap.put("id",  mainMap.getOrDefault(mainMap,""));
                 //转换主表里的数据
                 List<FieLdsModel> mainFieldList = mast.stream().filter(m -> StringUtil.isNotEmpty(m.getFormColumnModel().getFieLdsModel().getVModel()))
                         .map(t -> t.getFormColumnModel().getFieLdsModel()).collect(Collectors.toList());
@@ -313,11 +317,14 @@ public class FlowFormCustomUtils {
         reader.close();
         String clobContent = clobContentBuilder.toString();
 
-        // 解析 JSON 字符串为 Java 对象列表
-        List<JSONObject> dataList = JSON.parseArray(clobContent, JSONObject.class);
-
-        // 将 Java 对象列表转换回 JSON 字符串
-        return JSON.toJSONString(dataList);
+        try {
+            // 解析 JSON 字符串为 Java 对象列表
+            List<JSONObject> dataList = JSON.parseArray(clobContent, JSONObject.class);
+            // 将 Java 对象列表转换回 JSON 字符串
+            return JSON.toJSONString(dataList);
+        }catch (Exception ex){
+        }
+        return clobContent;
     }
     public static InputStream getClobInputStream(Clob clob) throws IOException, SQLException {
         // Read the content of Clob into a string.

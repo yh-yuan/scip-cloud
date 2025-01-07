@@ -115,7 +115,7 @@ public class EmployeeController {
      * @return
      */
     @ApiOperation("app修改职员信息")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid EmployeeUpForm employeeUpForm) {
         EmployeeEntity entity = JsonUtil.getJsonToBean(employeeUpForm, EmployeeEntity.class);
         employeeService.update(id, entity);
@@ -129,7 +129,7 @@ public class EmployeeController {
      * @return
      */
     @ApiOperation("删除职员信息")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         EmployeeEntity entity = employeeService.getInfo(id);
         if (entity != null) {

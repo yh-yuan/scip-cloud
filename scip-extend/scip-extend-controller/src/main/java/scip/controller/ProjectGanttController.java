@@ -170,7 +170,7 @@ public class ProjectGanttController {
      * @return
      */
     @ApiOperation("删除项目计划/任务")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         if (projectGanttService.allowDelete(id)) {
             ProjectGanttEntity entity = projectGanttService.getInfo(id);
@@ -214,7 +214,7 @@ public class ProjectGanttController {
      * @return
      */
     @ApiOperation("修改项目计划")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ProjectGanttUpForm projectGanttUpForm) {
         ProjectGanttEntity entity = JsonUtil.getJsonToBean(projectGanttUpForm, ProjectGanttEntity.class);
         if (projectGanttService.isExistByFullName(projectGanttUpForm.getFullName(), id)) {
@@ -257,7 +257,7 @@ public class ProjectGanttController {
      * @return
      */
     @ApiOperation("修改项目任务")
-    @PutMapping("/Task/{id}")
+    @PostMapping("/Task/{id}")
     public ActionResult updateTask(@PathVariable("id") String id, @RequestBody @Valid ProjectGanttTsakUpForm projectGanttTsakCrForm) {
         ProjectGanttEntity entity = JsonUtil.getJsonToBean(projectGanttTsakCrForm, ProjectGanttEntity.class);
         if (projectGanttService.isExistByFullName(projectGanttTsakCrForm.getFullName(), id)) {

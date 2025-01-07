@@ -10,6 +10,7 @@ import scip.base.model.util.DictionaryDataVO;
 import scip.exception.DataException;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -55,6 +56,11 @@ public class DictionaryTypeApiFallback implements DictionaryTypeApi {
 
     @Override
     public List<DictionaryTypeEntity> selectByCodes(DictionaryDataVO dictionaryDataVO) {
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<DictionaryTypeEntity> selectByParentId(String parentId) {
         return new ArrayList<>();
     }
 }

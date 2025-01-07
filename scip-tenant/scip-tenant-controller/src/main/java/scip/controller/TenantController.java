@@ -170,7 +170,7 @@ public class TenantController {
      * @return ignore
      */
     @ApiOperation("解除用户租户第三方绑定")
-    @DeleteMapping ("/DbName/socials")
+    @GetMapping ("/DbName/socials")
     public ActionResult<String> socialsDelete(String userId,String tenantId,String socialsType) {
         List<TenantSocialsEntity> list = socialsService.getByUserIdAndTenantIdAndType(userId, tenantId, socialsType);
         if(CollectionUtils.isNotEmpty(list)){

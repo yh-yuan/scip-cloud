@@ -90,7 +90,7 @@ public interface ProjectOrganizeApi {
     @GetMapping("/getOrganizeByParentId")
     List<ProjectOrganizeEntity> getOrganizeByParentId();
 
-    @PutMapping("/updateOrganizeEntity/{organizeId}")
+    @PostMapping("/updateOrganizeEntity/{organizeId}")
     void updateOrganizeEntity(@PathVariable("organizeId") String organizeId,@RequestBody ProjectOrganizeEntity organizeEntity);
 
     @GetMapping("/getOrganizeDepartmentAll/{organize}")

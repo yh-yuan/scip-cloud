@@ -115,7 +115,7 @@ public class WorkLogController {
      * @return
      */
     @ApiOperation("更新")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid WorkLogUpForm workLogUpForm) {
         WorkLogEntity entity = JsonUtil.getJsonToBean(workLogUpForm, WorkLogEntity.class);
         boolean flag = workLogService.update(id, entity);
@@ -132,7 +132,7 @@ public class WorkLogController {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         WorkLogEntity entity = workLogService.getInfo(id);
         if (entity != null) {

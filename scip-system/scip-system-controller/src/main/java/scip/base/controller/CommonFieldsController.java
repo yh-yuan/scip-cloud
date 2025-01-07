@@ -64,7 +64,7 @@ public class CommonFieldsController {
     }
 
     @ApiOperation("修改常用字段")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ComFieldsUpForm comFieldsUpForm) {
         ComFieldsEntity entity = JsonUtil.getJsonToBean(comFieldsUpForm, ComFieldsEntity.class);
         if (comFieldsService.isExistByFullName(entity.getField(),id)){
@@ -78,7 +78,7 @@ public class CommonFieldsController {
     }
 
     @ApiOperation("删除常用字段")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ComFieldsEntity entity = comFieldsService.getInfo(id);
         if (entity != null) {

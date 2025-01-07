@@ -216,7 +216,7 @@ public class FlowTemplateController {
      * @return
      */
     @ApiOperation("更新流程引擎")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid FlowTemplatUprForm form) throws WorkFlowException {
         FlowTemplateEntity FlowTemplateEntity = JsonUtil.getJsonToBean(form, scip.engine.entity.FlowTemplateEntity.class);
         if (flowTemplateService.isExistByFullName(form.getFullName(), id)) {
@@ -244,7 +244,7 @@ public class FlowTemplateController {
      * @return
      */
     @ApiOperation("删除流程引擎")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) throws WorkFlowException {
         FlowTemplateEntity entity = flowTemplateService.getInfo(id);
         flowTemplateService.delete(entity);
@@ -262,9 +262,9 @@ public class FlowTemplateController {
     public ActionResult copy(@PathVariable("id") String id) throws WorkFlowException {
         FlowTemplateEntity flowtemplate = flowTemplateService.getInfo(id);
         if (flowtemplate != null) {
-            if (flowtemplate.getType() == 1) {
-                throw new WorkFlowException(MsgCode.WF127.get());
-            }
+//            if (flowtemplate.getType() == 1) {
+//                throw new WorkFlowException(MsgCode.WF127.get());
+//            }
             String copyNum = UUID.randomUUID().toString().substring(0, 5);
             flowtemplate.setFullName(flowtemplate.getFullName() + ".副本" + copyNum);
             flowtemplate.setEnCode(flowtemplate.getEnCode() + copyNum);
@@ -288,7 +288,7 @@ public class FlowTemplateController {
      * @return
      */
     @ApiOperation("更新流程表单状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult state(@PathVariable("id") String id) throws WorkFlowException {
         FlowTemplateEntity entity = flowTemplateService.getInfo(id);
         if (entity != null) {
@@ -417,7 +417,7 @@ public class FlowTemplateController {
      * @return
      */
     @ApiOperation("删除版本")
-    @DeleteMapping("{id}/FlowJson")
+    @GetMapping("{id}/FlowJson")
     public ActionResult flowJson(@PathVariable("id") String id) throws WorkFlowException {
         FlowTemplateJsonEntity entity = flowTemplateJsonService.getInfo(id);
         List<FlowTaskEntity> flowTaskList = flowTaskService.getFlowList(entity.getId());

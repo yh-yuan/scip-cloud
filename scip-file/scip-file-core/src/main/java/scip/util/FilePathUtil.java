@@ -97,6 +97,8 @@ public class FilePathUtil {
             case FileTypeConstant.TEMPLATECODEPATH:
                 filePath = configValueUtil.getTemplateCodePath() + "/";
                 break;
+            case FileTypeConstant.REPORTFILE:
+                filePath = "/scipcor/file/";
             default:
                 break;
         }

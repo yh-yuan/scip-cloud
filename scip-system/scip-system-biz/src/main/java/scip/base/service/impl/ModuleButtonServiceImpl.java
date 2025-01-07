@@ -3,6 +3,7 @@ package scip.base.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.util.ObjectUtils;
 import scip.base.Pagination;
 import scip.base.service.ModuleButtonService;
 import scip.base.entity.ModuleButtonEntity;
@@ -33,6 +34,16 @@ public class ModuleButtonServiceImpl extends ServiceImpl<ModuleButtonMapper, Mod
     @Override
     public List<ModuleButtonEntity> getList() {
         QueryWrapper<ModuleButtonEntity> queryWrapper = new QueryWrapper<>();
+        // 排序
+        queryWrapper.lambda().orderByAsc(ModuleButtonEntity::getSortCode)
+                .orderByDesc(ModuleButtonEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<ModuleButtonEntity> getListByTenantId(String tenantId) {
+        QueryWrapper<ModuleButtonEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(tenantId), ModuleButtonEntity::getTenantId, tenantId);
         // 排序
         queryWrapper.lambda().orderByAsc(ModuleButtonEntity::getSortCode)
                 .orderByDesc(ModuleButtonEntity::getCreatorTime);

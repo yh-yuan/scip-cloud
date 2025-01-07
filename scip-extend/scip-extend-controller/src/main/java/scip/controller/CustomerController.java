@@ -91,7 +91,7 @@ public class CustomerController {
      * @param id
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @ApiOperation("更新")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid CustomerUpForm customerUpForm) {
         CustomerEntity entity = JsonUtil.getJsonToBean(customerUpForm, CustomerEntity.class);
@@ -108,7 +108,7 @@ public class CustomerController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @ApiOperation("删除")
     public ActionResult delete(@PathVariable("id") String id) {
         CustomerEntity entity = customerService.getInfo(id);

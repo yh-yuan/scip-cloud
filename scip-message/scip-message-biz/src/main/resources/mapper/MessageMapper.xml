@@ -7,15 +7,17 @@
         <result column="F_Title" property="title"/>
         <result column="F_Type" property="type"/>
         <result column="F_IsRead" property="isRead"/>
+        <result column="F_BodyText" property="bodyText"/>
         <result column="F_CreatorTime" property="creatorTime"/>
         <result column="F_CreatorUserId" property="creatorUser"/>
         <result column="F_LastModifyTime" property="lastModifyTime"/>
-        <result column="F_EnabledMark" property="enabledMark"/>
+        <result column="F_TENANTID" property="tenantId"/>
         <result column="F_LastModifyUserId" property="lastModifyUserId"/>
     </resultMap>
 
     <select id="getMessageList" parameterType="map" resultMap="Message">
-        SELECT DISTINCT m.F_Id, m.F_Title, m.F_Type, r.F_IsRead, m.F_CreatorTime, m.F_CreatorUserId, m.F_LastModifyTime, m.F_LastModifyUserId, u.F_RealName,u.F_Account
+        SELECT DISTINCT m.F_Id, m.F_Title, m.F_Type, r.F_IsRead, m.F_CreatorTime, m.F_CreatorUserId, m.F_LastModifyTime,
+                        m.F_LastModifyUserId, u.F_RealName,u.F_Account
         FROM base_message m LEFT JOIN base_messagereceive r ON r.F_MessageId = m.F_Id
         LEFT JOIN base_user u ON u.F_Id = m.F_CreatorUserId where 1 = 1
         <if test="map.userId != null">
@@ -34,6 +36,47 @@
             AND m.F_EnabledMark = #{map.enabledMark}
         </if>
         ORDER BY F_LastModifyTime desc
+    </select>
+
+    <select id="getMessageReceiveList" parameterType="scip.message.model.MessageReceiveModel" resultMap="Message">
+        SELECT m.F_Id, m.F_Title, m.F_Type, r.F_IsRead, m.F_CreatorTime, m.F_CreatorUserId, m.F_LastModifyTime,
+                        m.F_LastModifyUserId, u.F_RealName, u.F_Account, r.F_BodyText
+        FROM base_message m LEFT JOIN base_messagereceive r ON r.F_MessageId = m.F_Id
+        LEFT JOIN base_user u ON u.F_Id = m.F_CreatorUserId where 1 = 1
+        <if test="messageReceiveModel.userId != null">
+            AND r.F_UserId= #{messageReceiveModel.userId}
+        </if>
+        <if test="messageReceiveModel.keyword != null">
+            AND (m.F_Title like #{messageReceiveModel.keyword} OR u.F_RealName LIKE #{messageReceiveModel.keyword} OR u.F_Account LIKE #{messageReceiveModel.keyword})
+        </if>
+        <if test="messageReceiveModel.type != null">
+            AND m.F_Type = #{messageReceiveModel.type}
+        </if>
+        <if test="messageReceiveModel.isRead != null">
+            AND r.F_IsRead = #{messageReceiveModel.isRead}
+        </if>
+        ORDER BY F_LastModifyTime desc
+    </select>
+
+    <select id="getMessageReceivePage" parameterType="scip.message.model.MessageReceiveModel" resultMap="Message">
+        SELECT m.F_Id, m.F_Title, m.F_Type, r.F_IsRead, m.F_CreatorTime, m.F_CreatorUserId, m.F_LastModifyTime,
+        m.F_LastModifyUserId, u.F_RealName, u.F_Account, r.F_BodyText
+        FROM base_message m LEFT JOIN base_messagereceive r ON r.F_MessageId = m.F_Id
+        LEFT JOIN base_user u ON u.F_Id = m.F_CreatorUserId where 1 = 1
+        <if test="messageReceiveModel.userId != null">
+            AND r.F_UserId= #{messageReceiveModel.userId}
+        </if>
+        <if test="messageReceiveModel.keyword != null">
+            AND (m.F_Title like #{messageReceiveModel.keyword} OR u.F_RealName LIKE #{messageReceiveModel.keyword} OR u.F_Account LIKE #{messageReceiveModel.keyword})
+        </if>
+        <if test="messageReceiveModel.type != null">
+            AND m.F_Type = #{messageReceiveModel.type}
+        </if>
+        <if test="messageReceiveModel.isRead != null">
+            AND r.F_IsRead = #{messageReceiveModel.isRead}
+        </if>
+        ORDER BY F_LastModifyTime desc
+        limit #{messageReceiveModel.pageSize} offset #{messageReceiveModel.offset}
     </select>
 
     <select id="getUnreadNoticeCount" parameterType="string" resultType="int">

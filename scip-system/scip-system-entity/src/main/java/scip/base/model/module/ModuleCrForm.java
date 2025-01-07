@@ -17,13 +17,13 @@ public class ModuleCrForm {
     private String linkTarget;
     private String category;
     /**
-     * 地产单多项目区分
+     * 多项目区分
      */
     private Integer hasMultiProject;
     private String description;
     private Integer enabledMark;
     private long sortCode;
     private String propertyJson;
-
+    private Integer visibleMark;
     private String systemId;
 }

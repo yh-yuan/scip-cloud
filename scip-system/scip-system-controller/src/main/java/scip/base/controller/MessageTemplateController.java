@@ -185,7 +185,7 @@ public class MessageTemplateController implements MessageTemplateApi {
      * @return
      */
     @ApiOperation("修改")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult<String> update(@PathVariable("id") String id, @RequestBody @Valid MessageTemplateUpForm messageTemplateUpForm) {
         MessageTemplateEntity entity = JsonUtil.getJsonToBean(messageTemplateUpForm, MessageTemplateEntity.class);
         if (entity != null) {
@@ -210,7 +210,7 @@ public class MessageTemplateController implements MessageTemplateApi {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult<String> delete(@PathVariable("id") String id) {
         MessageTemplateEntity entity = messageTemplateService.getInfo(id);
         if (entity == null) {
@@ -226,7 +226,7 @@ public class MessageTemplateController implements MessageTemplateApi {
      * @return
      */
     @ApiOperation("修改状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult<String> update(@PathVariable("id") String id) {
         MessageTemplateEntity entity = messageTemplateService.getInfo(id);
         if (entity != null) {

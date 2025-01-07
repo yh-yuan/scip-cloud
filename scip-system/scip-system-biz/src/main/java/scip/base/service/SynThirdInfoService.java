@@ -78,5 +78,5 @@ public interface SynThirdInfoService extends IService<SynThirdInfoEntity> {
      * @return
      */
     SynThirdInfoEntity getInfoByThirdObjId(String thirdType,String dataType,String thirdObjId);
-
+    SynThirdInfoEntity getInfoByThirdObjIdByTenant(String thirdType,String dataType,String thirdObjId,String tenantId);
 }

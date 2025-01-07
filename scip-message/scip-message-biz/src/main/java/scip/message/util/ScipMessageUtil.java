@@ -15,7 +15,7 @@ import java.util.Date;
  * @日期： 2021/4/22 9:06
  */
 public class ScipMessageUtil {
-    public static MessageEntity setMessageEntity(String userId,String title,String bodyText,Integer recType) {
+    public static MessageEntity setMessageEntity(String userId, String tenantId, String title,String bodyText,Integer recType) {
         MessageEntity entity = new MessageEntity();
         entity.setTitle(title);
         entity.setBodyText(bodyText);
@@ -25,15 +25,17 @@ public class ScipMessageUtil {
         entity.setCreatorTime(new Date());
         entity.setLastModifyTime(entity.getCreatorTime());
         entity.setLastModifyUserId(entity.getCreatorUser());
+        entity.setTenantId(tenantId);
         return entity;
     }
 
-    public static MessageReceiveEntity setMessageReceiveEntity(String messageId,String toUserId){
+    public static MessageReceiveEntity setMessageReceiveEntity(String messageId, String toUserId, String tenantId){
         MessageReceiveEntity entity = new MessageReceiveEntity();
         entity.setId(RandomUtil.uuId());
         entity.setMessageId(messageId);
         entity.setUserId(toUserId);
         entity.setIsRead(0);
+        entity.setTenantId(tenantId);
         return entity;
     }
 }

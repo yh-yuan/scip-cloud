@@ -59,7 +59,7 @@ public class AdvancedQueryController {
 	 * @return
 	 */
 	@ApiOperation("修改方案")
-	@PutMapping("/{id}")
+	@PostMapping("/Update/{id}")
 	public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid AdvancedQuerySchemeForm advancedQuerySchemeForm) {
 		AdvancedQueryEntity entity = JsonUtil.getJsonToBean(advancedQuerySchemeForm, AdvancedQueryEntity.class);
 		entity.setId(id);
@@ -74,7 +74,7 @@ public class AdvancedQueryController {
 	 * @return ignore
 	 */
 	@ApiOperation("删除方案")
-	@DeleteMapping("/{id}")
+	@GetMapping("/Delete/{id}")
 	public ActionResult delete(@PathVariable("id") String id) {
 		UserInfo userInfo = userProvider.get();
 		AdvancedQueryEntity entity = queryService.getInfo(id,userInfo.getUserId());

@@ -15,5 +15,17 @@ public class LogRoute extends RouteBuilder {
         from("direct:access-log")
                 .process(new LogProcessor())
                 .to("file://log/access-log?fileExist=Append");
+
+        from("direct:login-log")
+                .process(new LogProcessor())
+                .to("file://log/login-log?fileExist=Append");
+
+        from("direct:exception-log")
+                .process(new LogProcessor())
+                .to("file://log/exception-log?fileExist=Append");
+
+        from("direct:visit-log")
+                .process(new LogProcessor())
+                .to("file://log/visit-log?fileExist=Append");
     }
 }

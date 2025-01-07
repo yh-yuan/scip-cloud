@@ -4,13 +4,11 @@ import org.springframework.stereotype.Component;
 import scip.base.vo.ListVO;
 import scip.permission.OrganizeApi;
 import scip.permission.entity.OrganizeEntity;
+import scip.permission.model.organize.OrganizeDepartListVO;
 import scip.permission.model.organize.OrganizeDepartSelectorListVO;
 import scip.permission.model.organize.OrganizeSelectorByAuthVO;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 获取组织信息Api降级处理
@@ -30,6 +28,11 @@ public class OrganizeApiFallback implements OrganizeApi {
     @Override
     public List<OrganizeEntity> getList() {
         return new ArrayList<>(16);
+    }
+
+    @Override
+    public List<OrganizeEntity> getListForTenant(String tenantId) {
+        return new ArrayList<>();
     }
 
     @Override
@@ -78,6 +81,32 @@ public class OrganizeApiFallback implements OrganizeApi {
         return null;
     }
 
+
+//    @Override
+//    public List<OrganizeEntity> getUnderOrganizationInfos(String organizeId) {
+//        return null;
+//    }
+    @Override
+    public List<OrganizeEntity> getUnderOrganizationInfos(String organizeId, String organizationId) {
+        return null;
+    }
+
+    /**
+     * 获取当前用户或者指定组织下的所有当前用户的组织及子组织
+     *
+     * @param organizeId
+     * @return {@link List}<{@link OrganizeEntity}>
+     */
+    @Override
+    public List<OrganizeEntity> getUnderDeptment(String organizeId) {
+        return new ArrayList();
+    }
+
+    @Override
+    public List<OrganizeDepartListVO> getChildDepartment(String organizeId) {
+        return Collections.emptyList();
+    }
+
     @Override
     public List<String> upWardRecursion(String organizeId) {
         return new ArrayList();
@@ -93,8 +122,16 @@ public class OrganizeApiFallback implements OrganizeApi {
         return new ListVO<>();
     }
 
+
+
+
     @Override
     public List<OrganizeEntity> getOrganizeDepartmentAll(String organize) {
         return new ArrayList<>();
     }
+    @Override
+    public OrganizeEntity getParentOrgByIds(String ids) {
+        return new OrganizeEntity();
+    }
+
 }

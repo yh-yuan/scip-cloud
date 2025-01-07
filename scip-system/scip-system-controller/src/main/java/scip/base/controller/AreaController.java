@@ -165,7 +165,7 @@ public class AreaController implements AreaApi {
      * @return
      */
     @ApiOperation("修改行政区划")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ProvinceUpForm provinceUpForm) {
         ProvinceEntity entity = JsonUtil.getJsonToBean(provinceUpForm, ProvinceEntity.class);
         if (provinceService.isExistByEnCode(provinceUpForm.getEnCode(), id)) {
@@ -185,7 +185,7 @@ public class AreaController implements AreaApi {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         if (provinceService.getList(id).size() == 0) {
             ProvinceEntity entity = provinceService.getInfo(id);
@@ -206,7 +206,7 @@ public class AreaController implements AreaApi {
      * @return
      */
     @ApiOperation("更新行政区划状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         ProvinceEntity entity = provinceService.getInfo(id);
         if (entity.getEnabledMark() == null || "1".equals(String.valueOf(entity.getEnabledMark()))) {

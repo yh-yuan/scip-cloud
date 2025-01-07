@@ -95,7 +95,7 @@ public class SystemController implements SystemApi {
      * @return ignore
      */
     @ApiOperation("修改系统")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody SystemCrModel systemCrModel) {
         SystemEntity systemEntity = systemService.getInfo(id);
         if (systemEntity == null) {
@@ -120,7 +120,7 @@ public class SystemController implements SystemApi {
      * @return ignore
      */
     @ApiOperation("删除系统")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         SystemEntity entity = systemService.getInfo(id);
         if (entity == null) {

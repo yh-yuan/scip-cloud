@@ -68,6 +68,11 @@ public class DbLinkController implements DataSourceApi {
     @GetMapping("/Selector")
     @ApiOperation("获取数据连接下拉框列表")
     public ActionResult<ListVO<DbLinkSelectorListVO>> selectorList(String type) {
+        UserInfo userInfo = UserProvider.getUser();
+        boolean isTenant = false;
+        if (userInfo != null && StringUtil.isNotEmpty(userInfo.getTenantId())) {
+            isTenant = true;
+        }
         List<DbLinkModel> modelAll = new LinkedList<>();
         //将主节点添加到容器当中=======
         List<DbLinkEntity> data = dblinkService.getList();
@@ -96,7 +101,7 @@ public class DbLinkController implements DataSourceApi {
         List<SumTree<DbLinkModel>> trees = TreeDotUtils.convertListToTreeDot(modelAll);
         List<DbLinkSelectorListVO> list = new ArrayList<>();
         // type不为空时不返回默认库
-        if (type == null) {
+        if (type == null && !isTenant) {
             DbLinkSelectorListVO defaultDb = new DbLinkSelectorListVO();
             defaultDb.setFullName("");
             DbLinkListVO dbLink = new DbLinkListVO();
@@ -190,7 +195,7 @@ public class DbLinkController implements DataSourceApi {
      * @param dbLinkCreUpForm dto实体
      * @return ignore
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @ApiOperation("修改数据连接")
     public ActionResult<String> update(@PathVariable("id") String id, @RequestBody @Valid DbLinkCreUpForm dbLinkCreUpForm) {
         id = XSSEscape.escape(id);
@@ -211,7 +216,7 @@ public class DbLinkController implements DataSourceApi {
      * @param id 主键
      * @return ignore
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @ApiOperation("删除数据连接")
     public ActionResult<String> delete(@PathVariable("id") String id) {
         DbLinkEntity entity = dblinkService.getInfo(id);
@@ -252,6 +257,10 @@ public class DbLinkController implements DataSourceApi {
     @ApiOperation("获取数据连接")
     public DbLinkEntity getInfo(@PathVariable("id") String id) {
         DbLinkEntity entity = dblinkService.getInfo(id);
+        String dbSchema = entity.getDbSchema();
+        if(entity.getDbType().equals("DM")) {
+            entity.setDbName(dbSchema);
+        }
         return entity;
     }
 

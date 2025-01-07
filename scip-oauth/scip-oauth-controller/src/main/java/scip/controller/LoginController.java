@@ -1,5 +1,8 @@
 package scip.controller;
 
+import cn.dev33.satoken.context.SaHolder;
+import cn.dev33.satoken.context.model.SaCookie;
+import cn.dev33.satoken.context.model.SaResponse;
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollectionUtil;
@@ -8,6 +11,7 @@ import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 import scip.base.ActionResult;
 import scip.base.SysConfigApi;
 import scip.base.UserInfo;
+import scip.base.entity.SysConfigEntity;
+import scip.base.service.SysconfigService;
 import scip.config.ConfigValueUtil;
 import scip.config.ScipOauthConfig;
 import scip.consts.LoginTicketStatus;
@@ -42,9 +48,8 @@ import scip.utils.JwtUtil;
 import scip.wx.WxService;
 
 import javax.servlet.http.HttpServletRequest;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.net.URLEncoder;
+import java.util.*;
 
 import static scip.consts.AuthConsts.PARAMS_scip_TICKET;
 
@@ -83,12 +88,104 @@ public class LoginController implements AuthApi {
     private TokenGranterBuilder tokenGranterBuilder;
     @Autowired
     private SocialsUserApi socialsUserApi;
+    @Autowired
+    private SysconfigService sysconfigService;
 
     @Override
     @ApiOperation("登陆")
     @RequestMapping(value = "/Login/**", method = {RequestMethod.GET, RequestMethod.POST})
     public ActionResult<LoginVO> login(@RequestParam Map<String, String> parameters) throws LoginException {
         return authService.login(parameters);
+    }
+
+    /**
+     * 重定向
+     * @param parameters
+     * @throws LoginException
+     */
+    @GetMapping("/paraLogin")
+    public void paraLoginRedirect(@RequestParam Map<String, String> parameters) throws LoginException {
+        String target_uri = parameters.get("target_uri");
+        if (target_uri == null) {
+            return;
+        }
+        target_uri = URLEncoder.encode(target_uri);
+
+        List<SysConfigEntity> sysConfig = sysconfigService.getList("SysConfig");
+        Map<String, String> sysConfigMap = new HashMap<>();
+        sysConfig.forEach(v -> sysConfigMap.put(v.getFkey(), v.getValue()));
+
+        String prefix_url = sysConfigMap.getOrDefault("para_prefix_url", "");
+        String authorize_url = sysConfigMap.getOrDefault("para_authorize_url", "");
+        String client_id = sysConfigMap.getOrDefault("para_client_id", "");
+        String redirect_uri = URLEncoder.encode(sysConfigMap.getOrDefault("para_redirect_uri", ""));
+        String response_type = sysConfigMap.getOrDefault("para_response_type", "");
+        long oauth_timestamp = new Date().getTime();
+
+        SaResponse saResponse = SaHolder.getResponse();
+        saResponse.redirect(prefix_url + authorize_url +
+                "?client_id=" + client_id +
+                "&response_type=" + response_type +
+                "&redirect_uri=" + redirect_uri +
+                "&target_uri=" + target_uri +
+                "&oauth_timestamp=" + oauth_timestamp);
+    }
+
+    /**
+     * 单点登录回调接口
+     */
+    @GetMapping("/autoLogin")
+    public ActionResult<LoginVO> paraLoginCallback(@RequestParam Map<String, String> parameters) throws LoginException {
+        String target_uri = parameters.get("target_uri");
+        if (target_uri == null) {
+            throw new LoginException("缺少请求参数：target_uri");
+        }
+        String code = parameters.get("code");
+        if(code == null){
+            Map<String, String> parametersTemp = new HashMap<>();
+            parametersTemp.put("target_uri", target_uri);
+            paraLoginRedirect(parametersTemp);
+            throw new LoginException("缺少请求参数：code");
+        }
+        HashMap<String,String> loginParam = new HashMap<>();
+        loginParam.put("grant_type","paralogin");
+        loginParam.put("code",code);
+        loginParam.put("target_uri", target_uri);
+        ActionResult<LoginVO> loginVOActionResult;
+
+        try {
+            loginVOActionResult = authService.login(loginParam);
+            loginVOActionResult.setMessage(target_uri);
+            log.info(JsonUtil.getObjectToString( loginVOActionResult));
+        } catch (Exception e) {
+            log.error(e.getMessage());
+            throw new LoginException("para登录生成token失败");
+        }
+
+        return loginVOActionResult;
+    }
+
+
+    @RequestMapping(value = "/Login/singleLogin", method = {RequestMethod.GET, RequestMethod.POST})
+    public ActionResult<LoginVO> singleLogin(@RequestParam Map<String, String> parameters) throws LoginException {
+
+        String userId = parameters.get("userId");
+        HashMap<String,String> loginParam = new HashMap<>();
+        loginParam.put("grant_type","single");
+        loginParam.put("userId",userId);
+//        loginParam.put("account",userEntity.getAccount());
+//        loginParam.put("client_id",userEntity.getAccount());
+        loginParam.put("client_secret","123456");
+        loginParam.put("scope","all");
+
+        ActionResult<LoginVO> loginVOActionResult;
+        try {
+            loginVOActionResult = authService.login(loginParam);
+        } catch (Exception e) {
+            log.error(e.getMessage());
+            throw new LoginException(e.getMessage());
+        }
+        return loginVOActionResult;
     }
 
     /**

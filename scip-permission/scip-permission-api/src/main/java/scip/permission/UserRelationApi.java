@@ -68,4 +68,11 @@ public interface UserRelationApi {
     @GetMapping("/getListByObjectTypeId")
     List<UserRelationEntity> getListByObjectTypeId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType);
 
+    @GetMapping("/getUserListByTenantId")
+    List<UserRelationEntity> getUserListByTenantId(@RequestParam("userId") String userId, @RequestParam("tenantId") String tenantId);
+
+    @GetMapping("/getObjectListByTenantId")
+    List<UserRelationEntity> getObjectListByTenantId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType,
+                                               @RequestParam("tenantId") String tenantId);
+
 }

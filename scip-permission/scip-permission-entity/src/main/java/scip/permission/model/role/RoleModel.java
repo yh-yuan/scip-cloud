@@ -2,7 +2,6 @@ package scip.permission.model.role;
 
 import io.swagger.annotations.ApiModelProperty;
 import scip.util.treeutil.SumTree;
-import scip.util.treeutil.SumTree2;
 import lombok.Data;
 
 import java.util.Date;

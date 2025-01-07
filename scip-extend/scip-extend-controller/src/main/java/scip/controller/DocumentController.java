@@ -119,7 +119,7 @@ public class DocumentController {
      * @return
      */
     @ApiOperation("修改文件名/文件夹名")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DocumentUpForm documentUpForm) {
         DocumentEntity entity = JsonUtil.getJsonToBean(documentUpForm, DocumentEntity.class);
         if (documentService.isExistByFullName(documentUpForm.getFullName(), id, documentUpForm.getParentId())) {
@@ -145,7 +145,7 @@ public class DocumentController {
      * @return
      */
     @ApiOperation("删除知识管理")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         DocumentEntity entity = documentService.getInfo(id);
         if (entity != null) {
@@ -445,7 +445,7 @@ public class DocumentController {
      * @return
      */
     @ApiOperation("回收站（彻底删除）")
-    @DeleteMapping("/Trash/{id}")
+    @GetMapping("/Trash/Delete/{id}")
     public ActionResult trashdelete(@PathVariable("id") String id) {
         documentService.trashdelete(id);
         return ActionResult.success("删除成功");
@@ -503,7 +503,7 @@ public class DocumentController {
      * @return
      */
     @ApiOperation("取消分享文件/文件夹")
-    @DeleteMapping("/{id}/Actions/Share")
+    @GetMapping("/{id}/Actions/Share")
     public ActionResult shareCancel(@PathVariable("id") String id) {
         boolean flag = documentService.shareCancel(id);
         if (flag == false) {
@@ -520,7 +520,7 @@ public class DocumentController {
      * @return
      */
     @ApiOperation("移动文件/文件夹")
-    @PutMapping("/{id}/Actions/MoveTo/{toId}")
+    @PostMapping("/{id}/Actions/MoveTo/{toId}")
     public ActionResult moveTo(@PathVariable("id") String id, @PathVariable("toId") String toId) {
         if (id.equals(toId)) {
             return ActionResult.fail("不能移动到自己的文件夹");

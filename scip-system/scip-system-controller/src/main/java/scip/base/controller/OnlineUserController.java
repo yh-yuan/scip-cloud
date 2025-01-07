@@ -2,6 +2,7 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import oracle.jdbc.proxy.annotation.Post;
 import scip.base.ActionResult;
 import scip.base.Page;
 import scip.base.UserOnlineApi;
@@ -58,7 +59,7 @@ public class OnlineUserController implements UserOnlineApi {
      * @return
      */
     @ApiOperation("强制下线")
-    @DeleteMapping("/{token}")
+    @GetMapping("/{token}")
     public ActionResult delete(@PathVariable("token") String token) {
         userOnlineService.delete(token);
         return ActionResult.success("操作成功");
@@ -71,7 +72,7 @@ public class OnlineUserController implements UserOnlineApi {
      * @return ignore
      */
     @ApiOperation("批量下线用户")
-    @DeleteMapping
+    @PostMapping("/Delete")
     public ActionResult clear(@RequestBody BatchOnlineModel model) {
         userOnlineService.delete(model.getIds());
         return ActionResult.success("操作成功");

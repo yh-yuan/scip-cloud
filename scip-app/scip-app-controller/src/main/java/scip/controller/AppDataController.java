@@ -16,6 +16,7 @@ import scip.service.AppDataService;
 import scip.util.JsonUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import scip.util.StringUtil;
 
 import javax.validation.Valid;
 import java.util.List;
@@ -61,6 +62,9 @@ public class AppDataController implements AppApi {
     @ApiOperation("新建")
     public ActionResult create(@RequestBody @Valid AppDataCrForm appDataCrForm) {
         AppDataEntity entity = JsonUtil.getJsonToBean(appDataCrForm, AppDataEntity.class);
+        if(StringUtil.isEmpty(appDataCrForm.getSystemId())) {
+            appDataCrForm.setSystemId("554944734133505861");
+        }
         if (appDataService.isExistByObjectId(entity.getObjectId(),appDataCrForm.getSystemId())) {
             return ActionResult.fail("常用数据已存在");
         }
@@ -75,7 +79,7 @@ public class AppDataController implements AppApi {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{objectId}")
+    @GetMapping("/{objectId}")
     public ActionResult create(@PathVariable("objectId") String objectId) {
         AppDataEntity entity = appDataService.getInfo(objectId);
         if (entity != null) {
@@ -135,7 +139,7 @@ public class AppDataController implements AppApi {
      * @return
      */
     @Override
-    @PutMapping("/updateData")
+    @PostMapping("/updateData")
     public void updateData(@RequestBody AppDataEntity appDataEntity) {
         appDataService.updateById(appDataEntity);
     }

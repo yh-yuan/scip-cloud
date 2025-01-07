@@ -49,7 +49,7 @@ public class EsbApiController {
      * @throws Exception
      */
     @ApiOperation("停止单个路由配置")
-    @PutMapping("/admin/routes/{interfaceId}")
+    @PostMapping("/admin/routes/{interfaceId}")
     public ActionResult put(@PathVariable String interfaceId, @RequestParam("status") Integer status) throws Exception {
         esbApiService.put(interfaceId, "startOrStop", status);
         return ActionResult.success(interfaceId);
@@ -63,7 +63,7 @@ public class EsbApiController {
      * @throws Exception
      */
     @ApiOperation("删除单个路由配置")
-    @DeleteMapping("/admin/routes/{interfaceId}")
+    @GetMapping("/admin/routes/{interfaceId}")
     public ActionResult delete(@PathVariable String interfaceId) throws Exception {
         esbApiService.put(interfaceId, "delete", null);
         return ActionResult.success(interfaceId);

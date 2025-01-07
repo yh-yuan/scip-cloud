@@ -60,6 +60,16 @@ public interface AuthorizeApi {
                                         @RequestParam("objectType") String objectType);
 
     /**
+     * 根据项目Id获取列表
+     *
+     * @param itemId 项目主键 itemType 项目类型 ObjectType 对象类型 tenantId 租户ID
+     * @return
+     */
+    @GetMapping("/getListByTenantId")
+    List<AuthorizeEntity> getListByTenantId(@RequestParam("itemId") String itemId, @RequestParam("itemType") String itemType,
+                                        @RequestParam("objectType") String objectType, @RequestParam("tenantId") String tenantId);
+
+    /**
      * 根据对象类型获取列表
      *
      * @param objectType 对象主键
@@ -73,7 +83,7 @@ public interface AuthorizeApi {
      * @param queryWrapper
      * @return
      */
-    @DeleteMapping("/remove")
+    @GetMapping("/remove")
     void remove(QueryWrapper<AuthorizeEntity> queryWrapper);
 
     /**

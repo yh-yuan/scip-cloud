@@ -2,12 +2,10 @@
 
 package scip.message.model.accountconfig;
 
-import io.swagger.models.auth.In;
-import lombok.Data;
-import java.util.List;
-import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.alibaba.fastjson.annotation.JSONField;
+import lombok.Data;
+
+import java.util.List;
 
 /**
  *

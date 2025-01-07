@@ -1,5 +1,6 @@
 package scip.aop.util;
 
+import org.apache.commons.lang3.StringUtils;
 import scip.aop.constant.PermissionConstant;
 import scip.permission.entity.OrganizeAdministratorEntity;
 import scip.permission.entity.OrganizeEntity;
@@ -49,6 +50,9 @@ public class PermissionAspectUtil {
      * @param methodName 操作类型：创建、编辑、删除
      */
     public static boolean containPermission(String organizeId, String operatorUserId, String methodName) {
+      if(StringUtils.isEmpty(organizeId)){
+          return true;
+      }
         OrganizeEntity organizeEntity = organizeService.getInfo(organizeId);
         if (organizeEntity != null) {
             // 当前用户的所有分级权限

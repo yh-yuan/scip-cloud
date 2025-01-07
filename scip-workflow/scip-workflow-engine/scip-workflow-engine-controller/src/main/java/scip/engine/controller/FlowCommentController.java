@@ -104,7 +104,7 @@ public class FlowCommentController {
      * @return
      */
     @ApiOperation("更新流程评论")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid FlowCommentForm commentForm) throws DataException {
         FlowCommentEntity info = flowCommentService.getInfo(id);
         if (info != null) {
@@ -122,7 +122,7 @@ public class FlowCommentController {
      * @return
      */
     @ApiOperation("删除流程评论")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         FlowCommentEntity entity = flowCommentService.getInfo(id);
         if (entity.getCreatorUserId().equals(userProvider.get().getUserId())) {

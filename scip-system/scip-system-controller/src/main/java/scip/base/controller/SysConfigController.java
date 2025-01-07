@@ -88,7 +88,7 @@ public class SysConfigController implements SysConfigApi {
      * @return
      */
     @ApiOperation("更新系统配置")
-    @PutMapping
+    @PostMapping("/Update")
     public ActionResult save(@RequestBody SysConfigModel sysConfigModel) {
         List<SysConfigEntity> entitys = new ArrayList<>();
         Map<String, Object> map = JsonUtil.entityToMap(sysConfigModel);
@@ -242,7 +242,7 @@ public class SysConfigController implements SysConfigApi {
     }
 
     @ApiOperation("获取管理员集合")
-    @PutMapping("/setAdminList")
+    @PostMapping("/setAdminList")
     public ActionResult<String> setAdminList(@RequestBody UserUpAdminForm userUpAdminForm) {
         userApi.setAdminListByIds(userUpAdminForm.getAdminIds());
         return ActionResult.success(MsgCode.SU004.get());
@@ -254,4 +254,5 @@ public class SysConfigController implements SysConfigApi {
 
         return interfaceOauthService.getListByIds();
     }
+
 }

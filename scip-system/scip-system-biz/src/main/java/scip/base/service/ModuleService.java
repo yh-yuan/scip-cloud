@@ -21,10 +21,15 @@ public interface ModuleService extends IService<ModuleEntity> {
 
     /**
      * 列表
-     *
      * @return
      */
     List<ModuleEntity> getList();
+
+    /**
+     * 列表
+     * @return
+     */
+    List<ModuleEntity> getListByTenantId(String tenantId);
 
 
     /**
@@ -149,4 +154,6 @@ public interface ModuleService extends IService<ModuleEntity> {
      * @param systemId 实体对象
      */
     void deleteBySystemId(String systemId);
+
+    List<ModuleEntity> getModuleByIdList(List<String> objectIdList);
 }

@@ -60,7 +60,7 @@ public class ContractController {
     }
 
     @ApiOperation("修改")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id,@RequestBody @Valid ContractForm contractForm) {
         ContractEntity entity = JsonUtil.getJsonToBean(contractForm, ContractEntity.class);
         contractService.update(id,entity);
@@ -68,7 +68,7 @@ public class ContractController {
     }
 
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ContractEntity entity = contractService.getInfo(id);
         contractService.delete(entity);

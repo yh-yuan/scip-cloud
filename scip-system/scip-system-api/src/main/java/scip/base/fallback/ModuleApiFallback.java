@@ -1,5 +1,7 @@
 package scip.base.fallback;
 
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import scip.base.ModuleApi;
 import scip.base.entity.ModuleEntity;
 import scip.base.model.online.VisualMenuModel;
@@ -17,8 +19,20 @@ import java.util.List;
  */
 @Component
 public class ModuleApiFallback implements ModuleApi {
+
+    @Override
+    @GetMapping("/getMenuIdByModuleIdForApp")
+    public String getMenuIdByModuleIdForApp(@RequestParam("moduleId") String moduleId) {
+        return null;
+    }
+
     @Override
     public List<ModuleEntity> getList() {
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<ModuleEntity> getListByTenantId(String tenantId) {
         return new ArrayList<>();
     }
 
@@ -40,5 +54,10 @@ public class ModuleApiFallback implements ModuleApi {
     @Override
     public Integer pubulish(VisualMenuModel visualMenuModel) {
         return 4;
+    }
+
+    @Override
+    public List<ModuleEntity> getModuleByIdList(List<String> objectIdList) {
+        return new ArrayList<>();
     }
 }

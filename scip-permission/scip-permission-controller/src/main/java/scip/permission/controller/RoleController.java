@@ -16,6 +16,7 @@ import scip.intercept.IgnoreTenant;
 import scip.permission.RoleApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.*;
+import scip.permission.model.organize.OrganizeModel;
 import scip.permission.model.role.*;
 import scip.permission.service.*;
 import scip.permission.util.PermissionUtil;
@@ -72,17 +73,18 @@ public class RoleController implements RoleApi {
     @GetMapping
     public ActionResult list(RolePagination pagination) {
         // null:全部显示 0：全局
-        int globalMark;
-        if("0".equals(pagination.getOrganizeId())){
-            // 显示全局
-            globalMark = 1;
-        }else if("".equals(pagination.getOrganizeId())){
-            // 全部显示
-            globalMark = -1;
-        }else {
-            // 显示组织内
-            globalMark = 0;
-        }
+        int globalMark = 1;
+//        if("0".equals(pagination.getOrganizeId())){
+//            // 显示全局
+//            globalMark = 1;
+//        }else if("".equals(pagination.getOrganizeId())){
+//            // 全部显示
+//            globalMark = -1;
+//        }
+//        else {
+//            // 显示组织内
+//            globalMark = 0;
+//        }
         List<RoleEntity> list = roleService.getList(pagination , globalMark);
         List<RoleListVO> listVO = new ArrayList<>();
         for (RoleEntity entity : list) {
@@ -127,7 +129,15 @@ public class RoleController implements RoleApi {
         List<RoleEntity> list1 = roleService.getList();
         list1 = list1.stream().filter(t -> t != null && t.getEnabledMark() != null && t.getEnabledMark() == 1).collect(Collectors.toList());
         List<OrganizeEntity> list2 = organizeService.getList();
-
+        Map<String, OrganizeModel> organizeModelMap = new HashMap<>();
+        Map<String, OrganizeEntity> organizeEntityMap = new HashMap<>();
+        List<OrganizeModel> organizeList = JsonUtil.getJsonToList(list2, OrganizeModel.class);
+        for(OrganizeModel organizeModel : organizeList) {
+            organizeModelMap.put(organizeModel.getId(), organizeModel);
+        }
+        for(OrganizeEntity organizeEntity : list2) {
+            organizeEntityMap.put(organizeEntity.getId(), organizeEntity);
+        }
         List<RoleModel> roleModels = new ArrayList<>();
         List<RoleSelectorVO> modelList = new ArrayList<>();
 
@@ -151,7 +161,6 @@ public class RoleController implements RoleApi {
         globalParent.setIsLeaf(false);
         globalParent.setIcon("icon-jk icon-jk-global-role");
         modelList.add(globalParent);
-
         for (RoleEntity roleEntity : list1) {
             if (roleEntity.getEnabledMark() == 0) {
                 continue;
@@ -165,9 +174,9 @@ public class RoleController implements RoleApi {
                 String organizeId = entity.getOrganizeId();
                 roleVo.setParentId(organizeId);
                 roleVo.setIcon("icon-jk icon-jk-generator-role");
-                OrganizeEntity organizeEntity = organizeService.getInfo(organizeId);
+                OrganizeEntity organizeEntity = organizeEntityMap.getOrDefault(organizeId, null);
                 if (organizeEntity != null) {
-                    roleVo.setOrganize(organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/"));
+                    roleVo.setOrganize(organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/", organizeModelMap));
                     roleVo.setOrganizeIds(organizeService.getOrgIdTree(organizeEntity));
                 } else {
                     roleVo.setOrganizeIds(new ArrayList<>());
@@ -184,16 +193,15 @@ public class RoleController implements RoleApi {
             if(ObjectUtils.isEmpty(orgVo.getSortCode())){
                 orgVo.setSortCode(0L);
             }
-            OrganizeEntity organizeEntity = organizeService.getInfo(orgVo.getId());
+            OrganizeEntity organizeEntity = organizeEntityMap.getOrDefault(orgVo.getId(), null);
             if (organizeEntity != null) {
-                orgVo.setOrganize(organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/"));
+                orgVo.setOrganize(organizeService.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree(), "/",organizeModelMap));
                 orgVo.setOrganizeIds(organizeService.getOrgIdTree(organizeEntity));
             } else {
                 orgVo.setOrganizeIds(new ArrayList<>());
             }
             orgList.add(orgVo);
         });
-
         JSONArray objects = ListToTreeUtil.treeWhere(roleModels, orgList);
         List<RoleModel> jsonToList = JsonUtil.getJsonToList(objects, RoleModel.class);
 
@@ -225,6 +233,16 @@ public class RoleController implements RoleApi {
         List<RoleEntity> list1 = new ArrayList<>(16);
         List<OrganizeEntity> list2 = organizeService.getList();
 
+        Map<String, OrganizeModel> organizeModelMap = new HashMap<>();
+        Map<String, OrganizeEntity> organizeEntityMap = new HashMap<>();
+        List<OrganizeModel> organizeList = JsonUtil.getJsonToList(list2, OrganizeModel.class);
+        for(OrganizeModel organizeModel : organizeList) {
+            organizeModelMap.put(organizeModel.getId(), organizeModel);
+        }
+        for(OrganizeEntity organizeEntity : list2) {
+            organizeEntityMap.put(organizeEntity.getId(), organizeEntity);
+        }
+
         List<RoleModel> roleModels = new ArrayList<>();
         List<RoleSelectorVO> modelList = new ArrayList<>();
 
@@ -245,7 +263,7 @@ public class RoleController implements RoleApi {
             });
             List<OrganizeEntity> finalOrganizeEntities = new ArrayList<>(16);
             set.forEach(t->{
-                OrganizeEntity entity = organizeService.getInfo(t);
+                OrganizeEntity entity = organizeEntityMap.getOrDefault(t, null);
                 if (entity != null) {
                     finalOrganizeEntities.add(entity);
                 }
@@ -379,7 +397,7 @@ public class RoleController implements RoleApi {
      */
     @RolePermission
     @ApiOperation("更新角色")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult<String> update(@RequestBody @Valid RoleUpForm roleUpForm, @PathVariable("id") String id) throws DataException {
         // 如果角色下面有用户则不允许修改角色类型和所属组织
@@ -468,7 +486,7 @@ public class RoleController implements RoleApi {
      */
     @RolePermission
     @ApiOperation("删除角色")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult<String> delete(@PathVariable("id") String id) {
         // 当角色绑定用户不让其删除
         if(userRelationService.existByObj(PermissionConst.ROLE, id)){
@@ -511,7 +529,7 @@ public class RoleController implements RoleApi {
      */
     @RolePermission
     @ApiOperation("更新角色状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult<String> disable(@PathVariable("id") String id) {
         RoleEntity entity = roleService.getInfo(id);
         if (entity != null) {

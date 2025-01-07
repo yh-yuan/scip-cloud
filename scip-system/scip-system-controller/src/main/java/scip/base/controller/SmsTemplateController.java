@@ -123,7 +123,7 @@ public class SmsTemplateController implements SmsTemplateApi {
      * @return
      */
     @ApiOperation("修改")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult<String> update(@PathVariable("id") String id, @RequestBody @Valid SmsTemplateUpForm smsTemplateUpForm) {
         SmsTemplateEntity entity = JsonUtil.getJsonToBean(smsTemplateUpForm, SmsTemplateEntity.class);
         if (smsTemplateService.isExistByTemplateName(entity.getFullName(), id)) {
@@ -145,7 +145,7 @@ public class SmsTemplateController implements SmsTemplateApi {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult<String> delete(@PathVariable("id") String id) {
         SmsTemplateEntity entity = smsTemplateService.getInfo(id);
         if (entity == null) {
@@ -161,7 +161,7 @@ public class SmsTemplateController implements SmsTemplateApi {
      * @return
      */
     @ApiOperation("修改状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult<String> update(@PathVariable("id") String id) {
         SmsTemplateEntity entity = smsTemplateService.getInfo(id);
         if (entity != null) {

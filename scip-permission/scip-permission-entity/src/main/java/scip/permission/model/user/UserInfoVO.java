@@ -24,12 +24,16 @@ public class UserInfoVO {
     private String realName;
     @ApiModelProperty(value = "部门id")
     private String organizeId;
+    @ApiModelProperty(value = "部门名称")
+    private String organizeName;
     @ApiModelProperty(value = "组织id树")
     private List<LinkedList<String>> organizeIdTree;
     @ApiModelProperty(value = "主管id")
     private String managerId;
     @ApiModelProperty(value = "岗位id")
     private String positionId;
+    @ApiModelProperty(value = "岗位名称")
+    private String positionName;
     @ApiModelProperty(value = "角色id")
     private String roleId;
     @ApiModelProperty(value = "备注")

@@ -436,7 +436,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
      */
     @OrganizePermission
     @ApiOperation("更新组织")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid OrganizeUpForm organizeUpForm) {
         List<ProjectOrganizeEntity> synList = new ArrayList<>();
         ProjectOrganizeEntity entity = JsonUtil.getJsonToBean(organizeUpForm, ProjectOrganizeEntity.class);
@@ -486,7 +486,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
      */
     @OrganizePermission
     @ApiOperation("删除组织")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult<String> delete(@PathVariable("id") String orgId) {
         return projectOrganizeService.delete(orgId);
     }
@@ -499,7 +499,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
      */
     @OrganizePermission
     @ApiOperation("删除部门")
-    @DeleteMapping("/Department/{id}")
+    @GetMapping("/Department/Delete/{id}")
     public ActionResult<String> deleteDepartment(@PathVariable("id") String orgId) {
         return projectOrganizeService.delete(orgId);
     }
@@ -511,7 +511,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
      * @return
      */
     @ApiOperation("更新组织状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult update(@PathVariable("id") String id) {
         ProjectOrganizeEntity organizeEntity = projectOrganizeService.getInfo(id);
         if (organizeEntity != null) {
@@ -759,7 +759,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
      */
     @OrganizePermission
     @ApiOperation("更新部门")
-    @PutMapping("/Department/{id}")
+    @PostMapping("/Department/{id}")
     public ActionResult updateDepartment(@PathVariable("id") String id, @RequestBody @Valid OrganizeDepartUpForm oraganizeDepartUpForm) {
         List<ProjectOrganizeEntity> synList = new ArrayList<>();
         ProjectOrganizeEntity entity = JsonUtil.getJsonToBean(oraganizeDepartUpForm, ProjectOrganizeEntity.class);
@@ -814,7 +814,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
      * @return
      */
     @ApiOperation("更新部门状态")
-    @PutMapping("/Department/{id}/Actions/State")
+    @PostMapping("/Department/{id}/Actions/State")
     public ActionResult updateDepartment(@PathVariable("id") String id) {
         ProjectOrganizeEntity organizeEntity = projectOrganizeService.getInfo(id);
         if (organizeEntity != null) {
@@ -961,7 +961,7 @@ public class ProjectOrganizeController implements ProjectOrganizeApi {
     }
 
     @Override
-    @PutMapping("/updateOrganizeEntity/{organizeId}")
+    @PostMapping("/updateOrganizeEntity/{organizeId}")
     public void updateOrganizeEntity(@PathVariable("organizeId") String organizeId,@RequestBody ProjectOrganizeEntity organizeEntity){
         projectOrganizeService.update(organizeId, organizeEntity);
     }

@@ -19,6 +19,10 @@ import java.util.List;
 @FeignClient(name = FeignName.SYSTEM_SERVER_NAME , fallback = ModuleApiFallback.class, path = "/Menu")
 public interface ModuleApi {
 
+    @GetMapping("/getMenuIdByModuleIdForApp")
+    String getMenuIdByModuleIdForApp(@RequestParam("moduleId") String moduleId);
+
+
     /**
      * 列表
      *
@@ -26,6 +30,9 @@ public interface ModuleApi {
      */
     @GetMapping("/getList")
     List<ModuleEntity> getList();
+
+    @GetMapping("/getListByTenantId")
+    List<ModuleEntity> getListByTenantId(@RequestParam("tenantId") String tenantId);
 
     @GetMapping("/getListById/{id}")
     List<ModuleEntity> getList(@PathVariable("id") String id);
@@ -38,4 +45,7 @@ public interface ModuleApi {
 
     @PostMapping("/pubulishToSys")
     Integer pubulish(@RequestBody(required = false) VisualMenuModel visualMenuModel);
+
+    @PostMapping("/getModuleByIdList")
+    List<ModuleEntity> getModuleByIdList(@RequestParam("objectIdList") List<String> objectIdList);
 }

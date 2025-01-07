@@ -102,6 +102,7 @@ public class  RequestLogAspect {
             entity.setIpAddress(IpUtil.getIpAddr());
             entity.setCreatorTime(new Date());
             entity.setPlatForm(ServletUtil.getUserAgent());
+            entity.setTenantId(userInfo.getTenantId());
 //            logProvider.writeLogRequest(entity);
             producerTemplate.asyncSendBody("direct:access-log", JSON.toJSONString(entity));
         } catch (Exception e) {
@@ -139,6 +140,7 @@ public class  RequestLogAspect {
         entity.setPlatForm(ServletUtil.getUserAgent());
         // 操作模块
         entity.setModuleName(moduleName);
+        entity.setTenantId(userInfo.getTenantId());
         // 操作记录
         try {
             // 定义字符串

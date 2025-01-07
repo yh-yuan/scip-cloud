@@ -39,6 +39,7 @@
         <result column="F_DELETEMARK" property="deleteMark"/>
         <result column="F_TenantId" property="tenantId"/>
         <result column="F_TemplateId" property="templateId"/>
+        <result column="F_VisibleMark" property="visibleMark"/>
     </resultMap>
 
     <resultMap id="ButtonVO" type="scip.base.model.button.ButtonModel">

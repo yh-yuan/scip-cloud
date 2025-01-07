@@ -49,5 +49,15 @@ public class UserRelationApiFallback implements UserRelationApi {
         return new ArrayList<>();
     }
 
+    @Override
+    public List<UserRelationEntity> getUserListByTenantId(String userId, String tenantId) {
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<UserRelationEntity> getObjectListByTenantId(String objectId, String objectType, String tenantId) {
+        return new ArrayList<>();
+    }
+
 
 }

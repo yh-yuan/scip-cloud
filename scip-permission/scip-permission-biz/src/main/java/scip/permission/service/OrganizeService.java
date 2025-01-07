@@ -3,6 +3,8 @@ package scip.permission.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import scip.base.ActionResult;
 import scip.permission.entity.OrganizeEntity;
+import scip.permission.model.organize.OrganizeDepartListVO;
+import scip.permission.model.organize.OrganizeModel;
 
 import java.util.List;
 import java.util.Map;
@@ -39,11 +41,9 @@ public interface OrganizeService extends IService<OrganizeEntity> {
 
     /**
      * 列表
-     *
      * @return
      */
     List<OrganizeEntity> getList();
-
 
     /**
      * 列表
@@ -258,6 +258,16 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      */
     List<String> getUnderOrganizations(String organizeId);
 
+    List<String> getUnderOrganizations(String organizeId, List<OrganizeEntity> organizeEntities);
+
+    /**
+     * 获取所有当前用户的组织及子组织
+     *
+     * @param organizeId
+     * @return
+     */
+    List<OrganizeEntity> getUnderOrganizationInfos(String organizeId,String organizationId);
+
     /**
      * 获取所有当前用户的组织及子组织
      *
@@ -322,6 +332,9 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      * @param regex 分隔符
      * @return 组织对象集合
      */
+    String getFullNameByOrgIdTree(String orgIdTree, String regex, Map<String, OrganizeModel> organizeEntityMap);
+
+
     String getFullNameByOrgIdTree(String orgIdTree, String regex);
 
     /**
@@ -377,4 +390,19 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      * @return
      */
     List<String> getOrgIdTree(OrganizeEntity entity);
+
+    /**
+     **获取当前组织下的部门信息
+     * @param organizeId
+     * @return
+     */
+    List<OrganizeEntity> getUnderDeptment(String organizeId);
+
+    List<OrganizeDepartListVO> getChildDepartment(String organizeId);
+
+    List<OrganizeEntity>  getOrgListByTreeId(String orgId);
+
+    OrganizeEntity getParentOrgByIds(String ids);
+
+
 }

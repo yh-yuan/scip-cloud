@@ -351,7 +351,7 @@ public class SendMessageConfigController implements SendMsgConfigApi {
      * @param sendMessageConfigForm
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid SendMessageConfigForm sendMessageConfigForm) throws DataException {
 
@@ -444,7 +444,7 @@ public class SendMessageConfigController implements SendMsgConfigApi {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         SendMessageConfigEntity entity = sendMessageConfigService.getInfo(id);

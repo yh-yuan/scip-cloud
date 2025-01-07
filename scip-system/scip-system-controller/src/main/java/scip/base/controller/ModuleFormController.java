@@ -208,7 +208,7 @@ public class ModuleFormController implements ModuleFormApi {
      * @return ignore
      */
     @ApiOperation("更新表单权限")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ModuleFormUpForm moduleFormUpForm) {
         ModuleEntity moduleEntity = moduleService.getInfo(moduleFormUpForm.getModuleId());
         ModuleFormEntity entity = JsonUtil.getJsonToBean(moduleFormUpForm, ModuleFormEntity.class);
@@ -250,7 +250,7 @@ public class ModuleFormController implements ModuleFormApi {
      * @return
      */
     @ApiOperation("删除表单权限")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ModuleFormEntity entity = moduleFormService.getInfo(id);
         if (entity != null) {
@@ -297,7 +297,7 @@ public class ModuleFormController implements ModuleFormApi {
      * @return
      */
     @ApiOperation("更新表单权限状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         ModuleFormEntity entity = moduleFormService.getInfo(id);
         entity.setEnabledMark("1".equals(String.valueOf(entity.getEnabledMark())) ? 0 : 1);

@@ -9,6 +9,7 @@ import scip.permission.entity.OrganizeEntity;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.UserRelationEntity;
 import scip.permission.mapper.OrganizeAdminIsTratorMapper;
+import scip.permission.model.organize.OrganizeModel;
 import scip.permission.model.organizeadministrator.OrganizeAdministratorListVo;
 import scip.permission.service.OrganizeAdministratorService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -201,6 +202,7 @@ public class OrganizeAdministratorServiceImpl extends ServiceImpl<OrganizeAdminI
         });
         userLists = userLists.stream().distinct().collect(Collectors.toList());
         List<UserEntity> userList = userService.getUserNames(userLists, pagination, true, false);
+        Map<String, OrganizeModel> organizeEntityMap = new HashMap<>();
         userList.forEach(t -> {
             // 创建时间
             Date date = getOrganizeAdministratorEntity(t.getId()).stream().sorted(Comparator.comparing(OrganizeAdministratorEntity::getCreatorTime)).map(OrganizeAdministratorEntity::getCreatorTime).findFirst().orElse(null);

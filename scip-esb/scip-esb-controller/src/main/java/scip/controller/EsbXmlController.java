@@ -82,7 +82,7 @@ public class EsbXmlController {
      * @throws Exception
      */
     @ApiOperation("停止单个路由配置")
-    @PutMapping("/message/{busId}/{routeId}")
+    @PostMapping("/message/{busId}/{routeId}")
     public ActionResult put(@PathVariable String busId, @PathVariable String routeId, @RequestParam("status") String status) throws Exception {
         esbXmlService.put(busId, routeId, status, "exec");
         return ActionResult.success(busId);

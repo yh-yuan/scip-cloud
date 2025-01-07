@@ -1,6 +1,7 @@
 package scip.permission.service.impl;
 
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Snowflake;
 import cn.hutool.core.text.StrPool;
@@ -11,6 +12,7 @@ import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.formula.functions.T;
 import org.mybatis.dynamic.sql.SqlBuilder;
 import org.mybatis.dynamic.sql.SqlColumn;
@@ -38,6 +40,7 @@ import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.base.service.InterfaceOauthService;
 import scip.config.ConfigValueUtil;
+import scip.config.ScipOauthConfig;
 import scip.database.model.dto.PrepSqlDTO;
 import scip.database.sql.util.SqlFrameFastUtil;
 import scip.database.util.DataSourceUtil;
@@ -96,6 +99,9 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     private SystemApi systemApi;
     @Autowired
     private SysConfigApi sysconfigApi;
+    @Autowired
+    private ScipOauthConfig scipOauthConfig;
+
     private Snowflake snowflake = new Snowflake(5, 5);
 
     @Value("${spring.cloud.nacos.discovery.server-addr}")
@@ -138,8 +144,6 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         List<EngineFormModel> engineFormList = new ArrayList<>();
         List<SystemBaeModel> systemList = new ArrayList<>();
         List<DictionaryTypeVO> dictionaryList = new ArrayList<>();
-
-//        List<ProjectModel> projectList = new ArrayList<>();
 
         Boolean isAdmin = userInfo.getIsAdministrator();
         if (!isAdmin) {
@@ -187,57 +191,83 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             map = Optional.ofNullable(interfaceOauthEntities).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(InterfaceOauthEntity::getId, InterfaceOauthEntity -> InterfaceOauthEntity));
         }
 
-        InterfaceOauthEntity interfaceOauth = null;
-        if (StringUtil.isNotEmpty(appId)&& StringUtil.isNotEmpty(clientSecret)) {
+//        InterfaceOauthEntity interfaceOauth = null;
+//        if (StringUtil.isNotEmpty(appId)&& StringUtil.isNotEmpty(clientSecret)) {
 
-            Optional<InterfaceOauthEntity> interfaceOauthFirst = interfaceOauthEntities.stream().filter(v -> v.getAppId().equals(appId) && v.getAppSecret().equals(clientSecret)).findFirst();
-            if (!interfaceOauthFirst.isPresent()) {
-                throw new Exception("系统认证失败！");
-            }
-            interfaceOauth = interfaceOauthFirst.get();
+//            Optional<InterfaceOauthEntity> interfaceOauthFirst = interfaceOauthEntities.stream().filter(v -> v.getAppId().equals(appId) && v.getAppSecret().equals(clientSecret)).findFirst();
+//            if (!interfaceOauthFirst.isPresent()) {
+//                throw new Exception("系统认证失败！");
+//            }
+//            interfaceOauth = interfaceOauthFirst.get();
 
 //            SystemEntity system = systemApi.getInfoByInterfaceId(interfaceOauth.getId());
 //            if (!ObjectUtils.isEmpty(system) && !ObjectUtils.isEmpty(system.getUrlAddress())) {
 //                url = system.getUrlAddress();
 //            }
-        }
+//        }
         /**
          *  1、带秘钥的情况 地址是用id和secret查base_system配的urlAddress
          *  2、不带秘钥的情况 菜单类型页面 地址是用base_system的urlAddress
          *  3、带秘钥的情况 菜单类型功能 是外部系统 地址是用配置文件里的地址
          */
-
+        String token = "bearer " + StpUtil.getTokenValue();
+        List<SystemEntity>systems= systemApi.getList("",true);
+       Map<String,SystemEntity> systemMap= systems.stream().collect(Collectors.toMap(SystemEntity::getId,item->item));
         Map<String,SystemBaeModel> systemBaeModelMap = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
         for (ModuleModel model : moduleList) {
             SystemBaeModel currentModel=  systemBaeModelMap.get(model.getSystemId());
-
+             String systemUrl="";
             // 本平台
             if (StringUtil.isEmpty(clientSecret)) {
                 if (!ObjectUtils.isEmpty(model.getType()) && model.getType() == 2) { // 菜单类型-页面
-                    SystemEntity systemEntity = systemApi.getInfoById(model.getSystemId());
+//                    SystemEntity systemEntity = systemApi.getInfoById(model.getSystemId());
+                    SystemEntity systemEntity = systemMap.get(model.getSystemId());
                      // 不是主平台并且链接不为空
                     if (!ObjectUtils.isEmpty(systemEntity) && !ObjectUtils.isEmpty(systemEntity.getUrlAddress())&& systemEntity.getIsMain().equals(0)) {
-                        model.setUrlAddress(systemEntity.getUrlAddress() + "/" + model.getUrlAddress());
+
+                        if(model.getCategory().equals("App")){
+                            systemUrl=systemEntity.getAppAddress();
+                            model.setUrlAddress(systemUrl+"?token="+token+"&url=/"+model.getUrlAddress());
+                        }else {
+                            systemUrl = systemEntity.getUrlAddress();
+                            model.setUrlAddress(systemUrl+ "/" + model.getUrlAddress());
+                        }
+//                        model.setUrlAddress(systemUrl+ "/" + model.getUrlAddress()+"?token="+token);
+
+                                model.setLinkTarget("_self");
                         // 在本平台打开采用外链+内嵌的形式
                         model.setType(7);
-                        model.setLinkTarget("_self");
                     }
                 }
-            } else {
+            }
+            else {
+                String platUrl = scipOauthConfig.getScipFrontDomain();
+                if(model.getCategory().equals("App")) {
+                    String appUrl = scipOauthConfig.getScipAppDomain();
+                    systemUrl = appUrl;
+                }else {
+                    systemUrl = platUrl;
+                }
                 //其他平台
                 if (model.getType() == 3) { // 菜单类型-功能
                     model.setType(7);
                     model.setLinkTarget("_self");
-                    String platUrl = configValueUtil.getPlatUrl();
-                    model.setUrlAddress(platUrl + "/" + model.getUrlAddress());
+                    model.setUrlAddress(systemUrl + "/" + model.getUrlAddress());
+                }
+                if(model.getType()==7){
+                    if(model.getUrlAddress().startsWith("/")){
+                        model.setUrlAddress(systemUrl +  model.getUrlAddress());
+                    }
                 }
             }
-            if(ObjectUtil.isNotEmpty(currentModel)) {
+            if(ObjectUtil.isNotEmpty(currentModel)&& StringUtils.isNotBlank(systemUrl) &&systemUrl.startsWith("http")) {
                 InterfaceOauthEntity interfaceOauthEntity = map.get(currentModel.getInterfaceoauthId());
                 if (ObjectUtil.isNotEmpty(interfaceOauthEntity)) {
                     String str = interfaceOauthEntity.getAppId() + ":" + interfaceOauthEntity.getAppSecret() + ":" + userInfo.getId();
+//                    String str =  userInfo.getId();
                     // 编码
                     String encodedString = DesUtil.base64Encode(str);
+
                     model.setKey(encodedString);
                 }
             }
@@ -424,6 +454,16 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         queryWrapper.lambda().eq(AuthorizeEntity::getItemId, itemId);
         queryWrapper.lambda().eq(!ObjectUtils.isEmpty(itemType), AuthorizeEntity::getItemType, itemType);
         queryWrapper.lambda().eq(!ObjectUtils.isEmpty(objectType), AuthorizeEntity::getObjectType, objectType);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<AuthorizeEntity> getListByTenantId(String itemId, String itemType, String objectType, String tenantId) {
+        QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(AuthorizeEntity::getItemId, itemId);
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(itemType), AuthorizeEntity::getItemType, itemType);
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(objectType), AuthorizeEntity::getObjectType, objectType);
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(tenantId), AuthorizeEntity::getTenantId, tenantId);
         return this.list(queryWrapper);
     }
 
@@ -897,7 +937,7 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                             condition = SqlBuilder.isEqualTo(itemValue);
                         }
                     }
-                    if (conditionItem.getLogic().toUpperCase().equals("and")) {
+                    if (conditionItem.getLogic().equalsIgnoreCase("and")) {
                         from.and(column, condition);
                     } else {
                         from.or(column, condition);

@@ -78,6 +78,8 @@ public class GatewayWhite {
     private void whitePath() {
         whiteUrl.clear();
         //oauth
+        whiteUrl.add("/api/oauth/paraLogin");
+        whiteUrl.add("/api/oauth/autoLogin");
         whiteUrl.add("/api/para/LoginCallback");
         whiteUrl.add("/api/oauth/Login/**");
         whiteUrl.add("/api/oauth/Logout/**");

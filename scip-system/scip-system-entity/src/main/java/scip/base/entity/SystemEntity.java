@@ -151,7 +151,11 @@ public class SystemEntity {
      */
     @TableField("F_URLADDRESS")
     private String urlAddress;
-
+    /**
+     * 外链地址
+     */
+    @TableField("F_APPADDRESS")
+    private String appAddress;
     /**
      * 接口认证id
      */

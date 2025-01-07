@@ -64,7 +64,6 @@ public class WorkJobUtil {
                 redisUtil.insertHash(REDIS_KEY, workJobModel.getTaskId()+key, String.valueOf(operatorMap.get(key).get(0).getCreatorTime().getTime()));
                 redisUtil.insertHash(REDIS_KEY+"_json", workJobModel.getTaskId()+key, json.toJSONString());
             }
-
         }else {
             flowMsgUtil.message(workJobModel.getFlowMsgModel());
         }

@@ -207,7 +207,7 @@ public class TableExampleController {
      * @return
      */
     @ApiOperation("删除项目")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         TableExampleEntity entity = tableExampleService.getInfo(id);
         if (entity != null) {
@@ -243,7 +243,7 @@ public class TableExampleController {
      * @return
      */
     @ApiOperation("更新项目")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid TableExampleUpForm tableExampleUpForm) {
         TableExampleEntity entity = JsonUtil.getJsonToBean(tableExampleUpForm, TableExampleEntity.class);
         entity.setCostAmount(entity.getCostAmount() == null ? new BigDecimal("0") : entity.getCostAmount());
@@ -264,7 +264,7 @@ public class TableExampleController {
      * @return
      */
     @ApiOperation("更新标记")
-    @PutMapping("/UpdateSign/{id}")
+    @PostMapping("/UpdateSign/{id}")
     public ActionResult updateSign(@PathVariable("id") String id, @RequestBody @Valid TableExampleSignUpForm tableExampleSignUpForm) {
         TableExampleEntity entity = JsonUtil.getJsonToBean(tableExampleSignUpForm, TableExampleEntity.class);
         TableExampleEntity tableExampleEntity = tableExampleService.getInfo(id);
@@ -283,7 +283,7 @@ public class TableExampleController {
      * @return
      */
     @ApiOperation("行编辑")
-    @PutMapping("/{id}/Actions/RowsEdit")
+    @PostMapping("/{id}/Actions/RowsEdit")
     public ActionResult rowEditing(@PathVariable("id") String id, @RequestBody @Valid TableExampleRowUpForm tableExampleRowUpForm) {
         TableExampleEntity entity = JsonUtil.getJsonToBean(tableExampleRowUpForm, TableExampleEntity.class);
         entity.setCostAmount(entity.getCostAmount() == null ? new BigDecimal("0") : entity.getCostAmount());
@@ -354,7 +354,7 @@ public class TableExampleController {
      * @return
      */
     @ApiOperation("删除批注")
-    @DeleteMapping("/{id}/Postil/{index}")
+    @GetMapping("/{id}/Postil/{index}")
     public ActionResult deletePostil(@PathVariable("id") String id, @PathVariable("index") int index) {
         TableExampleEntity tableExampleEntity = tableExampleService.getInfo(id);
         if (tableExampleEntity == null) {

@@ -1,47 +1,39 @@
 package scip.message.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import scip.base.ActionResult;
 import scip.base.UserInfo;
 import scip.constant.MsgCode;
-
 import scip.exception.DataException;
-import scip.message.entity.MessageTemplateConfigEntity;
 import scip.message.entity.SendConfigRecordEntity;
 import scip.message.entity.SendConfigTemplateEntity;
 import scip.message.entity.SendMessageConfigEntity;
 import scip.message.mapper.SendMessageConfigMapper;
-import scip.message.model.sendmessageconfig.*;
+import scip.message.model.sendmessageconfig.SendMessageConfigForm;
+import scip.message.model.sendmessageconfig.SendMessageConfigPagination;
 import scip.message.service.SendConfigRecordService;
 import scip.message.service.SendConfigTemplateService;
 import scip.message.service.SendMessageConfigService;
-import scip.service.*;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import scip.util.DateUtil;
 import scip.util.RandomUtil;
-
-import java.math.BigDecimal;
-
-import cn.hutool.core.util.ObjectUtil;
-import scip.permission.model.authorize.AuthorizeConditionModel;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
 
 import java.lang.reflect.Field;
-
-import com.baomidou.mybatisplus.annotation.TableField;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
-
-
-import org.springframework.stereotype.Service;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-
-import java.text.SimpleDateFormat;
-
-import scip.util.*;
-
-import java.util.*;
 
 /**
  * 消息发送配置
@@ -74,9 +66,11 @@ public class SendMessageConfigServiceImpl extends ServiceImpl<SendMessageConfigM
     @Override
     public List<SendMessageConfigEntity> getTypeList(SendMessageConfigPagination sendMessageConfigPagination, String dataType) {
         String userId = userProvider.get().getUserId();
+        String tenantId=userProvider.get().getTenantId();
         int total = 0;
         int sendMessageConfigNum = 0;
         QueryWrapper<SendMessageConfigEntity> sendMessageConfigQueryWrapper = new QueryWrapper<>();
+        sendMessageConfigQueryWrapper.lambda().eq(SendMessageConfigEntity::getTenantId,tenantId);
         int sendConfigTemplateNum = 0;
         QueryWrapper<SendConfigTemplateEntity> sendConfigTemplateQueryWrapper = new QueryWrapper<>();
         //关键字

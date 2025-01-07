@@ -3,13 +3,8 @@
 
 package scip.message.model.accountconfig;
 
-import io.swagger.models.auth.In;
-import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.util.List;
-import java.math.BigDecimal;
-import java.util.Date;
-import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.Data;
 /**
  *
  * 

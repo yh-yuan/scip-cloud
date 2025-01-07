@@ -22,7 +22,6 @@ import java.util.Map;
  * @author ：scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = RoleApiFallback.class, path = "/Role")
 public interface RoleApi {
@@ -63,13 +62,13 @@ public interface RoleApi {
     List<RoleEntity> getListByIds(@RequestBody List<String> roleIds);
 
     @GetMapping("/getAllRoleIdsByUserIdAndOrgId")
-    List<String> getAllRoleIdsByUserIdAndOrgId(@RequestParam("userId")String userId, @RequestParam("orgId")String orgId);
+    List<String> getAllRoleIdsByUserIdAndOrgId(@RequestParam("userId") String userId, @RequestParam("orgId") String orgId);
 
     @GetMapping("/getListAll")
     List<RoleEntity> getListAll();
 
     @GetMapping("/getRoleMap")
-    Map<String, Object> getRoleMap(@RequestParam ("type")String type);
+    Map<String, Object> getRoleMap(@RequestParam("type") String type);
 
     /**
      * 通过组织id获取岗位列表
@@ -79,5 +78,7 @@ public interface RoleApi {
      */
     @ApiOperation("获取角色列表通过组织id数组")
     @PostMapping("/getListByOrgIds/{tenantId}")
-     ListVO<RoleModel> getListByOrganizeIds(@PathVariable("tenantId") String tenantId,@RequestBody @Valid Map<String,List<String>> organizeIds);
+    ListVO<RoleModel> getListByOrganizeIds(@PathVariable("tenantId") String tenantId, @RequestBody @Valid Map<String, List<String>> organizeIds);
+
+
 }

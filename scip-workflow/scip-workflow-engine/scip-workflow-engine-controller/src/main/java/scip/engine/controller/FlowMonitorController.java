@@ -76,7 +76,7 @@ public class FlowMonitorController {
      * @return
      */
     @ApiOperation("批量删除流程监控")
-    @DeleteMapping
+    @PostMapping("/Delete")
     public ActionResult delete(@RequestBody FlowAssistModel assistModel) throws WorkFlowException {
         String[] taskId = assistModel.getIds().split(",");
         flowTaskService.delete(taskId);

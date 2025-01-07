@@ -187,6 +187,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
             setIpAddress(IpUtil.getIpAddr());
             setPlatForm(ServletUtil.getUserAgent());
             setCategory(LogSortEnum.Operate.getCode());
+            setTenantId(userInfo.getTenantId());
+            setCreatorTime(new Date());
         }};
 //        logService.WriteLogAsync(logEntity);
         producerTemplate.asyncSendBody("direct:operation-log", JSON.toJSONString(logEntity));
@@ -206,6 +208,8 @@ public class DbLinkServiceImpl extends ServiceImpl<DbLinkMapper, DbLinkEntity> i
             setIpAddress(IpUtil.getIpAddr());
             setPlatForm(ServletUtil.getUserAgent());
             setCategory(LogSortEnum.Operate.getCode());
+            setTenantId(userInfo.getTenantId());
+            setCreatorTime(new Date());
         }};
 //        logService.WriteLogAsync(logEntity);
         producerTemplate.asyncSendBody("direct:operation-log", JSON.toJSONString(logEntity));

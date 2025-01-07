@@ -8,6 +8,7 @@ import scip.annotation.UserPermission;
 import scip.base.ActionResult;
 import scip.constant.MsgCode;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.permission.UserRelationApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.RoleEntity;
@@ -145,6 +146,21 @@ public class UserRelationController implements UserRelationApi {
     @GetMapping("/getListByObjectTypeId")
     public List<UserRelationEntity> getListByObjectTypeId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType){
         return userRelationService.getListByObjectTypeId(objectId, objectType);
+    }
+
+    @Override
+    @GetMapping("/getUserListByTenantId")
+    @IgnoreTenant
+    public List<UserRelationEntity> getUserListByTenantId(@RequestParam("userId") String userId, @RequestParam("tenantId") String tenantId) {
+        return userRelationService.getListByUserIdForTenant(userId, tenantId);
+    }
+
+    @Override
+    @GetMapping("/getObjectListByTenantId")
+    @IgnoreTenant
+    public List<UserRelationEntity> getObjectListByTenantId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType,
+                                                      @RequestParam("tenantId") String tenantId){
+        return userRelationService.getObjectListByTenantId(objectId, objectType, tenantId);
     }
 
 }

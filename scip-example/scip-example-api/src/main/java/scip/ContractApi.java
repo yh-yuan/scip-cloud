@@ -1,5 +1,6 @@
 package scip;
 
+import org.springframework.web.bind.annotation.PostMapping;
 import scip.fallback.ContractApiFallback;
 import scip.model.ContractForm;
 import scip.utils.FeignName;
@@ -13,6 +14,6 @@ import javax.validation.Valid;
 
 @FeignClient(name = FeignName.EXAMPLE_SERVER_NAME , fallback = ContractApiFallback.class, path = "/Contract")
 public interface ContractApi {
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ContractForm contractForm);
 }

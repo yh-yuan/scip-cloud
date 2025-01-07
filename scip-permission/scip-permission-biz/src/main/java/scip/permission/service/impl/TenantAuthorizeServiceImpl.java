@@ -1906,7 +1906,7 @@ public class TenantAuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Aut
                             condition = SqlBuilder.isEqualTo(itemValue);
                         }
                     }
-                    if (conditionItem.getLogic().toUpperCase().equals("and")) {
+                    if (conditionItem.getLogic().equalsIgnoreCase("and")) {
                         from.and(column, condition);
                     } else {
                         from.or(column, condition);

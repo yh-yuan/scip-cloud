@@ -51,6 +51,12 @@ public class BaseDeploymentlog implements Serializable {
     @TableField(value = "F_Type")
     private String type;
 
+    /**
+     * 资源id
+     */
+    @TableField(value = "F_ResourceId")
+    private String resourceId;
+
     @TableField(exist = false)
     private static final long serialVersionUID = 1L;
 }

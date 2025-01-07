@@ -21,6 +21,7 @@ import scip.engine.mapper.FlowTaskMapper;
 import scip.engine.mapper.FlowTaskOperatorRecordMapper;
 import scip.engine.model.flowbefore.FlowBatchModel;
 import scip.engine.model.flowengine.FlowOperatordModel;
+import scip.engine.model.flowengine.FlowTaskOperatorVO;
 import scip.engine.model.flowmonitor.FlowMonitorListVO;
 import scip.engine.model.flowtask.FlowTaskListModel;
 import scip.engine.model.flowtask.PaginationFlowTask;
@@ -29,7 +30,6 @@ import scip.engine.util.FlowNature;
 import scip.engine.util.FlowTaskUtil;
 import scip.engine.util.ServiceAllUtil;
 import scip.exception.WorkFlowException;
-import scip.permission.entity.UserEntity;
 import scip.permission.entity.UserRelationEntity;
 import scip.util.*;
 
@@ -803,6 +803,45 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
         record.setStatus(1);
         record.setApproverType(2);
         return record;
+    }
+
+    /**
+     * 返回操作列表
+     */
+    @Override
+    public List<FlowTaskOperatorEntity> getFlowTaskOperatorListByTaskId (String taskId) {
+        List<FlowTaskOperatorEntity> operators = flowTaskOperatorService.getListByFTaskId(taskId);
+        return operators;
+    }
+
+    @Override
+    public List<FlowTaskCurrentNode> getFlowTaskNodeList(String userId, List<String> taskIds) {
+        return this.baseMapper.getFlowTaskNodeList(userId, taskIds);
+    }
+
+    @Override
+    public List<FlowTaskCurrentNode> getFlowTaskCurrentNodeList(String userId, List<String> taskIds) {
+        return this.baseMapper.getFlowTaskCurrentNodeList(userId, taskIds);
+    }
+
+    @Override
+    public List<FlowTaskOperatorVO> getListByUserIdAndFlowCodes(String userId, String keyword, Collection<String> flowCodes) {
+        return this.baseMapper.getListByUserIdAndFlowCodes(userId, keyword, flowCodes);
+    }
+
+    @Override
+    public List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes) {
+        return this.baseMapper.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, keyword, flowCodes);
+    }
+
+    @Override
+    public List<String> getToDoIdsByUserIdAndFlowCodes(String userId, Collection<String> flowCodes) {
+        return this.baseMapper.getToDoIdsByUserIdAndFlowCodes(userId, flowCodes);
+    }
+
+    @Override
+    public List<FlowTaskCurrentNode>  getCurrentNodeName(List<String> taskIds) {
+        return this.baseMapper.getFlowTaskCurrentNodeName(taskIds);
     }
 
 }

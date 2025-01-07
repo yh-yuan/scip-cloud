@@ -54,8 +54,8 @@ public class FlowTaskController{
      * @return
      */
     @ApiOperation("提交")
-    @PutMapping("/{id}")
-        public ActionResult submit(@RequestBody FlowModel flowModel, @PathVariable("id") String id) throws WorkFlowException {
+    @PostMapping("/Update/{id}")
+    public ActionResult submit(@RequestBody FlowModel flowModel, @PathVariable("id") String id) throws WorkFlowException {
         UserInfo userInfo = userProvider.get();
         flowModel.setUserInfo(userInfo);
         flowDynamicService.batchCreateOrUpdate(flowModel);

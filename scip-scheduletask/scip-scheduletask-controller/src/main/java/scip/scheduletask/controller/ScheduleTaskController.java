@@ -166,7 +166,7 @@ public class ScheduleTaskController {
      * @return
      */
     @ApiOperation("修改任务调度")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid TaskUpForm taskUpForm) {
         taskUpForm.setUserInfo(userProvider.get());
         JSONObject jsonObject = RestScheduleTaskUtil.update(id, taskUpForm);
@@ -180,7 +180,7 @@ public class ScheduleTaskController {
      * @return
      */
     @ApiOperation("删除任务")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         JSONObject jsonObject = RestScheduleTaskUtil.delete(id, userProvider.get());
         return JsonUtil.getJsonToBean(jsonObject, ActionResult.class);
@@ -193,7 +193,7 @@ public class ScheduleTaskController {
      * @return
      */
     @ApiOperation("停止任务调度")
-    @PutMapping("/{id}/Actions/Stop")
+    @PostMapping("/{id}/Actions/Stop")
     public ActionResult stop(@PathVariable("id") String id) {
         UpdateTaskModel updateTaskModel = new UpdateTaskModel();
         TimeTaskEntity entity = RestScheduleTaskUtil.getInfo(id, userProvider.get());
@@ -215,7 +215,7 @@ public class ScheduleTaskController {
      * @return
      */
     @ApiOperation("启动任务调度")
-    @PutMapping("/{id}/Actions/Enable")
+    @PostMapping("/{id}/Actions/Enable")
     public ActionResult enable(@PathVariable("id") String id) {
         UpdateTaskModel updateTaskModel = new UpdateTaskModel();
         TimeTaskEntity entity = RestScheduleTaskUtil.getInfo(id, userProvider.get());

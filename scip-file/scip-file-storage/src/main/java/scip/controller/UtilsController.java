@@ -9,6 +9,8 @@ import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.io.FileUtils;
 import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -52,9 +54,9 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Api(tags = "公共", value = "file")
+@RefreshScope
 @RestController
 public class UtilsController implements FileApi {
 
@@ -72,6 +74,20 @@ public class UtilsController implements FileApi {
     @Autowired
     private YozoUtils yozoUtils;
 
+    @Value("${config.AppVersion:}")
+    private String appVersion;
+
+    @Value("${config.UpdateType:}")
+    private String updateType;
+
+    @Value("${config.WgetUrl:}")
+    private String wgetUrl;
+
+    @Value("${config.AndroidUrl:}")
+    private String androidUrl;
+
+    @Value("${config.IOSUrl:}")
+    private String iosUrl;
     /**
      * 语言列表
      *
@@ -110,7 +126,7 @@ public class UtilsController implements FileApi {
     @NoDataSourceBind
     @ApiOperation("上传文件/图片")
     @PostMapping(value = "/Uploader/{type}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ActionResult uploader(@PathVariable("type") String type, @RequestPart("file") MultipartFile file) throws  IOException {
+    public ActionResult uploader(@PathVariable("type") String type, @RequestPart("file") MultipartFile file) throws IOException {
         String fileType = UpUtil.getFileType(file);
         //验证类型
         if (!OptimizeUtil.fileType(localPathConfig.getAllowUploadFileType(), fileType)) {
@@ -133,6 +149,10 @@ public class UtilsController implements FileApi {
         type = XSSEscape.escape(type);
         fileName = XSSEscape.escape(fileName);
         boolean exists = FileUploadUtils.exists(type, fileName);
+        if(!exists) {
+            type = "file";
+            exists = FileUploadUtils.exists(type, fileName);
+        }
         if (exists) {
             scip.base.vo.DownloadVO vo = DownloadVO.builder().name(fileName).url(UploaderUtil.uploaderFile(fileName + "#" + type)).build();
             return ActionResult.success(vo);
@@ -213,10 +233,10 @@ public class UtilsController implements FileApi {
                 //下载文件
                 byte[] bytes = FileUploadUtils.downloadFileByte(filePath, fileName, true);
                 FileDownloadUtil.downloadFile(bytes, fileName, null);
-            }else {
+            } else {
                 throw new RuntimeException("下载链接已失效");
             }
-        }else {
+        } else {
             throw new RuntimeException("下载链接已失效");
         }
     }
@@ -244,6 +264,19 @@ public class UtilsController implements FileApi {
         byte[] bytes = FileUploadUtils.downloadFileByte(filePath, fileName, false);
         FileDownloadUtil.flushImage(bytes);
     }
+
+    @NoDataSourceBind
+    @ApiOperation("获取图片")
+    @GetMapping("/Imageyw/{filePath}/{fileName}")
+    public void downLoadImgYW(@PathVariable("filePath") String filePath, @PathVariable("fileName") String fileName) {
+
+
+        String newPath = filePath.replace("_", "/") + "/";
+        // 下载文件
+        byte[] bytes = FileUploadUtils.downloadFileByte(newPath, fileName, false);
+        FileDownloadUtil.flushImage(bytes);
+    }
+
 
     /**
      * 获取IM聊天图片
@@ -288,7 +321,11 @@ public class UtilsController implements FileApi {
     public ActionResult getAppStartInfo(@PathVariable("appName") String appName) {
         appName = XSSEscape.escape(appName);
         JSONObject object = new JSONObject();
-        object.put("AppVersion", configValueUtil.getAppVersion());
+        object.put("AppVersion", appVersion);
+        object.put("updateType", updateType);
+        object.put("wgetUrl", wgetUrl);
+        object.put("androidUrl", androidUrl);
+        object.put("iosUrl", iosUrl);
         object.put("AppUpdateContent", configValueUtil.getAppUpdateContent());
         return ActionResult.success(object);
     }
@@ -302,7 +339,7 @@ public class UtilsController implements FileApi {
     @NoDataSourceBind
     @ApiOperation("获取图片")
     @GetMapping("/VisusalImg/{bivisualpath}/{type}/{fileName}")
-    public void downVisusalImg(@PathVariable("type") String type,@PathVariable("bivisualpath") String bivisualpath, @PathVariable("fileName") String fileName) {
+    public void downVisusalImg(@PathVariable("type") String type, @PathVariable("bivisualpath") String bivisualpath, @PathVariable("fileName") String fileName) {
         fileName = XSSEscape.escape(fileName);
         byte[] bytes = FileUploadUtils.downloadFileByte(getPath(FileTypeConstant.BIVISUALPATH) + type + "/", fileName, false);
         FileDownloadUtil.flushImage(bytes);
@@ -319,14 +356,14 @@ public class UtilsController implements FileApi {
         String path = getPath(FileTypeConstant.TEMPORARY);
         String filePath = XSSEscape.escapePath(path + identifier);
         List<File> chunkFiles = FileUtil.getFile(new File(FileUploadUtils.getLocalBasePath() + filePath));
-        List<Integer> existsChunk = chunkFiles.stream().filter(f->{
-            if(f.getName().endsWith(".tmp")){
+        List<Integer> existsChunk = chunkFiles.stream().filter(f -> {
+            if (f.getName().endsWith(".tmp")) {
                 FileUtils.deleteQuietly(f);
                 return false;
-            }else{
+            } else {
                 return true;
             }
-        }).map(f->Integer.parseInt(f.getName().replace(chunk.getIdentifier().concat("-"), ""))).collect(Collectors.toList());
+        }).map(f -> Integer.parseInt(f.getName().replace(chunk.getIdentifier().concat("-"), ""))).collect(Collectors.toList());
         ChunkRes chunkRes = ChunkRes.builder().merge(chunk.getTotalChunks().equals(existsChunk.size())).chunkNumbers(existsChunk).build();
         return ActionResult.success(chunkRes);
     }
@@ -365,10 +402,10 @@ public class UtilsController implements FileApi {
             }
             chunkRes.setMerge(chunk.getChunkNumber().equals(chunk.getTotalChunks()));
         } catch (Exception e) {
-            try{
+            try {
                 FileUtils.deleteQuietly(chunkTmpFile);
                 FileUtils.deleteQuietly(chunkFile);
-            }catch (Exception ee){
+            } catch (Exception ee) {
                 e.printStackTrace();
             }
             System.out.println("上传异常：" + e);
@@ -405,7 +442,7 @@ public class UtilsController implements FileApi {
             }
         } catch (Exception e) {
             System.out.println("合并分片失败:" + e);
-        }finally {
+        } finally {
             FileUtils.deleteQuietly(new File(filePath));
             FileUtils.deleteQuietly(new File(partFile));
         }
@@ -483,7 +520,11 @@ public class UtilsController implements FileApi {
         String fileNameAll = previewParams.getFileDownloadUrl();
         if (!StringUtil.isEmpty(fileNameAll)) {
             String[] data = fileNameAll.split("/");
-            type  = data.length > 4 ? data[4] : "";
+            if (data[2].equals("scipcor")) {
+                type = data[3];
+            } else {
+                type = data.length > 4 ? data[4] : "";
+            }
         }
 //        type = getPath(FileTypeConstant.ANNEXPIC);
         String url;
@@ -500,22 +541,17 @@ public class UtilsController implements FileApi {
             parameter.put("appId", new String[]{YozoParams.APP_ID});
             parameter.put("fileVersionId", new String[]{fileVersionId});
             String sign = yozoUtils.generateSign(YozoParams.APP_ID, YozoParams.APP_KEY, parameter).getData();
-            url = "http://eic.yozocloud.cn/api/view/file?fileVersionId="
-                    + fileVersionId
-                    + "&appId="
-                    + YozoParams.APP_ID
-                    + "&sign="
-                    + sign;
+            url = "http://eic.yozocloud.cn/api/view/file?fileVersionId=" + fileVersionId + "&appId=" + YozoParams.APP_ID + "&sign=" + sign;
         } else {
             if (FileUploadUtils.getDefaultPlatform().startsWith("local-plus")) {
                 url = YozoParams.scip_DOMAINS + "/api/file/filedownload/" + type + "/" + previewParams.getFileName();
             } else {
                 //图像格式
-                if ("pdf,jpg,gif,png,bmp,jpeg".contains(docType)){
+                if ("pdf,jpg,gif,png,bmp,jpeg".contains(docType)) {
                     String filePath = FilePathUtil.getFilePath(type) + fileName;
                     boolean b = FileUtil.fileIsFile(filePath);
-                    if (!b){
-                        FileUploadUtils.downLocal(FilePathUtil.getFilePath(type), FileUploadUtils.getLocalBasePath() + FilePathUtil.getFilePath(type),fileName);
+                    if (!b) {
+                        FileUploadUtils.downLocal(FilePathUtil.getFilePath(type), FileUploadUtils.getLocalBasePath() + FilePathUtil.getFilePath(type), fileName);
                     }
                     //url = YozoParams.scip_DOMAINS + "/api/file/filedownload/" + type + "/" + previewParams.getFileName();
                     //url =   localPathConfig.getMinioUrl()+url;
@@ -524,7 +560,7 @@ public class UtilsController implements FileApi {
                 } else {
                     FileDetail fileDetail = FileUploadUtils.getFileDetail(FilePathUtil.getFilePath(type), fileName, false);
                     url = FileUploadUtils.getDomain() + FileUploadUtils.getBucketName() + fileDetail.getPath() + fileDetail.getFilename();
-                    url =   localPathConfig.getMinioUrl()+url;
+                    url = localPathConfig.getMinioUrl() + url;
                 }
             }
             //encode编码
@@ -595,8 +631,8 @@ public class UtilsController implements FileApi {
             vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/annex/", fileName));
         } else if ("annexpic".equalsIgnoreCase(type)) {
             vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/annexpic/", fileName));
-        }else  {
-            vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/"+type.toLowerCase()+"/", fileName));
+        } else {
+            vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/" + type.toLowerCase() + "/", fileName));
         }
 
         //上传到永中

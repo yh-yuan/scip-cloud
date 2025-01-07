@@ -8,7 +8,6 @@ import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import com.alibaba.nacos.api.naming.pojo.ListView;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
@@ -21,7 +20,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
-import org.springframework.util.StringUtils;
 import scip.base.entity.BaseDeploymentlog;
 import scip.base.entity.BaseTenantResource;
 import scip.base.entity.ConfModel;
@@ -70,7 +68,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
         String online = "on"; // 服务上下线状态
         ServModel onlineModel = new ServModel();
         //记录日志
-        String taskId = saveMainLogTable("0", null,"1");
+        String taskId = saveMainLogTable("0", null,"1", id);
         //获取资源信息
         BaseTenantResource tenantResource = RegistryUtil.getResource(id,taskId);
         BaseDeploymentlog changeResourceName = new BaseDeploymentlog();
@@ -451,7 +449,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
             return result;
         }
         //记录日志
-        String taskId = saveMainLogTable("0", null,"2");
+        String taskId = saveMainLogTable("0", null,"2", confModel.getId());
         BaseTenantResource tenantResource = RegistryUtil.getResource(confModel.getId(),taskId);
         BaseDeploymentlog changeResourceName = new BaseDeploymentlog();
         changeResourceName.setId(taskId);
@@ -502,7 +500,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
      * @param type 操作类型，用于区分不同的操作性质，比如部署、更新、回滚等。
      * @return 生成的任务ID，用于唯一标识此次操作。
      */
-    public String saveMainLogTable(String status, String remark, String type) {
+    public String saveMainLogTable(String status, String remark, String type, String resourceId) {
         String taskId = RandomUtil.uuId();
         BaseDeploymentlog entity=new BaseDeploymentlog();
         entity.setId(taskId);
@@ -511,6 +509,7 @@ public class BaseTenantResourceServiceImpl extends ServiceImpl<BaseTenantResourc
         entity.setReturnStatus(status);
         entity.setRemark(remark);
         entity.setType(type);
+        entity.setResourceId(resourceId);
         baseDeploymentlogService.save(entity);
         return taskId;
     }

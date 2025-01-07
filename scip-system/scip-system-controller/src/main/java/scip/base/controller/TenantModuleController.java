@@ -220,7 +220,7 @@ public class TenantModuleController implements TenantModuleApi {
      * @return ignore
      */
     @ApiOperation("更新系统功能")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ModuleUpForm moduleUpForm) {
         ModuleEntity entity = JsonUtil.getJsonToBean(moduleUpForm, ModuleEntity.class);
         //判断如果是目录则不能修改类型
@@ -266,7 +266,7 @@ public class TenantModuleController implements TenantModuleApi {
      * @return ignore
      */
     @ApiOperation("删除系统功能")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ModuleEntity entity = moduleService.getInfo(id);
         if (entity != null) {
@@ -287,7 +287,7 @@ public class TenantModuleController implements TenantModuleApi {
      * @return ignore
      */
     @ApiOperation("更新菜单状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         ModuleEntity entity = moduleService.getInfo(id);
         if (entity != null) {

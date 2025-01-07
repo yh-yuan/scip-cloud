@@ -640,7 +640,7 @@ public class TenantUserController {
      */
     @UserPermission
     @ApiOperation("修改用户")
-    @PutMapping("/User/{id}/{tenantId}")
+    @PostMapping("/User/{id}/{tenantId}")
     public ActionResult<String> update(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId, @RequestBody @Valid UserUpForm userUpForm) throws Exception {
 //        return userApi.updateForTenant(id, tenantId, userUpForm);
         UserEntity entity = JsonUtil.getJsonToBean(userUpForm, UserEntity.class);
@@ -728,7 +728,7 @@ public class TenantUserController {
      */
     @UserPermission
     @ApiOperation("删除用户")
-    @DeleteMapping("/User/{id}/{tenantId}")
+    @GetMapping("/User/{id}/{tenantId}")
     public ActionResult<String> deleteForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) {
 //        return userApi.deleteForTenant(id, tenantId);
         UserEntity entity = userService.getInfoForTenantId(id, tenantId);
@@ -855,7 +855,7 @@ public class TenantUserController {
      */
     @UserPermission
     @ApiOperation("解绑")
-    @DeleteMapping("/socials/{id}/{tenantId}")
+    @GetMapping("/socials/{id}/{tenantId}")
     public ActionResult deleteSocials(@RequestParam(value = "userId", required = false) String userId, @PathVariable("id") String id, @PathVariable("tenantId") String tenantId) {
         SocialsUserEntity byId = socialsUserService.getById(id);
         if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
@@ -949,7 +949,7 @@ public class TenantUserController {
      * @return ignore
      */
     @ApiOperation("更新用户状态")
-    @PutMapping("/User/{id}/{tenantId}/Actions/State")
+    @PostMapping("/User/{id}/{tenantId}/Actions/State")
     public ActionResult<String> disable(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) throws Exception {
         UserEntity entity = userService.getInfoForTenantId(id, tenantId);
         if (entity != null) {
@@ -981,7 +981,7 @@ public class TenantUserController {
      * @return ignore
      */
     @ApiOperation("解除锁定")
-    @PutMapping("/User/{id}/{tenantId}/Actions/unlock")
+    @PostMapping("/User/{id}/{tenantId}/Actions/unlock")
     public ActionResult<String> unlock(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) throws Exception {
         UserEntity entity = userService.getInfoForTenantId(id, tenantId);
         if (entity != null) {

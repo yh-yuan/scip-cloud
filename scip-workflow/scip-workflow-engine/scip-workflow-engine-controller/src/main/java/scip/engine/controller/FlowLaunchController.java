@@ -74,7 +74,7 @@ public class FlowLaunchController {
      * @return
      */
     @ApiOperation("删除流程发起")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) throws WorkFlowException {
         FlowTaskEntity entity = flowTaskService.getInfo(id);
         if (entity != null) {
@@ -117,7 +117,7 @@ public class FlowLaunchController {
      * @return
      */
     @ApiOperation("撤回流程发起")
-    @PutMapping("/{id}/Actions/Withdraw")
+    @PostMapping("/{id}/Actions/Withdraw")
     public ActionResult revoke(@PathVariable("id") String id, @RequestBody FlowModel flowModel) throws WorkFlowException {
         FlowTaskEntity flowTaskEntity = flowTaskService.getInfo(id);
         if(StringUtil.isNotEmpty(flowTaskEntity.getParentId())&&!"0".equals(flowTaskEntity.getParentId())){

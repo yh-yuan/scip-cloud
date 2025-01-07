@@ -1,5 +1,6 @@
 package scip.base.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import scip.base.vo.DownloadVO;
 import scip.base.vo.ListVO;
 import scip.emnus.ModuleTypeEnum;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.util.FileUtil;
 import scip.util.JsonUtil;
 import scip.util.StringUtil;
@@ -29,10 +31,7 @@ import scip.util.treeutil.TreeDotUtils;
 import scip.util.type.StringNumber;
 
 import javax.validation.Valid;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -273,7 +272,7 @@ public class DictionaryDataController implements DictionaryDataApi {
      * @return
      */
     @ApiOperation("修改数据字典")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DictionaryDataUpForm dictionaryDataUpForm) {
         DictionaryDataEntity entity = JsonUtil.getJsonToBean(dictionaryDataUpForm, DictionaryDataEntity.class);
         if (dictionaryDataService.isExistByFullName(entity.getDictionaryTypeId(), entity.getFullName(), id)) {
@@ -297,7 +296,7 @@ public class DictionaryDataController implements DictionaryDataApi {
      * @return
      */
     @ApiOperation("删除数据字典")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         DictionaryDataEntity entity = dictionaryDataService.getInfo(id);
         if (entity != null) {
@@ -317,7 +316,7 @@ public class DictionaryDataController implements DictionaryDataApi {
      * @return
      */
     @ApiOperation("更新字典状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult update(@PathVariable("id") String id) {
         DictionaryDataEntity entity = dictionaryDataService.getInfo(id);
         if (entity != null) {
@@ -425,6 +424,7 @@ public class DictionaryDataController implements DictionaryDataApi {
      */
     @Override
     @GetMapping("/getInfo/{id}/{tenantId}")
+    @IgnoreTenant
     public DictionaryDataEntity getInfo(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) {
         return dictionaryDataService.getInfoForTenant(id, tenantId);
     }
@@ -496,6 +496,7 @@ public class DictionaryDataController implements DictionaryDataApi {
      * @return
      */
     @Override
+    @IgnoreTenant
     public List<DictionaryDataEntity> getListByTypeDataCodeForTenant(String dictionaryTypeId, String tenantId) {
         DictionaryTypeEntity dictionaryTypeEntity = dictionaryTypeService.getInfoByEnCodeForTenant(dictionaryTypeId, tenantId);
         List<DictionaryDataEntity> list = null;
@@ -513,6 +514,7 @@ public class DictionaryDataController implements DictionaryDataApi {
      */
     @Override
     @GetMapping("/allBindDictionary")
+    @IgnoreTenant
     public ListVO<Map<String, Object>> allBindDictionary(String tenantId) {
         List<DictionaryTypeEntity> dictionaryTypeList = dictionaryTypeService.getList(tenantId);
         List<Map<String, Object>> list = new ArrayList<>();
@@ -529,7 +531,7 @@ public class DictionaryDataController implements DictionaryDataApi {
                     selectList.add(ht);
                 }
                 //==============转换树
-                List<SumTree<DictionaryDataAllModel>> list1 = scip.util.treeutil.TreeDotUtils.convertListToTreeDot(JsonUtil.getJsonToList(selectList, DictionaryDataAllModel.class));
+                List<SumTree<DictionaryDataAllModel>> list1 = TreeDotUtils.convertListToTreeDot(JsonUtil.getJsonToList(selectList, DictionaryDataAllModel.class));
                 List<DictionaryDataAllVO> list2 = JsonUtil.getJsonToList(list1, DictionaryDataAllVO.class);
                 //==============
                 Map<String, Object> ht_item = new HashMap<>();
@@ -567,4 +569,50 @@ public class DictionaryDataController implements DictionaryDataApi {
         List<DictionaryDataEntity> dictionaryDataEntities = dictionaryDataService.selectInfoByIds(dictionaryDataVO.getIds());
         return dictionaryDataEntities;
     }
+
+    @Override
+    @GetMapping("/selectByDicCode/{typeCode}/{dataCode}")
+    @ResponseBody
+    public DictionaryDataEntity selectByDicCode(@PathVariable("typeCode") String typeCode, @PathVariable("dataCode") String dataCode) {
+        DictionaryDataEntity result = new DictionaryDataEntity();
+        LambdaQueryWrapper<DictionaryTypeEntity> queryType = new LambdaQueryWrapper<>();
+        queryType.eq(DictionaryTypeEntity::getEnCode, typeCode);
+        List<DictionaryTypeEntity> typeList = dictionaryTypeService.list(queryType);
+        if (typeList.size() > 0) {
+            LambdaQueryWrapper<DictionaryDataEntity> queryData = new LambdaQueryWrapper<>();
+            queryData.eq(DictionaryDataEntity::getDictionaryTypeId, typeList.get(0).getId());
+            queryData.eq(DictionaryDataEntity::getEnCode, dataCode);
+            queryData.eq(DictionaryDataEntity::getEnabledMark, 1);
+            List<DictionaryDataEntity> dataList = dictionaryDataService.list(queryData);
+            if (dataList.size() > 0) {
+                return dataList.get(0);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 根据字典类型编码获取字典数据列表
+     *
+     * @param typeCode 字典类型编码
+     * @return
+     */
+    @Override
+    @GetMapping("/selectByDicCode/{typeCode}")
+    @ResponseBody
+    public List<DictionaryDataEntity> selectByTypeCode(@PathVariable("typeCode") String typeCode) {
+        List<DictionaryDataEntity> result = new ArrayList<>();
+        LambdaQueryWrapper<DictionaryTypeEntity> queryType = new LambdaQueryWrapper<>();
+        queryType.eq(DictionaryTypeEntity::getEnCode, typeCode);
+        List<DictionaryTypeEntity> typeList = dictionaryTypeService.list(queryType);
+        if (typeList != null && !typeList.isEmpty()) {
+            LambdaQueryWrapper<DictionaryDataEntity> queryData = new LambdaQueryWrapper<>();
+            queryData.eq(DictionaryDataEntity::getDictionaryTypeId, typeList.get(0).getId());
+            queryData.eq(DictionaryDataEntity::getEnabledMark, 1);
+            result = dictionaryDataService.list(queryData);
+
+        }
+        return result;
+    }
+
 }

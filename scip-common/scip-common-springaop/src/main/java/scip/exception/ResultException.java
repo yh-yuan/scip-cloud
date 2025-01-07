@@ -261,10 +261,11 @@ public class ResultException {
             entity.setIpAddress(IpUtil.getIpAddr());
             entity.setCreatorTime(new Date());
             entity.setPlatForm(ServletUtil.getUserAgent());
+            entity.setTenantId(userInfo.getTenantId());
             if (configValueUtil.isMultiTenancy() && StringUtil.isEmpty(DataSourceContextHolder.getDatasourceId()) && !userInfo.getIsAdministrator()) {
                 log.error("请求异常， 无登陆租户：" + ReflectionUtil.toString(entity), e);
             } else {
-//                logProvider.writeLogRequest(entity);
+                logProvider.writeLogRequest(entity);
                 producerTemplate.asyncSendBody("direct:exception-log", JSON.toJSONString(entity));
             }
         } catch (Exception g) {

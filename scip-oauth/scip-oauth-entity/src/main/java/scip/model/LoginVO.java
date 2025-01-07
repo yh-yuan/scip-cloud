@@ -17,4 +17,6 @@ public class LoginVO {
     private String clientId;
     @ApiModelProperty(value = "应用秘钥")
     private String clientSecret;
+    @ApiModelProperty(value = "单点登录目标Uri")
+    private String targetUri;
 }

@@ -323,7 +323,7 @@ public class OnlinePublicUtils {
 			s2 = String.join(";", addList);
 		} else if (OnlinePublicUtils.getMultiple(String.valueOf(modelData), MultipleControlEnum.MULTIPLE_JSON_ONE.getMultipleChar())) {
 			List<String> modelDataList = JsonUtil.getJsonToList(String.valueOf(modelData), String.class);
-			modelDataList = modelDataList.stream().map(s -> String.valueOf(redisMap.get(s))).collect(Collectors.toList());
+			modelDataList = modelDataList.stream().map(s ->StringUtil.isNotEmpty( String.valueOf(redisMap.get(s)))?String.valueOf(redisMap.get(s)):"-").collect(Collectors.toList());
 			s2 = String.join(Separator, modelDataList);
 		} else {
 			String[] modelDatas = String.valueOf(modelData).split(",");

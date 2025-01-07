@@ -208,7 +208,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @return
      */
     @ApiOperation("设置/更新功能权限")
-    @PutMapping("/Model/{itemId}")
+    @PostMapping("/Model/{itemId}")
     public ActionResult save(@PathVariable("itemId") String itemId, @RequestBody SaveAuthForm saveAuthForm) {
         authorizeService.saveAuth(itemId, saveAuthForm);
         return ActionResult.success(MsgCode.SU005.get());
@@ -223,7 +223,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      */
     @OrganizeAdminIsTrator
     @ApiOperation("保存权限")
-    @PutMapping("/Data/{objectId}")
+    @PostMapping("/Data/{objectId}")
     public ActionResult save(@PathVariable("objectId") String objectId, @RequestBody AuthorizeDataUpForm authorizeDataUpForm) throws Exception {
         authorizeService.save(objectId, authorizeDataUpForm);
         return ActionResult.success(MsgCode.SU005.get());
@@ -267,7 +267,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @return
      */
     @ApiOperation("配置模块列表展示字段")
-    @PutMapping("/SetColumnsByModuleId")
+    @PostMapping("/SetColumnsByModuleId")
     public ActionResult setColumnsByModuleId(@RequestBody ColumnsPurviewUpForm columnsPurviewUpForm) {
         ColumnsPurviewEntity entity = JsonUtil.getJsonToBean(columnsPurviewUpForm, ColumnsPurviewEntity.class);
         columnsPurviewService.update(columnsPurviewUpForm.getModuleId(), entity);
@@ -1016,7 +1016,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @return
      */
     @Override
-    @DeleteMapping("/remove")
+    @GetMapping("/remove")
     public void remove(QueryWrapper<AuthorizeEntity> queryWrapper) {
         authorizeService.remove(queryWrapper);
     }
@@ -1157,7 +1157,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @return
      */
     @ApiOperation("修改字典分类")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DictionaryTypeUpForm dictionaryTypeUpForm){
         return dictionaryTypeApi.update(id,dictionaryTypeUpForm);
     }
@@ -1170,7 +1170,7 @@ public class TenantAuthorizeController implements TenantAuthorizeApi {
      * @return
      */
     @ApiOperation("删除字典分类")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     ActionResult delete(@PathVariable("id") String id){
         return dictionaryTypeApi.delete(id);
     }

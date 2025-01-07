@@ -3,21 +3,25 @@ package scip.engine.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import scip.base.UserInfo;
+import scip.constant.MsgCode;
 import scip.engine.entity.FlowDelegateEntity;
 import scip.engine.entity.FlowTaskOperatorEntity;
 import scip.engine.enums.FlowNodeEnum;
-import scip.engine.util.FlowNature;
-import scip.base.UserInfo;
-import scip.constant.MsgCode;
 import scip.engine.mapper.FlowTaskOperatorMapper;
+import scip.engine.model.flowengine.FlowTaskOperatorVO;
 import scip.engine.service.FlowDelegateService;
 import scip.engine.service.FlowTaskOperatorService;
+import scip.engine.service.FlowTaskService;
+import scip.engine.util.FlowNature;
 import scip.exception.WorkFlowException;
 import scip.util.UserProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -31,6 +35,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class FlowTaskOperatorServiceImpl extends ServiceImpl<FlowTaskOperatorMapper, FlowTaskOperatorEntity> implements FlowTaskOperatorService {
+
+    @Autowired
+    private FlowTaskService flowTaskService;
 
     @Autowired
     private UserProvider userProvider;
@@ -195,4 +202,27 @@ public class FlowTaskOperatorServiceImpl extends ServiceImpl<FlowTaskOperatorMap
         queryWrapper.lambda().eq(FlowTaskOperatorEntity::getTaskId, taskId);
         return list(queryWrapper);
     }
+
+    @Override
+    public List<FlowTaskOperatorVO> getListByUserIdAndFlowCodes(String userId, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap) {
+        return flowTaskService.getListByUserIdAndFlowCodes(userId, keyword, flowCodes);
+    }
+
+    @Override
+    public List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap) {
+        return flowTaskService.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, keyword, flowCodes);
+    }
+
+    @Override
+    public Integer getToDoNumberByUserIdAndFlowCodes(String userId, Collection<String> flowCodes, Map<String, Boolean> operatorMap) {
+        List<String> operatorIds = flowTaskService.getToDoIdsByUserIdAndFlowCodes(userId, flowCodes);
+//        int count = 0;
+//        for(String id : operatorIds) {
+//            if(operatorMap.getOrDefault(id, false)) {
+//                count++;
+//            }
+//        }
+        return operatorIds.size();
+    }
+
 }

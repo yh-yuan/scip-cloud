@@ -17,9 +17,12 @@ import scip.base.vo.ListVO;
 import scip.base.vo.PaginationVO;
 import scip.constant.MsgCode;
 import scip.permission.OrganizeAdminTratorApi;
+import scip.permission.RoleApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.OrganizeAdministratorEntity;
 import scip.permission.entity.OrganizeEntity;
+import scip.permission.entity.RoleEntity;
+import scip.permission.model.organize.OrganizeModel;
 import scip.permission.model.organizeadministrator.OrganizeAdminIsTratorCrForm;
 import scip.permission.model.organizeadministrator.OrganizeAdministratorCrModel;
 import scip.permission.model.organizeadministrator.OrganizeAdministratorListVo;
@@ -34,10 +37,7 @@ import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
 
 import javax.validation.Valid;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 
@@ -62,6 +62,8 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 	private OrganizeService organizeService;
 	@Autowired
 	private UserProvider userProvider;
+	@Autowired
+	private RoleApi roleApi;
 
 	@ApiOperation("获取分级管理员列表")
 	@GetMapping
@@ -160,7 +162,8 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 					if (vo.getThisLayerDelete() != null && (vo.getThisLayerDelete() == 2 || vo.getThisLayerDelete() == 1)) {
 						vo.setThisLayerDelete(1);
 					}
-				} else if (vo.getThisLayerSelect() == null || vo.getThisLayerSelect() == 0 || vo.getThisLayerSelect() == 3) {
+				}
+				else if (vo.getThisLayerSelect() == null || vo.getThisLayerSelect() == 0 || vo.getThisLayerSelect() == 3) {
 					vo.setThisLayerSelect(0);
 					vo.setThisLayerAdd(0);
 					vo.setThisLayerEdit(0);
@@ -177,13 +180,18 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 					if (vo.getSubLayerDelete() != null && (vo.getSubLayerDelete() == 2 || vo.getSubLayerDelete() == 1)) {
 						vo.setSubLayerDelete(1);
 					}
-				} else if (vo.getSubLayerSelect() == null || vo.getSubLayerSelect() == 0 || vo.getSubLayerSelect() == 3) {
+				}
+				else if (vo.getSubLayerSelect() == null || vo.getSubLayerSelect() == 0 || vo.getSubLayerSelect() == 3) {
 					vo.setSubLayerSelect(0);
 					vo.setSubLayerAdd(0);
 					vo.setSubLayerEdit(0);
 					vo.setSubLayerDelete(0);
 				}
-				list.add(vo);
+		     	Boolean thisLayer=	vo.getThisLayerAdd()==0 && vo.getThisLayerDelete()==0&& vo.getThisLayerEdit()==0&& vo.getThisLayerSelect()==0;
+				Boolean subLayer=	vo.getSubLayerAdd()==0 && vo.getSubLayerEdit()==0&& vo.getSubLayerSelect()==0&& vo.getSubLayerDelete()==0;
+				if(!thisLayer&&!subLayer) {
+					list.add(vo);
+				}
 				getOrganizeAdminIsTratorModel(list, t.getChildren());
 			});
 		}
@@ -196,7 +204,7 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 	 * @return
 	 */
 	@ApiOperation("删除二级管理员")
-	@DeleteMapping("/{id}")
+	@GetMapping("/Delete/{id}")
 	public ActionResult delete(@PathVariable("id") String userId) {
 		organizeAdminIsTratorService.deleteByUserId(userId);
 		return ActionResult.success(MsgCode.SU003.get());
@@ -215,7 +223,15 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 		// 获取所有组织
 		List<OrganizeAdministratorSelectorModel> selectorModels = JsonUtil.getJsonToList(organizeList, OrganizeAdministratorSelectorModel.class);
 		boolean isAdministrator = userProvider.get().getIsAdministrator();
-		if (isAdministrator) {
+		Boolean isTenantAdmin =false;
+	   List<String> roleIds =	userProvider.get().getRoleIds();
+	   if(Objects.nonNull(roleIds)&&roleIds.size()>0) {
+		   List<RoleEntity> roleEntityList = roleApi.getListByIds(roleIds);
+		   if(Objects.nonNull(roleEntityList)&&roleEntityList.size()>0) {
+			   isTenantAdmin = roleEntityList.stream().anyMatch(v -> v.getEnCode().equals("TENANTADMIN"));
+		   }
+	   }
+		if (isAdministrator||isTenantAdmin) {
 			selectorModels.forEach(t -> {
 				// 设置组织id
 				t.setOrganizeId(t.getId());
@@ -228,7 +244,8 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 				t.setSubLayerDelete(0);
 				t.setSubLayerSelect(0);
 			});
-		} else {
+		}
+		else {
 			List<OrganizeAdministratorEntity> organizeAdministratorEntity = organizeAdminIsTratorService.getOrganizeAdministratorEntity(UserProvider.getLoginUserId());
 			List<OrganizeAdministratorEntity> organizeAdministratorEntitys = new ArrayList<>(organizeAdministratorEntity);
 			// 处理子组织权限
@@ -318,8 +335,9 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 			List<OrganizeAdministratorEntity> organizeAdministratorEntity = organizeAdminIsTratorService.getOrganizeAdministratorEntity(userId);
 			// 处理子组织字段
 			List<OrganizeAdministratorSelectorModel> finalSelectorModels3 = selectorModels;
+			Boolean finalIsTenantAdmin = isTenantAdmin;
 			organizeAdministratorEntity.forEach(t -> {
-				if (!isAdministrator) {
+				if (!isAdministrator&&!finalIsTenantAdmin) {
 					if (t.getSubLayerSelect() != null && t.getSubLayerSelect() == 1) {
 						// 得到组织id
 						List<String> underOrganizations = organizeService.getUnderOrganizations(t.getOrganizeId());
@@ -766,6 +784,12 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 		// 判断断层有没有上下级关系
 		List<OrganizeAdministratorSelectorModel> finalSelectorModels2 = new ArrayList<>(selectorModels);
 
+	    List<OrganizeModel> organizes = 	JsonUtil
+				.getJsonToList(organizeList, OrganizeModel.class);
+		Map<String, OrganizeModel> organizeModelMap = new HashMap<>();
+		organizes.forEach(x -> {
+			organizeModelMap.put(x.getId(), x);
+		});
 
 		selectorModels.forEach(t -> {
 			if (StringUtil.isNotEmpty(t.getOrganizeIdTree())) {
@@ -779,7 +803,7 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 						t.setParentId(organizeEntity1.getId());
 						String[] split1 = t.getOrganizeIdTree().split(organizeEntity1.getId());
 						if (split1.length > 1) {
-							t.setFullName(organizeService.getFullNameByOrgIdTree(split1[1], "/"));
+							t.setFullName(organizeService.getFullNameByOrgIdTree(split1[1], "/",organizeModelMap));
 						}
 						break;
 					}
@@ -790,7 +814,7 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 		List<SumTree<OrganizeAdministratorSelectorModel>> trees = TreeDotUtils.convertListToTreeDot(selectorModels);
 		List<OrganizeAdministratorSelectorVO> listVO = JsonUtil.getJsonToList(trees, OrganizeAdministratorSelectorVO.class);
 		listVO.forEach(t -> {
-			t.setFullName(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/"));
+			t.setFullName(organizeService.getFullNameByOrgIdTree(t.getOrganizeIdTree(), "/",organizeModelMap));
 		});
 		ListVO<OrganizeAdministratorSelectorVO> vo = new ListVO<>();
 		vo.setList(listVO);
@@ -854,7 +878,7 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 //	 */
 //	@OrganizeAdminIsTrator
 //	@ApiOperation("更新机构分级管理")
-//	@PutMapping("/{organizeId}")
+//	@PostMapping("/{organizeId}")
 //	public ActionResult update(@PathVariable("organizeId") String organizeId, @RequestBody @Valid OrganizeAdminIsTratorCrForm organizeAdminIsTratorCrForm) {
 //
 //		OrganizeAdministratorEntity entity = JsonUtil.getJsonToBean(organizeAdminIsTratorCrForm, OrganizeAdministratorEntity.class);
@@ -881,7 +905,7 @@ public class OrganizeAdministratorController  implements OrganizeAdminTratorApi 
 //	 * @return
 //	 */
 //	@ApiOperation("删除机构分级管理")
-//	@DeleteMapping("/{id}")
+//	@GetMapping("/Delete/{id}")
 //	public ActionResult delete(@PathVariable("id") String id) {
 //		OrganizeAdministratorEntity organizeAdminIsTratorEntity = organizeAdminIsTratorService.getInfoByOrganizeId(id);
 //		if (organizeAdminIsTratorEntity != null) {

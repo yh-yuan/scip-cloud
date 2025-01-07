@@ -52,7 +52,7 @@ public interface TenantAuthorizeApi {
      * @param queryWrapper
      * @return
      */
-    @DeleteMapping("/remove")
+    @GetMapping("/remove")
     void remove(QueryWrapper<AuthorizeEntity> queryWrapper);
 
     /**

@@ -87,7 +87,7 @@
 //     * @return
 //     */
 //    @ApiOperation("删除数据备份")
-//    @DeleteMapping("/{id}")
+//    @GetMapping("/Delete/{id}")
 //    public ActionResult delete(@PathVariable("id") String id) throws DataException {
 //        DbBackupEntity entity = dbBackupService.getInfo(id);
 //        if (entity != null) {

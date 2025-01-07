@@ -1,8 +1,11 @@
 package scip.engine.service.impl;
 
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import scip.base.UserInfo;
 import scip.engine.entity.FlowFormDataEntity;
 import scip.engine.entity.FlowTemplateEntity;
 import scip.engine.entity.FlowTemplateJsonEntity;
@@ -10,20 +13,16 @@ import scip.engine.enums.FlowStatusEnum;
 import scip.engine.model.flowbefore.FlowTemplateAllModel;
 import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowengine.shuntjson.childnode.ChildNode;
-import scip.engine.service.ScipFlowFormDataService;
-import scip.engine.util.FlowTaskUtil;
-import scip.base.UserInfo;
 import scip.engine.service.FlowDynamicService;
 import scip.engine.service.FlowTaskNewService;
+import scip.engine.service.ScipFlowFormDataService;
+import scip.engine.util.FlowTaskUtil;
 import scip.engine.util.ServiceAllUtil;
 import scip.exception.WorkFlowException;
 import scip.permission.entity.UserEntity;
 import scip.util.JsonUtil;
 import scip.util.RandomUtil;
 import scip.util.StringUtil;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
@@ -80,21 +79,27 @@ public class FlowDynamicServiceImpl implements FlowDynamicService {
         String processId = flowModel.getProcessId();
         Map<String, Object> formData = flowModel.getFormData();
         //todo 调用表单保存数据
-        /**
-         * scip 表单保存
-         */
 
-        FlowFormDataEntity flowFormDataEntity = flowFormDataEntityFactory(flowModel.getId(), formId, formData);
-        flowFormDataService.create(flowFormDataEntity);
 
-        if(flowModel.getId() != null && flowModel.equals("") == false) {
-            this.flowTask(flowModel, FlowStatusEnum.submit, formId);
+        if(StringUtil.isNotEmpty(flowModel.getId())) {
+            serviceUtil.createOrUpdateDelegateUser(formId, processId, formData, serviceUtil.getUserInfo(flowModel.getUserId()));
+            FlowStatusEnum statusEnum = FlowStatusEnum.submit.getMessage().equals(flowModel.getStatus()) ? FlowStatusEnum.submit :
+                    FlowStatusEnum.save.getMessage().equals(flowModel.getStatus()) ? FlowStatusEnum.save : FlowStatusEnum.none;
+            this.flowTask(flowModel, statusEnum, formId);
         } else {
             serviceUtil.createOrUpdateDelegateUser(formId, processId, formData, serviceUtil.getUserInfo(flowModel.getUserId()));
             FlowStatusEnum statusEnum = FlowStatusEnum.submit.getMessage().equals(flowModel.getStatus()) ? FlowStatusEnum.submit :
-                    template.getType() == 0 ? FlowStatusEnum.save : FlowStatusEnum.none;
+                    FlowStatusEnum.save.getMessage().equals(flowModel.getStatus()) ? FlowStatusEnum.save : FlowStatusEnum.none;
+            flowModel.setId(processId);
             this.flowTask(flowModel, statusEnum, formId);
         }
+
+        /**
+         * scip 表单保存
+         */
+        FlowFormDataEntity flowFormDataEntity = flowFormDataEntityFactory(flowModel.getId(), formId, formData);
+        flowFormDataService.create(flowFormDataEntity);
+
     }
 
     @Override

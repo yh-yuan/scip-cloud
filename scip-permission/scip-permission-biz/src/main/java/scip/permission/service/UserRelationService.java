@@ -25,6 +25,7 @@ public interface UserRelationService extends IService<UserRelationEntity> {
      * @return
      */
     List<UserRelationEntity> getListByUserId(String userId);
+
     List<UserRelationEntity> getListByUserIdForTenant(String userId,String tenantId);
     List<UserRelationEntity> getListByUserIdAllForTenant(List<String> userId,String tenantId);
 
@@ -188,11 +189,19 @@ public interface UserRelationService extends IService<UserRelationEntity> {
     List<UserRelationEntity> getListByOrgId(List<String> orgIdList);
 
     /**
-     * 判断组织下有哪些人
+     * 判断组织下人员
      *
      * @param objectId 对象主键 objectType 对象类型
      * @return
      */
     List<UserRelationEntity> getListByObjectTypeId(String objectId, String objectType);
+
+    /**
+     * 判断组织下人员
+     *
+     * @param objectId 对象主键 objectType 对象类型 tenantId 租户ID
+     * @return
+     */
+    List<UserRelationEntity> getObjectListByTenantId(String objectId, String objectType, String tenantId);
 
 }

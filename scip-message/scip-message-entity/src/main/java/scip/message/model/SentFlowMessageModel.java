@@ -1,14 +1,12 @@
 package scip.message.model;
 
-import scip.base.UserInfo;
-import scip.base.entity.MessageTemplateEntity;
-import scip.message.entity.SendConfigTemplateEntity;
 import lombok.Data;
+import scip.base.UserInfo;
+import scip.message.entity.SendConfigTemplateEntity;
 
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 发送消息

@@ -29,6 +29,9 @@ public interface SynThirdInfoApi {
      */
     @GetMapping("/getInfoBySysObjId/{thirdType}/{dataType}/{id}")
     SynThirdInfoEntity getInfoBySysObjId(@PathVariable("thirdType") String thirdType,@PathVariable("dataType") String dataType,@PathVariable("id") String id, @RequestParam("tenantId") String tenantId, @RequestParam("dbName") String dbName, @RequestParam("isAssign") boolean isAssign);
+    @GetMapping("/getInfoByThirdObjIdByTenant")
+    SynThirdInfoEntity getInfoByThirdObjIdByTenant(@RequestParam("thirdType") String thirdType,@RequestParam("dataType") String dataType,@RequestParam("id") String id, @RequestParam("tenantId") String tenantId);
+
 
     /**
      * 同步用户到企业微信

@@ -139,7 +139,7 @@ public class MessageMonitorController {
      *
      * @return
      */
-    @DeleteMapping("/batchRemove")
+    @GetMapping("/batchRemove")
     @Transactional
     public ActionResult batchRemove(@RequestBody MsgDelForm msgDelForm) {
         boolean flag = messageMonitorService.delete(msgDelForm.getIds());
@@ -156,7 +156,7 @@ public class MessageMonitorController {
      * @return
      */
     @ApiOperation("一键清空消息监控记录")
-    @DeleteMapping("/empty")
+    @GetMapping("/empty")
     public ActionResult deleteHandelLog() {
         messageMonitorService.emptyMonitor();
         return ActionResult.success(MsgCode.SU005.get());
@@ -210,7 +210,7 @@ public class MessageMonitorController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         MessageMonitorEntity entity = messageMonitorService.getInfo(id);

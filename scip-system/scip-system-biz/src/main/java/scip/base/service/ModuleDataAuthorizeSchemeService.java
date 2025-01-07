@@ -107,4 +107,11 @@ public interface ModuleDataAuthorizeSchemeService extends IService<ModuleDataAut
      * @return
      */
     Boolean isExistAllData(String moduleId);
+
+    /**
+     * 临时解决移动端数据权限bug
+     * @param moduleId
+     * @return
+     */
+    String getMenuIdForApp(String moduleId);
 }

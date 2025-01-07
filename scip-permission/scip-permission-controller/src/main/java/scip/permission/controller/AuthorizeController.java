@@ -16,6 +16,7 @@ import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
 import scip.constant.MsgCode;
+import scip.intercept.IgnoreTenant;
 import scip.permission.AuthorizeApi;
 import scip.permission.constant.AuthorizeConst;
 import scip.permission.entity.*;
@@ -237,7 +238,7 @@ public class AuthorizeController implements AuthorizeApi {
      * @return
      */
     @ApiOperation("设置/更新功能权限")
-    @PutMapping("/Model/{itemId}")
+    @PostMapping("/Model/Update/{itemId}")
     public ActionResult save(@PathVariable("itemId") String itemId, @RequestBody SaveAuthForm saveAuthForm) {
         authorizeService.saveAuth(itemId, saveAuthForm);
         return ActionResult.success(MsgCode.SU005.get());
@@ -252,7 +253,7 @@ public class AuthorizeController implements AuthorizeApi {
      */
     @OrganizeAdminIsTrator
     @ApiOperation("保存权限")
-    @PutMapping("/Data/{objectId}")
+    @PostMapping("/Data/Update/{objectId}")
     public ActionResult save(@PathVariable("objectId") String objectId, @RequestBody AuthorizeDataUpForm authorizeDataUpForm) {
         authorizeService.save(objectId, authorizeDataUpForm);
         return ActionResult.success(MsgCode.SU005.get());
@@ -296,7 +297,7 @@ public class AuthorizeController implements AuthorizeApi {
      * @return
      */
     @ApiOperation("配置模块列表展示字段")
-    @PutMapping("/SetColumnsByModuleId")
+    @PostMapping("/SetColumnsByModuleId")
     public ActionResult setColumnsByModuleId(@RequestBody ColumnsPurviewUpForm columnsPurviewUpForm) {
         ColumnsPurviewEntity entity = JsonUtil.getJsonToBean(columnsPurviewUpForm, ColumnsPurviewEntity.class);
         columnsPurviewService.update(columnsPurviewUpForm.getModuleId(), entity);
@@ -797,6 +798,20 @@ public class AuthorizeController implements AuthorizeApi {
     }
 
     /**
+     * 根据对象Id获取列表
+     * @param itemId 项目主键
+     * @param itemType 项目类型
+     * @return
+     */
+    @Override
+    @GetMapping("/getListByTenantId")
+    @IgnoreTenant
+    public List<AuthorizeEntity> getListByTenantId(@RequestParam("itemId") String itemId, @RequestParam("itemType") String itemType,
+                                               @RequestParam("objectType") String objectType, @RequestParam("tenantId") String tenantId) {
+        return authorizeService.getListByTenantId(itemId, itemType, objectType, tenantId);
+    }
+
+    /**
      * 根据对象类型获取列表
      *
      * @param objectType 对象主键
@@ -815,7 +830,7 @@ public class AuthorizeController implements AuthorizeApi {
      * @return
      */
     @Override
-    @DeleteMapping("/remove")
+    @GetMapping("/remove")
     public void remove(QueryWrapper<AuthorizeEntity> queryWrapper) {
         authorizeService.remove(queryWrapper);
     }

@@ -19,7 +19,7 @@ public class ScipFlowFormDataServiceImpl extends ServiceImpl<ScipFlowFormDataMap
             UpdateWrapper<FlowFormDataEntity> queryWrapper = new UpdateWrapper<>();
             queryWrapper.lambda().eq(FlowFormDataEntity::getFId, entity.getFId())
                     .eq(FlowFormDataEntity::getFormId, entity.getFormId())
-                    .set(FlowFormDataEntity::getFormData, entity.getFormData());;
+                    .set(FlowFormDataEntity::getFormData, entity.getFormData());
             this.update(queryWrapper);
         }else {
             this.save(entity);
@@ -28,11 +28,14 @@ public class ScipFlowFormDataServiceImpl extends ServiceImpl<ScipFlowFormDataMap
 
     @Override
     public FlowFormDataEntity getOne(String id, String formId) {
-        QueryWrapper<FlowFormDataEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(FlowFormDataEntity::getFId, id)
-                .eq(FlowFormDataEntity::getFormId, formId);
-        return this.getOne(queryWrapper);
+        try {
+            QueryWrapper<FlowFormDataEntity> queryWrapper = new QueryWrapper<>();
+            queryWrapper.lambda().eq(FlowFormDataEntity::getFId, id)
+                    .eq(FlowFormDataEntity::getFormId, formId);
+            return this.getOne(queryWrapper);
+        } catch (Exception exception) {
+            return null;
+        }
     }
-
 
 }

@@ -26,6 +26,7 @@ public class ModuleModel implements Serializable {
     private String propertyJson;
     private String systemId;
     private Integer deleteMark;
+    private Integer visibleMark;
     private String tenantId;
     private String templateId;
     private String newFullName;

@@ -2,21 +2,21 @@ package scip.portal.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.EmailApi;
-import scip.engine.FlowTaskApi;
-import scip.engine.model.flowtask.FlowTaskListModel;
-import scip.util.JsonUtil;
-import scip.base.ActionResult;
-import scip.base.vo.ListVO;
-import scip.message.NoticeApi;
-import scip.portal.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import scip.EmailApi;
+import scip.base.ActionResult;
+import scip.base.vo.ListVO;
+import scip.engine.FlowTaskApi;
+import scip.engine.model.flowtask.FlowTaskListModel;
+import scip.message.NoticeApi;
+import scip.portal.model.*;
+import scip.util.JsonUtil;
 
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 主页控制器
@@ -50,7 +50,17 @@ public class DashboardController {
         FlowTodoCountVO vo = new FlowTodoCountVO();
         vo.setToBeReviewed(flowTaskApi.getWaitList() != null ? flowTaskApi.getWaitList().size() : 0);
         vo.setEntrust(flowTaskApi.getDelegateList() != null ? flowTaskApi.getDelegateList().size() : 0);
-        vo.setFlowDone(flowTaskApi.getTrialList() != null ? flowTaskApi.getTrialList().size() : 0);
+        List<FlowTaskListModel> flowDone = flowTaskApi.getTrialList();
+        Map<String, List<FlowTaskListModel>> dataAll = flowDone.stream().collect(Collectors.groupingBy(FlowTaskListModel::getThisStepId));
+        int flowDoneSize = 0;
+        for (String key : dataAll.keySet()) {
+            List<FlowTaskListModel> flowTaskListModels = dataAll.get(key).stream().sorted(Comparator.comparing(FlowTaskListModel::getCreatorTime).reversed()).collect(Collectors.toList());
+            if (flowTaskListModels.size() > 0) {
+                flowDoneSize++;
+            }
+        }
+//        vo.setFlowDone(flowTaskApi.getTrialList() != null ? flowTaskApi.getTrialList().size() : 0);
+        vo.setFlowDone(flowDoneSize);
         return ActionResult.success(vo);
     }
 
@@ -103,6 +113,29 @@ public class DashboardController {
         voList.setList(list);
         return ActionResult.success(voList);
     }
+
+    /**
+     * 获取待办事项
+     *
+     * @return
+     */
+    @ApiOperation("获取已办事项")
+    @GetMapping("/FlowDone")
+    public ActionResult getFlowDone() {
+        List<FlowTaskListModel> taskList = flowTaskApi.getTrialList();
+        List<FlowTodoVO> list = new LinkedList<>();
+        for (FlowTaskListModel taskEntity : taskList) {
+            FlowTodoVO vo = JsonUtil.getJsonToBean(taskEntity, FlowTodoVO.class);
+            vo.setTaskNodeId(taskEntity.getThisStepId());
+            vo.setTaskOperatorId(taskEntity.getId());
+            vo.setType(2);
+            list.add(vo);
+        }
+        ListVO voList = new ListVO<>();
+        voList.setList(list);
+        return ActionResult.success(voList);
+    }
+
 
     /**
      * 获取我的待办事项

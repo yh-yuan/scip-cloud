@@ -2,43 +2,32 @@ package scip.message.service.impl;
 
 
 
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import scip.message.entity.MessageMonitorEntity;
-import scip.message.entity.MessageTemplateConfigEntity;
 import scip.message.mapper.MessageMonitorMapper;
-import scip.message.model.messagemonitor.*;
+import scip.message.model.messagemonitor.MessageMonitorForm;
+import scip.message.model.messagemonitor.MessageMonitorPagination;
 import scip.message.service.MessageMonitorService;
 import scip.permission.UserApi;
 import scip.permission.entity.UserEntity;
-import scip.service.*;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import scip.util.RandomUtil;
-
-import java.math.BigDecimal;
-
-import cn.hutool.core.util.ObjectUtil;
-import scip.permission.model.authorize.AuthorizeConditionModel;
-
+import scip.util.DateUtil;
+import scip.util.JsonUtil;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
 
 import java.lang.reflect.Field;
-
-import com.baomidou.mybatisplus.annotation.TableField;
-
-import java.util.stream.Collectors;
-
-
-import org.springframework.stereotype.Service;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-
-import java.text.SimpleDateFormat;
-
-import scip.util.*;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * 消息监控
@@ -67,9 +56,11 @@ public class MessageMonitorServiceImpl extends ServiceImpl<MessageMonitorMapper,
     @Override
     public List<MessageMonitorEntity> getTypeList(MessageMonitorPagination messageMonitorPagination, String dataType) {
         String userId = userProvider.get().getUserId();
+        String tenantId = userProvider.get().getTenantId();
         int total = 0;
         int messageMonitorNum = 0;
         QueryWrapper<MessageMonitorEntity> messageMonitorQueryWrapper = new QueryWrapper<>();
+        messageMonitorQueryWrapper.lambda().eq(MessageMonitorEntity::getTenantId,tenantId);
         //关键字
         if (ObjectUtil.isNotEmpty(messageMonitorPagination.getKeyword())) {
             messageMonitorNum++;

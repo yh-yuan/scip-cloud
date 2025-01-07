@@ -19,4 +19,9 @@ public class ModuleButtonApiFallback implements ModuleButtonApi {
     public List<ModuleButtonEntity> getList() {
         return new ArrayList<>();
     }
+
+    @Override
+    public List<ModuleButtonEntity> getListByTenantId(String tenantId) {
+        return new ArrayList<>();
+    }
 }

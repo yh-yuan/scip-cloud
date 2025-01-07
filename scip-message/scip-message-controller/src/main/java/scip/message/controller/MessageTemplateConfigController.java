@@ -246,7 +246,7 @@ public class MessageTemplateConfigController {
      * @param messageTemplateConfigForm
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid MessageTemplateConfigForm messageTemplateConfigForm) throws DataException {
 
@@ -405,7 +405,7 @@ public class MessageTemplateConfigController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         MessageTemplateConfigEntity entity = messageTemplateConfigService.getInfo(id);

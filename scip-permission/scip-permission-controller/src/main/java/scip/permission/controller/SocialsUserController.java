@@ -147,7 +147,7 @@ public class SocialsUserController implements SocialsUserApi {
      */
     @UserPermission
     @ApiOperation("解绑")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult deleteSocials(@RequestParam(value = "userId",required = false)String userId,@PathVariable("id") String id) {
         SocialsUserEntity byId = socialsUserService.getById(id);
         UserInfo userInfo = userProvider.get();

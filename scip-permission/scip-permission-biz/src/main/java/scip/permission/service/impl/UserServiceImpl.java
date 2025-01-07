@@ -5,9 +5,9 @@ import cn.afterturn.easypoi.excel.entity.ExportParams;
 import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import cn.scip.spring.file.storage.FileInfo;
-import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import cn.scip.spring.file.storage.FileStorageService;
-
+import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -22,6 +22,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
 import org.springframework.web.multipart.MultipartFile;
 import scip.base.DictionaryDataApi;
 import scip.base.Pagination;
@@ -34,55 +35,16 @@ import scip.database.util.DataSourceUtil;
 import scip.file.FileApi;
 import scip.file.FileUploadApi;
 import scip.permission.constant.PermissionConst;
-import scip.permission.entity.OrganizeAdministratorEntity;
-import scip.permission.entity.OrganizeEntity;
-import scip.permission.entity.PositionEntity;
-import scip.permission.entity.RoleEntity;
-import scip.permission.entity.UserEntity;
-import scip.permission.entity.UserRelationEntity;
+import scip.permission.entity.*;
 import scip.permission.mapper.UserMapper;
 import scip.permission.model.authorize.SaveBatchForm;
-import scip.permission.model.user.PaginationUser;
-import scip.permission.model.user.UserByRoleVO;
-import scip.permission.model.user.UserExportExceptionVO;
-import scip.permission.model.user.UserExportVO;
-import scip.permission.model.user.UserImportModel;
-import scip.permission.model.user.UserImportVO;
-import scip.permission.service.AuthorizeService;
-import scip.permission.service.OrganizeAdministratorService;
-import scip.permission.service.OrganizeRelationService;
-import scip.permission.service.OrganizeService;
-import scip.permission.service.PositionService;
-import scip.permission.service.RoleService;
-import scip.permission.service.UserRelationService;
-import scip.permission.service.UserService;
-import scip.util.AuthUtil;
-import scip.util.CacheKeyUtil;
-import scip.util.DateUtil;
-import scip.util.ExcelUtil;
-import scip.util.FilePathUtil;
-import scip.util.JsonUtil;
-import scip.util.Md5Util;
-import scip.util.PinYinUtil;
-import scip.util.RandomUtil;
-import scip.util.RedisUtil;
-import scip.util.StringUtil;
-import scip.util.UploaderUtil;
-import scip.util.UserProvider;
+import scip.permission.model.user.*;
+import scip.permission.service.*;
+import scip.util.*;
 import scip.util.data.DataSourceContextHolder;
 
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -135,7 +97,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     public List<UserEntity> getList() {
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().orderByAsc(UserEntity::getSortCode).orderByDesc(UserEntity::getCreatorTime);
-        ;
+
         return this.list(queryWrapper);
     }
 
@@ -575,6 +537,32 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return true;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String createAndReturnId(UserEntity entity) throws Exception {
+        //根据账号判重
+        LambdaQueryWrapper<UserEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(UserEntity::getAccount, entity.getAccount());
+        queryWrapper.eq(UserEntity::getTenantId, entity.getTenantId());
+        List<UserEntity> repeatList = this.list(queryWrapper);
+        if (repeatList != null && repeatList.size() > 0) {
+            if (ObjectUtils.isEmpty(entity.getRealName()) || !repeatList.get(0).getRealName().equals(entity.getRealName())) {
+                return "经办人填写错误-" + repeatList.get(0).getRealName();
+            }
+            return repeatList.get(0).getId();
+        }
+        //添加用户 初始化
+        String userId = RandomUtil.uuId();
+        entity.setId(userId);
+        entity.setSecretkey(RandomUtil.uuId());
+        entity.setPassword(Md5Util.getStringMd5(entity.getPassword().toLowerCase() + entity.getSecretkey().toLowerCase()));
+        entity.setIsAdministrator(0);
+        entity.setCreatorUserId(UserProvider.getLoginUserId());
+        saveOrUpdateCommon(userId, entity);
+        this.save(entity);
+        return entity.getId();
+    }
+
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -597,11 +585,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
     public Boolean update(String userId, UserEntity entity) throws Exception {
         String role = entity.getRoleId();
         String[] spilt = role.split(",");
-        List<UserRelationEntity> relationList = userRelationService.getListByObjectType(userId,PermissionConst.ROLE);
-        for(UserRelationEntity item: relationList) {
+        List<UserRelationEntity> relationList = userRelationService.getListByObjectType(userId, PermissionConst.ROLE);
+        for (UserRelationEntity item : relationList) {
             userRelationService.removeById(item);
         }
-        for(String roleId: spilt){
+        for (String roleId : spilt) {
             UserRelationEntity userRelationEntity = new UserRelationEntity();
             userRelationEntity.setUserId(userId);
             userRelationEntity.setObjectType(PermissionConst.ROLE);
@@ -2769,6 +2757,64 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         Page<UserEntity> page = new Page<>(pagination.getCurrentPage(), pagination.getPageSize());
         IPage<UserEntity> iPage = this.page(page, queryWrapper);
         return pagination.setData(iPage.getRecords(), iPage.getTotal());
+
+    }
+
+    @Override
+    public List<UserInfoVO> getUserListByOrgOrDept(String orgId, String deptId) {
+
+        QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
+        // 没有就返回空
+        if (StringUtil.isEmpty(orgId)&&StringUtil.isEmpty(deptId)) {
+            return new ArrayList<>();
+        }
+        if (!StringUtil.isEmpty(orgId)) {
+       List<OrganizeEntity>  organizeEntityList=     organizeService.getOrgListByTreeId(orgId);
+       List<String> orgIds=organizeEntityList.stream().map(v->v.getId()).collect(Collectors.toList());
+            List<UserRelationEntity> userOrgEntities =    userRelationService.getListByOrgId(orgIds);
+//            List<UserRelationEntity> userOrgEntities = userRelationService.getListByObjectTypeId(orgId, PermissionConst.ORGANIZE);
+            if (userOrgEntities != null && !userOrgEntities.isEmpty()) {
+                queryWrapper.lambda().in(UserEntity::getId, userOrgEntities.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList()));
+            } else {
+                return new ArrayList<>();
+            }
+        }
+        if (!StringUtil.isEmpty(deptId)) {
+//            List<UserRelationEntity> userDeptEntities = userRelationService.getListByObjectTypeId(deptId, PermissionConst.ORGANIZE);
+//            if (userDeptEntities != null && !userDeptEntities.isEmpty()) {
+//                queryWrapper.lambda().in(UserEntity::getId, userDeptEntities.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList()));
+//            } else {
+//                return new ArrayList<>();
+//            }
+            List<OrganizeEntity> organizeEntityList = organizeService.getOrgListByTreeId(deptId);
+            List<String> orgIds = organizeEntityList.stream().map(v -> v.getId()).collect(Collectors.toList());
+            List<UserRelationEntity> userOrgEntities = userRelationService.getListByOrgId(orgIds);
+//            List<UserRelationEntity> userOrgEntities = userRelationService.getListByObjectTypeId(orgId, PermissionConst.ORGANIZE);
+            if (userOrgEntities != null && !userOrgEntities.isEmpty()) {
+                queryWrapper.lambda().in(UserEntity::getId, userOrgEntities.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList()));
+            } else {
+                return new ArrayList<>();
+            }
+        }
+        queryWrapper.lambda().orderByAsc(UserEntity::getSortCode).orderByDesc(UserEntity::getCreatorTime);
+        List<UserEntity> list = this.list(queryWrapper);
+        //获取全部岗位信息
+        Map<String, String> positionMap = positionService.getList().stream().collect(Collectors.toMap(PositionEntity::getId, PositionEntity::getFullName));
+        Map<String, String> orgMap =   organizeService.getList().stream().collect(Collectors.toMap(OrganizeEntity::getId, OrganizeEntity::getFullName));
+        return list.stream().map(t -> {
+            UserInfoVO userInfoVO = new UserInfoVO();
+            userInfoVO.setId(t.getId());
+            userInfoVO.setAccount(t.getAccount());
+            userInfoVO.setRealName(t.getRealName());
+            userInfoVO.setOrganizeId(t.getOrganizeId());
+            userInfoVO.setOrganizeName(orgMap.getOrDefault(t.getOrganizeId(), ""));
+            userInfoVO.setPositionId(t.getPositionId());
+            userInfoVO.setPositionName(positionMap.getOrDefault(t.getPositionId(), ""));
+            userInfoVO.setTelePhone(t.getTelePhone());
+            userInfoVO.setEmail(t.getEmail());
+            userInfoVO.setMobilePhone(t.getMobilePhone());
+            return userInfoVO;
+        }).collect(Collectors.toList());
 
     }
 

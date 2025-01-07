@@ -1,8 +1,17 @@
 package scip.engine.service.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
+import scip.base.Pagination;
+import scip.base.UserInfo;
+import scip.constant.MsgCode;
 import scip.engine.entity.*;
 import scip.engine.enums.*;
+import scip.engine.job.WorkJobUtil;
+import scip.engine.job.WorkTimeoutJobUtil;
 import scip.engine.model.flowbefore.*;
 import scip.engine.model.flowcandidate.FlowCandidateListModel;
 import scip.engine.model.flowcandidate.FlowCandidateUserModel;
@@ -25,28 +34,15 @@ import scip.engine.model.flowtask.method.TaskOperatoUser;
 import scip.engine.model.flowtask.method.TaskOperator;
 import scip.engine.service.*;
 import scip.engine.util.*;
-import scip.base.Pagination;
-import scip.base.UserInfo;
-import scip.constant.MsgCode;
-import scip.engine.entity.*;
-import scip.engine.enums.*;
-import scip.engine.model.flowbefore.*;
-import scip.engine.model.flowengine.*;
-import scip.engine.model.flowtask.*;
-import scip.engine.service.*;
-import scip.engine.util.*;
 import scip.entity.FlowFormEntity;
 import scip.exception.WorkFlowException;
-import scip.engine.job.WorkJobUtil;
-import scip.engine.job.WorkTimeoutJobUtil;
+import scip.message.NoticeApi;
 import scip.model.form.FlowFormVo;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.*;
 import scip.util.*;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -92,6 +88,8 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
     private FlowDelegateService flowDelegateService;
     @Autowired
     private WorkTimeoutJobUtil workTimeoutJobUtil;
+    @Resource
+    private NoticeApi noticeApi;
 
 
     @Override
@@ -228,7 +226,10 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
         List<String> nodeList = new ArrayList<>();
         nodeList.addAll(isRejectId ? Arrays.asList(startNode.getNodeNext().split(",")) : Arrays.asList(flowTask.getThisStepId().split(",")));
         //获取下一审批人
-        List<ChildNodeList> nextOperatorList = nodeListAll.stream().filter(t -> nodeList.contains(t.getCustom().getNodeId())).collect(Collectors.toList());
+        List<ChildNodeList> nextOperatorList =
+                nodeListAll.stream()
+                        .filter(t -> nodeList.contains(t.getCustom().getNodeId()))
+                        .collect(Collectors.toList());
         Map<String, List<String>> asyncTaskList = new HashMap<>();
         Map<String, List<String>> nodeTaskIdList = new HashMap<>();
         FlowOperator flowOperator = FlowOperator.builder().operatorListAll(operatorList).flowModel(flowModel).flowTask(flowTask).nodeList(nextOperatorList).taskNodeListAll(taskNodeList).userInfo(userInfo).asyncTaskList(asyncTaskList).nodeTaskIdList(nodeTaskIdList).build();
@@ -1065,7 +1066,7 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
         operator.setTaskId(flowTask.getId());
         operator.setNodeCode(flowTask.getThisStepId());
         operator.setNodeName(flowTask.getThisStep());
-        //审批数据赋值
+        //审批数据赋值dui
         FlowOperatordModel flowOperatordModel = FlowOperatordModel.builder().status(FlowRecordEnum.cancel.getCode()).flowModel(flowModel).userId(userInfo.getUserId()).operator(operator).build();
         flowTaskUtil.operatorRecord(operatorRecord, flowOperatordModel);
         flowTaskOperatorRecordService.create(operatorRecord);
@@ -1473,6 +1474,8 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
         templateModel.setFullName(template.getFullName());
         vo.setFlowTemplateInfo(templateModel);
         vo.setFormData(serviceUtil.infoData(formId, flowBeforeModel.getId()));
+        //更新消息表为已阅读
+        noticeApi.toReadNotice(taskNodeId);
         return vo;
     }
 

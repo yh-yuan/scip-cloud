@@ -101,7 +101,7 @@ public class PrintDevController {
      * @return 执行结果标识
      */
     @ApiOperation("编辑")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult<PrintDevFormDTO> update(@PathVariable String id, @RequestBody @Valid PrintDevFormDTO printDevForm) {
         PrintDevEntity printDevEntity = JsonUtil.getJsonToBean(printDevForm, PrintDevEntity.class);
         PrintDevEntity originEntity = iPrintDevService.getById(id);
@@ -150,7 +150,7 @@ public class PrintDevController {
      * @return ignore
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult<PrintDevFormDTO> delete(@PathVariable String id) {
         //对象存在判断
         if (iPrintDevService.getById(id) != null) {
@@ -168,7 +168,7 @@ public class PrintDevController {
      * @return 执行结果标识
      */
     @ApiOperation("修改状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult<PageListVO<PrintDevEntity>> state(@PathVariable String id) {
         PrintDevEntity entity = iPrintDevService.getById(id);
         if (entity != null) {

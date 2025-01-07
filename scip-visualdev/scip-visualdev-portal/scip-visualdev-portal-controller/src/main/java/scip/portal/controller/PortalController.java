@@ -4,6 +4,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.druid.support.json.JSONUtils;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.google.gson.JsonObject;
 import io.swagger.annotations.Api;
@@ -245,7 +246,7 @@ public class PortalController implements PortalApi {
     }
 
 
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         PortalEntity entity = portalService.getInfo(id);
@@ -255,10 +256,15 @@ public class PortalController implements PortalApi {
 //            queryWrapper.lambda().eq(AuthorizeEntity::getItemId, id);
 //            queryWrapper.lambda().eq(AuthorizeEntity::getItemType, "portal");
 //            authorizeApi.remove(queryWrapper);
-            AuthorizeEntity authorizeEntity = new AuthorizeEntity();
-            authorizeEntity.setItemId(id);
-            authorizeEntity.setItemType("portal");
-            authorizeService.removeById(authorizeEntity);
+//            AuthorizeEntity authorizeEntity = new AuthorizeEntity();
+//            authorizeEntity.setItemId(id);
+//            authorizeEntity.setItemType("portal");
+//            authorizeService.removeById(authorizeEntity);
+
+            LambdaQueryWrapper<AuthorizeEntity> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+            lambdaQueryWrapper.eq(AuthorizeEntity::getItemId, id);
+            lambdaQueryWrapper.eq(AuthorizeEntity::getItemType, "portal");
+            authorizeService.getBaseMapper().delete(lambdaQueryWrapper);
         }
         return ActionResult.success("删除成功");
     }
@@ -298,7 +304,7 @@ public class PortalController implements PortalApi {
     }
 
 
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid PortalUpForm portalUpForm) {
         PortalEntity entity = JsonUtil.getJsonToBean(portalUpForm, PortalEntity.class);
@@ -318,7 +324,7 @@ public class PortalController implements PortalApi {
      */
     @Transactional
     @ApiOperation("设置默认门户")
-    @PutMapping("/{id}/Actions/SetDefault")
+    @PostMapping("/{id}/Actions/SetDefault")
     public ActionResult SetDefault(@PathVariable("id") String id) {
         UserEntity userEntity = usersApi.getInfoById(UserProvider.getLoginUserId());
         if (userEntity != null) {

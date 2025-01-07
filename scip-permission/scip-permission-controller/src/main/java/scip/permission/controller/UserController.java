@@ -1,16 +1,20 @@
 package scip.permission.controller;
 
 import cn.scip.spring.file.storage.FileInfo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.Cleanup;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import scip.annotation.UserPermission;
 import scip.base.*;
+import scip.base.entity.SynThirdInfoEntity;
+import scip.base.service.SynThirdInfoService;
 import scip.base.vo.DownloadVO;
 import scip.base.vo.ListVO;
 import scip.base.vo.PageListVO;
@@ -18,7 +22,6 @@ import scip.base.vo.PaginationVO;
 import scip.config.ConfigValueUtil;
 import scip.constant.FileTypeConstant;
 import scip.constant.MsgCode;
-import scip.engine.FlowTaskApi;
 import scip.exception.DataException;
 import scip.exception.ImportException;
 import scip.file.FileApi;
@@ -28,7 +31,6 @@ import scip.message.AccountConfigApi;
 import scip.message.SentMessageApi;
 import scip.message.entity.SendConfigTemplateEntity;
 import scip.message.model.SentFlowMessageModel;
-import scip.message.model.SentMessageForm;
 import scip.message.model.accountconfig.AccountConfigInfoVO;
 import scip.message.model.sendconfigtemplate.SendConfigTemplateInfoVO;
 import scip.permission.UserApi;
@@ -78,9 +80,8 @@ public class UserController implements UserApi {
      */
     @Autowired
     private Executor threadPoolExecutor;
-    
 
-    
+
     @Autowired
     private WxUserService wxUserService;
     @Autowired
@@ -101,7 +102,7 @@ public class UserController implements UserApi {
     private PositionService positionService;
     @Autowired
     private GroupService groupService;
-    
+
     @Autowired
     private FileApi fileApi;
     @Autowired
@@ -116,7 +117,8 @@ public class UserController implements UserApi {
     @Autowired
     private AccountConfigApi accountConfigApi;
 
-
+    @Autowired
+    private SynThirdInfoService synThirdInfoService;
 
     /**
      * 获取用户列表
@@ -243,7 +245,7 @@ public class UserController implements UserApi {
             treeModel.setFullName(entity.getRealName() + "/" + entity.getAccount());
             treeModel.setType("user");
             treeModel.setIcon("icon-jk icon-jk-tree-user2");
-            if(!entity.getId().equals(entity.getOrganizeId())){
+            if (!entity.getId().equals(entity.getOrganizeId())) {
                 treeList.add(treeModel);
             }
         }
@@ -573,17 +575,17 @@ public class UserController implements UserApi {
         userService.create(entity);
         threadPoolExecutor.execute(() -> {
             try {
-                 AccountConfigInfoVO iotAddUser = accountConfigApi.infoByCode("iotAddUser");
-              //  SendConfigTemplateEntity sendConfigTemplateEntities1 = messageSendTemplateApi.infoByCode("1234567");
+                AccountConfigInfoVO iotAddUser = accountConfigApi.infoByCode("iotAddUser");
+                //  SendConfigTemplateEntity sendConfigTemplateEntities1 = messageSendTemplateApi.infoByCode("1234567");
                 List<SendConfigTemplateInfoVO> sendConfigTemplateEntities = accountConfigApi.infoByAccountId(iotAddUser.getId());
                 UserInfo userInfo = userProvider.get();
-                sendConfigTemplateEntities.forEach(v->{
-                    SentFlowMessageModel sentFlowMessageModel = new  SentFlowMessageModel();
+                sendConfigTemplateEntities.forEach(v -> {
+                    SentFlowMessageModel sentFlowMessageModel = new SentFlowMessageModel();
 
                     sentFlowMessageModel.setTitle("添加用户后同步第三方系统");
                     sentFlowMessageModel.setUserInfo(userInfo);
                     sentFlowMessageModel.setSendType("6");
-                    sentFlowMessageModel.setParameterMap( JsonUtil.entityToMap(entity));
+                    sentFlowMessageModel.setParameterMap(JsonUtil.entityToMap(entity));
                     SendConfigTemplateEntity entity1 = JsonUtil.getJsonToBean(v, SendConfigTemplateEntity.class);
                     sentFlowMessageModel.setEntity(entity1);
                     sentFlowMessageModel.setContent("添加用户后同步第三方系统");
@@ -618,7 +620,7 @@ public class UserController implements UserApi {
      */
     @UserPermission
     @ApiOperation("修改用户")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult<String> update(@PathVariable("id") String id, @RequestBody @Valid UserUpForm userUpForm) throws Exception {
         UserEntity entity = JsonUtil.getJsonToBean(userUpForm, UserEntity.class);
         //将禁用的id加进数据
@@ -693,7 +695,7 @@ public class UserController implements UserApi {
      */
     @UserPermission
     @ApiOperation("删除用户")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult<String> delete(@PathVariable("id") String id) {
         UserEntity entity = userService.getInfo(id);
         if (entity != null) {
@@ -761,7 +763,7 @@ public class UserController implements UserApi {
      * @return ignore
      */
     @ApiOperation("更新用户状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult<String> disable(@PathVariable("id") String id) throws Exception {
         UserEntity entity = userService.getInfo(id);
         if (entity != null) {
@@ -793,7 +795,7 @@ public class UserController implements UserApi {
      * @return ignore
      */
     @ApiOperation("解除锁定")
-    @PutMapping("/{id}/Actions/unlock")
+    @PostMapping("/{id}/Actions/unlock")
     public ActionResult<String> unlock(@PathVariable("id") String id) throws Exception {
         UserEntity entity = userService.getInfo(id);
         if (entity != null) {
@@ -1129,13 +1131,47 @@ public class UserController implements UserApi {
     public List<UserEntity> getUsersByRoleCode(@RequestParam("roleCode") String roleCode) {
         List<UserEntity> result = new ArrayList<>();
         List<UserRelationEntity> jsonToList = new ArrayList<>();
-        List<RoleEntity> roleList = roleService.getList().stream().filter(v->v.getEnCode().equals(roleCode)).collect(Collectors.toList());
-        if(roleList.size()==0){
+        List<RoleEntity> roleList = roleService.getList().stream().filter(v -> v.getEnCode().equals(roleCode)).collect(Collectors.toList());
+        if (roleList.size() == 0) {
             return result;
         }
-        jsonToList = userRelationService.getListByObjectId(roleList.get(0).getId(),"Role");
-        for(UserRelationEntity item: jsonToList) {
+        jsonToList = userRelationService.getListByObjectId(roleList.get(0).getId(), "Role");
+        for (UserRelationEntity item : jsonToList) {
             result.add(userApi.getInfoById(item.getUserId()));
+        }
+        return result;
+    }
+
+    /**
+     * 根据角色编码、租户获取角色成员
+     *
+     * @param roleCode
+     * @return ignore
+     */
+    @IgnoreTenant
+    @ApiOperation("角色获取成员")
+    @GetMapping("/getUsersByRoleCodeTenantId")
+    public List<UserEntity> getUsersByRoleCodeTenantId(@RequestParam("roleCode") String roleCode, @RequestParam("tenantId") String tenantId) {
+        List<UserEntity> result = new ArrayList<>();
+        List<UserRelationEntity> jsonToList = new ArrayList<>();
+        LambdaQueryWrapper<RoleEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(RoleEntity::getEnCode,roleCode);
+        queryWrapper.eq(RoleEntity::getTenantId,tenantId);
+        List<RoleEntity> roleList = roleService.list(queryWrapper);
+        if (roleList.size() == 0) {
+            return result;
+        }
+        LambdaQueryWrapper<UserRelationEntity> queryUser = new LambdaQueryWrapper<>();
+        queryUser.eq(UserRelationEntity::getObjectId, roleList.get(0).getId());
+        queryUser.eq(UserRelationEntity::getObjectType, "Role");
+        queryUser.eq(UserRelationEntity::getTenantId,tenantId);
+        queryUser.orderByAsc(UserRelationEntity::getSortCode).orderByDesc(UserRelationEntity::getCreatorTime);
+        jsonToList = userRelationService.list(queryUser);
+        for (UserRelationEntity item : jsonToList) {
+            LambdaQueryWrapper<UserEntity> query = new LambdaQueryWrapper<>();
+            query.eq(UserEntity::getId, String.valueOf(item.getUserId()));
+            query.eq(UserEntity::getTenantId,tenantId);
+            result.add(userService.getOne(query));
         }
         return result;
     }
@@ -1548,6 +1584,26 @@ public class UserController implements UserApi {
         return userService.getInfo(userInfoModel.getUserId());
     }
 
+
+    @GetMapping("/getUserInfoByUserId/{userId}")
+    @Override
+    @IgnoreTenant
+    public UserEntity getUserInfoByUserId(@PathVariable("userId") String userId) {
+
+        QueryWrapper<SynThirdInfoEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(SynThirdInfoEntity::getThirdtype, 1);
+        queryWrapper.lambda().eq(SynThirdInfoEntity::getDatatype, 2);
+        queryWrapper.lambda().eq(SynThirdInfoEntity::getThirdObjId, userId);
+        // todo 云平台下的多租户，企业微信该如何判断是那个租户呢
+        queryWrapper.lambda().eq(SynThirdInfoEntity::getTenantId, configValueUtil.getTenantId());
+        SynThirdInfoEntity synThirdInfoEntity = synThirdInfoService.getBaseMapper().selectOne(queryWrapper);
+        if (synThirdInfoEntity != null) {
+            return userService.getInfo(synThirdInfoEntity.getSysObjId());
+        } else {
+            return null;
+        }
+    }
+
     @Override
     @PostMapping("/updateById")
     @NoDataSourceBind
@@ -1571,6 +1627,13 @@ public class UserController implements UserApi {
     @GetMapping("/getInfoById/{id}")
     public UserEntity getInfoById(@PathVariable("id") String id) {
         return userService.getInfo(id);
+    }
+
+    @Override
+    @GetMapping("/getInfoByTenantId")
+    @IgnoreTenant
+    public UserEntity getInfoByTenantId(@RequestParam("id") String id, @RequestParam("tenantId") String tenantId) {
+        return userService.getInfoForTenantId(id, tenantId);
     }
 
     @Override
@@ -1631,6 +1694,12 @@ public class UserController implements UserApi {
     @PostMapping("/create")
     public Boolean create(@RequestBody UserEntity userEntity) throws Exception {
         return userService.create(userEntity);
+    }
+
+    @Override
+    @PostMapping("/createAndReturnId")
+    public String createAndReturnId(@RequestBody UserEntity userEntity) throws Exception {
+        return userService.createAndReturnId(userEntity);
     }
 
     @Override
@@ -1774,7 +1843,6 @@ public class UserController implements UserApi {
 
     /**
      * 获取用户列表,添加租户id
-     *
      */
     /*
     @Override
@@ -1833,10 +1901,9 @@ public class UserController implements UserApi {
             return ActionResult.page(list, paginationVO);
         }
         */
-
     @Override
     public ActionResult<String> deleteForTenant(String id, String tenantId) {
-        UserEntity entity = userService.getInfoForTenantId(id,tenantId);
+        UserEntity entity = userService.getInfoForTenantId(id, tenantId);
         if (entity != null) {
             if ("1".equals(String.valueOf(entity.getIsAdministrator()))) {
                 return ActionResult.fail("无法删除管理员账户");
@@ -1846,7 +1913,7 @@ public class UserController implements UserApi {
                 return ActionResult.fail("此用户为某部门主管，无法删除");
             }
             // 有下属不允许删除
-            if (userService.getListByManagerIdForTenant(id, null,tenantId).size() > 0) {
+            if (userService.getListByManagerIdForTenant(id, null, tenantId).size() > 0) {
                 return ActionResult.fail("此用户有下属，无法删除");
             }
 //            String tenantId = StringUtil.isEmpty(userProvider.get().getTenantId()) ? "" : userProvider.get().getTenantId();
@@ -1865,7 +1932,7 @@ public class UserController implements UserApi {
                     log.error("删除用户之后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
                 }
             });
-            userService.delCurUserForTenant(entity.getId(),entity.getTenantId());
+            userService.delCurUserForTenant(entity.getId(), entity.getTenantId());
             PullUserUtil.syncUser(entity, "delete", entity.getTenantId());
             return ActionResult.success(MsgCode.SU003.get());
         }
@@ -1876,11 +1943,11 @@ public class UserController implements UserApi {
     @Override
     public ActionResult<String> updateForTenant(String id, String tenantId, @Valid UserUpForm userUpForm) throws Exception {
         UserEntity entity = JsonUtil.getJsonToBean(userUpForm, UserEntity.class);
-        if (tenantId!=null&&!"".equals(tenantId)&&!"null".equals(tenantId)){
+        if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
             entity.setTenantId(tenantId);
         }
         //将禁用的id加进数据
-        UserEntity originUser = userService.getInfoForTenantId(id,entity.getTenantId());
+        UserEntity originUser = userService.getInfoForTenantId(id, entity.getTenantId());
         // 如果是管理员的话
         if ("1".equals(String.valueOf(originUser.getIsAdministrator()))) {
             UserInfo operatorUser = userProvider.get();
@@ -1891,8 +1958,8 @@ public class UserController implements UserApi {
                     return ActionResult.fail("无法禁用管理员用户");
                 }
                 log.info("准备获取token的userId");
-                if (!"admin".equals(userService.getInfoForTenantId(operatorUser.getUserId(),tenantId).getAccount())) {
-                    if (operatorUser.getUserId()!=null&&!operatorUser.getUserId().equals(id)) {
+                if (!"admin".equals(userService.getInfoForTenantId(operatorUser.getUserId(), tenantId).getAccount())) {
+                    if (operatorUser.getUserId() != null && !operatorUser.getUserId().equals(id)) {
                         return ActionResult.fail("管理员只能修改自己，不能修改其他管理员");
                     }
                 }
@@ -1910,7 +1977,7 @@ public class UserController implements UserApi {
             }
         }
         // 验证是否有十级的上下级,验证直属主管是否是自己的下属
-        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId(),tenantId);
+        boolean subordinate = userService.isSubordinate(id, userUpForm.getManagerId(), tenantId);
         if (subordinate) {
             return ActionResult.fail("直属主管不能是我的下属用户");
         }
@@ -1941,7 +2008,7 @@ public class UserController implements UserApi {
             return ActionResult.fail(MsgCode.FA002.get());
         }
         // 删除在线的用户
-        userService.delCurUserForTenant(id,entity.getTenantId());
+        userService.delCurUserForTenant(id, entity.getTenantId());
         log.info("删除在线用户成功");
         PullUserUtil.syncUser(entity, "update", entity.getTenantId());
         return ActionResult.success(MsgCode.SU004.get());
@@ -1954,7 +2021,7 @@ public class UserController implements UserApi {
         if (entity == null) {
             return ActionResult.fail("用户不存在");
         }
-        tenantId= entity.getTenantId();
+        tenantId = entity.getTenantId();
         if (entity.getEnabledMark() != 0) {
             if (Objects.nonNull(entity.getUnlockTime()) && entity.getUnlockTime().getTime() > System.currentTimeMillis()) {
                 entity.setEnabledMark(2);
@@ -1964,8 +2031,8 @@ public class UserController implements UserApi {
         }
 
         QueryWrapper<UserRelationEntity> roleQuery = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
-            roleQuery.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId)) {
+            roleQuery.lambda().eq(UserRelationEntity::getTenantId, tenantId);
         }
         roleQuery.lambda().eq(UserRelationEntity::getUserId, id);
         roleQuery.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.ROLE);
@@ -1982,8 +2049,8 @@ public class UserController implements UserApi {
 
         // 获取组织id数组
         QueryWrapper<UserRelationEntity> query = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
-            query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId)) {
+            query.lambda().eq(UserRelationEntity::getTenantId, tenantId);
         }
         query.lambda().eq(UserRelationEntity::getUserId, id);
         query.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.ORGANIZE);
@@ -1994,8 +2061,8 @@ public class UserController implements UserApi {
 
         // 岗位装配
         QueryWrapper<UserRelationEntity> positionQuery = new QueryWrapper<>();
-        if (tenantId!=null&&!"".equals(tenantId)){
-            query.lambda().eq(UserRelationEntity::getTenantId,tenantId);
+        if (tenantId != null && !"".equals(tenantId)) {
+            query.lambda().eq(UserRelationEntity::getTenantId, tenantId);
         }
         positionQuery.lambda().eq(UserRelationEntity::getUserId, id);
         positionQuery.lambda().eq(UserRelationEntity::getObjectType, PermissionConst.POSITION);
@@ -2012,7 +2079,7 @@ public class UserController implements UserApi {
             vo.setPositionId(null);
         }
         // 设置分组id
-        List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.GROUP,tenantId);
+        List<UserRelationEntity> listByObjectType = userRelationService.getListByObjectType(entity.getId(), PermissionConst.GROUP, tenantId);
         StringBuilder groupId = new StringBuilder();
         listByObjectType.stream().forEach(t -> groupId.append("," + t.getObjectId()));
         if (groupId.length() > 0) {
@@ -2034,8 +2101,8 @@ public class UserController implements UserApi {
                 departmentId = userProvider.get().getOrganizeId();
             }
         }
-        List<RoleEntity> roleList = roleService.getList().stream().filter(v->v.getEnCode().equals(roleCode)).collect(Collectors.toList());
-        if(roleList.size()==0){
+        List<RoleEntity> roleList = roleService.getList().stream().filter(v -> v.getEnCode().equals(roleCode)).collect(Collectors.toList());
+        if (roleList.size() == 0) {
             return new ArrayList<>();
         }
         String roleId = roleList.get(0).getId();
@@ -2065,6 +2132,55 @@ public class UserController implements UserApi {
             t.setHeadIcon(UploaderUtil.uploaderImg(t.getHeadIcon()));
         });
         return jsonToList;
+    }
+
+    @Override
+    @PostMapping("/getUserIdsByRoleCodes")
+    public Map<String, List<String>> getUserListByRoleCodes(@RequestBody List<String> roleCodes) {
+        if (roleCodes.isEmpty()) {
+            return null;
+        }
+        Map<String, List<String>> dataList = new HashMap<>();
+
+        LambdaQueryWrapper<RoleEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(RoleEntity::getEnCode, roleCodes);
+        List<RoleEntity> roleList = roleService.list(wrapper);
+        roleList.forEach(role -> {
+            List<UserRelationEntity> listByObjectId = userRelationService.getListByObjectId(role.getId());
+            dataList.put(role.getEnCode(), listByObjectId.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList()));
+
+
+        });
+
+
+        return dataList;
+    }
+
+    @Override
+    public Map<String, List<String>> getUserIdsByRoleIds(@NotNull List<String> roleIds) {
+
+        Map<String, List<String>> dataList = new HashMap<>();
+
+        roleIds.forEach(id -> {
+            List<UserRelationEntity> listByObjectId = userRelationService.getListByObjectId(id);
+            dataList.put(id, listByObjectId.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList()));
+
+
+        });
+
+
+        return dataList;
+    }
+
+    @Override
+    public List<UserInfoVO> getUserListByOrgOrDept(@RequestParam("orgId") String orgId, @RequestParam("deptId") String deptId) {
+        List<UserInfoVO> list = userService.getUserListByOrgOrDept(orgId, deptId);
+        return list;
+    }
+
+    @Override
+    public List<UserEntity> getUserListByIds(@RequestBody List<String> userIds) {
+        return userService.getUserNameList(userIds);
     }
 
 }

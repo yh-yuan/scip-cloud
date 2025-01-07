@@ -91,7 +91,7 @@ public class ImReplyController {
      * @return
      */
     @ApiOperation("删除聊天记录")
-    @DeleteMapping("/deleteChatRecord/{id}")
+    @GetMapping("/deleteChatRecord/{id}")
     public ActionResult deleteChatRecord(@PathVariable("id") String id){
         imContentService.deleteChatRecord(userProvider.get().getUserId(),id);
         return ActionResult.success("");
@@ -102,7 +102,7 @@ public class ImReplyController {
      * @return
      */
     @ApiOperation("移除会话列表")
-    @DeleteMapping("/relocation/{id}")
+    @GetMapping("/relocation/{id}")
     public ActionResult relocation(@PathVariable("id") String id){
         imReplyService.relocation(userProvider.get().getUserId(),id);
         return ActionResult.success("");

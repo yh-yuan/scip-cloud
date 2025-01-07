@@ -82,6 +82,7 @@ public class SentMessageController implements SentMessageApi {
             log.error("模板Id为空");
             flag = false;
         }
+        UserProvider.setLocalLoginUser(userInfo);
         if (flag) {
             //获取发送配置详情
             SendMessageConfigEntity entity = sendMessageConfigService.getInfoByEnCode(templateId);
@@ -111,6 +112,7 @@ public class SentMessageController implements SentMessageApi {
                 }
             }
         }
+        UserProvider.clearLocalUser();
     }
 
 

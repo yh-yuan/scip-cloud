@@ -239,8 +239,7 @@ public class LoginServiceImpl implements LoginService {
     }
 
     private UserCommonInfoVO data(UserInfo userInfo) {
-        //公司Id
-        List<OrganizeEntity> list = organizeApi.getList();
+
         UserEntity userEntity = userApi.getInfoById(userInfo.getUserId());
         userInfo.setManagerId(userInfo.getManagerId());
         boolean b = userInfo.getIsAdministrator();
@@ -250,7 +249,20 @@ public class LoginServiceImpl implements LoginService {
             userEntity.setSystemId(systemEntity.getId());
         }
         this.userInfo(userInfo, userInfo.getUserId(), b, userEntity);
-        userInfo.setSubOrganizeIds(this.getSubOrganizeIds(list, userInfo.getOrganizeId(), b));
+        if( b ) {
+            //公司Id
+            List<OrganizeEntity> list = organizeApi.getList();
+           List<String>  ids=  list.stream().map(v->v.getId()).collect(Collectors.toList());
+            userInfo.setSubOrganizeIds( ids.toArray(new String[ids.size()]));
+        }else{
+            List<OrganizeEntity>  orgs=organizeApi.getUnderOrganizationInfos(userInfo.getOrganizeId(),"");
+            if(Objects.nonNull(orgs)) {
+                List<String>  ids=  orgs.stream().map(v->v.getId()).collect(Collectors.toList());
+                userInfo.setSubOrganizeIds(ids.toArray(new String[ids.size()]));
+            }
+        }
+
+   //     userInfo.setSubOrganizeIds(this.getSubOrganizeIds(list, userInfo.getOrganizeId(), b));
         List<String> subordinateIdsList = userApi.getListByManagerId(userInfo.getUserId()).stream().map(UserEntity::getId).collect(Collectors.toList());
         userInfo.setSubordinateIds(subordinateIdsList);
         userInfo.setLoginTime(DateUtil.getmmNow());
@@ -290,22 +302,40 @@ public class LoginServiceImpl implements LoginService {
         String departmentName = null;
         String organizeId = null;
         if (organizeEntity != null) {
+
             if (PermissionConst.DEPARTMENT.equals(organizeEntity.getCategory())) {
+//                organizeName = organizeEntity.getFullName();
+//                organizeId = organizeEntity.getId();
+                OrganizeEntity  parentOrganize   =       organizeApi.getParentOrgByIds(organizeEntity.getOrganizeIdTree());
+                if(Objects.nonNull(parentOrganize)&&StringUtil.isNotEmpty( parentOrganize.getId())) {
+                    organizeName = parentOrganize.getFullName();
+                    organizeId = parentOrganize.getId();
+                }
+                departmentName = organizeEntity.getFullName();
+                departmentId = organizeEntity.getId();
+            }else  if (PermissionConst.COMPANY.equals(organizeEntity.getCategory())) {
                 organizeName = organizeEntity.getFullName();
                 organizeId = organizeEntity.getId();
             }
-            if (StringUtil.isNotEmpty(organizeEntity.getOrganizeIdTree())) {
-                String[] split = organizeEntity.getOrganizeIdTree().split(",");
-                departmentId = split.length > 0 ? split[split.length - 1] : "";
-                departmentName = organizeApi.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree());
-            }
+//            if (StringUtil.isNotEmpty(organizeEntity.getOrganizeIdTree())) {
+//                String[] split = organizeEntity.getOrganizeIdTree().split(",");
+//                departmentId = split.length > 0 ? split[split.length - 1] : "";
+//                departmentName = organizeApi.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree());
+//            }
         }
-        infoVO.setOrganizeName(departmentName);
-        infoVO.setOrganizeId(departmentId);
+//        infoVO.setOrganizeName(departmentName);
+//        infoVO.setOrganizeId(departmentId);
+//        // 部门id
+//        infoVO.setDepartmentId(organizeId);
+//        // 部门名称
+//        infoVO.setDepartmentName(organizeName);
+
+        infoVO.setOrganizeName(organizeName);
+        infoVO.setOrganizeId( organizeId);
         // 部门id
-        infoVO.setDepartmentId(organizeId);
+        infoVO.setDepartmentId(departmentId);
         // 部门名称
-        infoVO.setDepartmentName(organizeName);
+        infoVO.setDepartmentName(departmentName );
         // 租户信息
         if (!ObjectUtils.isEmpty(userInfo.getTenantId())) {
             infoVO.setTenantId(userInfo.getTenantId());
@@ -631,23 +661,7 @@ public class LoginServiceImpl implements LoginService {
             userPositionVO.setId(positionEntity.getId());
             positionVO.add(userPositionVO);
         }
-        List<PermissionModel> models = new ArrayList<>();
-        for (ModuleModel moduleModel : menuList) {
-            PermissionModel model = new PermissionModel();
-            model.setModelId(moduleModel.getId());
-            model.setModuleName(moduleModel.getFullName());
-            List<ButtonModel> buttonModels = authorizeModel.getButtonList().stream().filter(t -> moduleModel.getId().equals(t.getModuleId())).collect(Collectors.toList());
-            List<ColumnModel> columnModels = authorizeModel.getColumnList().stream().filter(t -> moduleModel.getId().equals(t.getModuleId())).collect(Collectors.toList());
-            List<ResourceModel> resourceModels = authorizeModel.getResourceList().stream().filter(t -> moduleModel.getId().equals(t.getModuleId())).collect(Collectors.toList());
-            List<ModuleFormModel> moduleFormModels = authorizeModel.getFormsList().stream().filter(t -> moduleModel.getId().equals(t.getModuleId())).collect(Collectors.toList());
-            model.setButton(JsonUtil.getJsonToList(buttonModels, PermissionVO.class));
-            model.setColumn(JsonUtil.getJsonToList(columnModels, PermissionVO.class));
-            model.setResource(JsonUtil.getJsonToList(resourceModels, PermissionVO.class));
-            model.setForm(JsonUtil.getJsonToList(moduleFormModels, PermissionVO.class));
-            if (moduleModel.getType() != 1) {
-                models.add(model);
-            }
-        }
+
         //初始化接口权限
         if (configValueUtil.isEnablePreAuth()) {
             initSecurityAuthorities(authorizeModel, userInfo, sysInfo);
@@ -678,10 +692,44 @@ public class LoginServiceImpl implements LoginService {
 
         // 构建菜单树
         List<AllMenuSelectVO> menuSelectVOS = buildModule(authorizeModel.getSystemList(), authorizeModel.getModuleList(), type);
-
-
-
-
+        Map<String, List<ButtonModel>> buttonModelMap = authorizeModel.getButtonList().stream().collect(Collectors.groupingBy(ButtonModel::getModuleId));
+        Map<String, List<ColumnModel>> columnModelMap = authorizeModel.getColumnList().stream().collect(Collectors.groupingBy(ColumnModel::getModuleId));
+        Map<String, List<ResourceModel>> resourceModelMap = authorizeModel.getResourceList().stream().collect(Collectors.groupingBy(ResourceModel::getModuleId));;
+        Map<String, List<ModuleFormModel>> moduleFormModelMap = authorizeModel.getFormsList().stream().collect(Collectors.groupingBy(ModuleFormModel::getModuleId));;
+        List<PermissionModel> models = new ArrayList<>();
+        if (menuSelectVOS != null && menuSelectVOS.size() > 0) {
+            Queue<AllMenuSelectVO> queue = new LinkedList<>();
+            queue.addAll(menuSelectVOS);
+            while(!queue.isEmpty()) {
+                AllMenuSelectVO allMenuSelectVO = queue.poll();
+                PermissionModel model = new PermissionModel();
+                model.setModelId(allMenuSelectVO.getId());
+                model.setModuleName(allMenuSelectVO.getFullName());
+                List<ButtonModel> buttonModels = buttonModelMap.getOrDefault(allMenuSelectVO.getId(), new ArrayList<>());
+                List<ColumnModel> columnModels = columnModelMap.getOrDefault(allMenuSelectVO.getId(), new ArrayList<>());
+                List<ResourceModel> resourceModels = resourceModelMap.getOrDefault(allMenuSelectVO.getId(), new ArrayList<>());
+                List<ModuleFormModel> moduleFormModels = moduleFormModelMap.getOrDefault(allMenuSelectVO.getId(), new ArrayList<>());
+                model.setButton(JsonUtil.getJsonToList(buttonModels, PermissionVO.class));
+                model.setColumn(JsonUtil.getJsonToList(columnModels, PermissionVO.class));
+                model.setResource(JsonUtil.getJsonToList(resourceModels, PermissionVO.class));
+                model.setForm(JsonUtil.getJsonToList(moduleFormModels, PermissionVO.class));
+                if (allMenuSelectVO.getType() != 1) {
+                    models.add(model);
+                }
+                if (allMenuSelectVO.getChildren() != null && allMenuSelectVO.getChildren().size() > 0) {
+                    queue.addAll(allMenuSelectVO.getChildren());
+                }
+            }
+        }
+        // todo code加App
+        /*if ("App".equals(type)) {
+            list.forEach(v -> {
+                String enCode = v.getEnCode();
+                if (!enCode.endsWith("App")) {
+                    v.setEnCode(enCode + "App");
+                }
+            });
+        }*/
         PcUserVO userVO = new PcUserVO(list, models, infoVO, jsonToBean, menuSelectVOS, null);
         userVO.setPermissionList(models);
         userVO.getUserInfo().setHeadIcon(UploaderUtil.uploaderImg(userInfo.getUserIcon()));

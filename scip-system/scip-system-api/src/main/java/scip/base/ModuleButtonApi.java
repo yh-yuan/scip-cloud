@@ -1,5 +1,7 @@
 package scip.base;
 
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import scip.base.entity.ModuleButtonEntity;
 import scip.base.fallback.ModuleButtonApiFallback;
 import scip.utils.FeignName;
@@ -16,6 +18,11 @@ import java.util.List;
  */
 @FeignClient(name = FeignName.SYSTEM_SERVER_NAME , fallback = ModuleButtonApiFallback.class, path = "/ModuleButton")
 public interface ModuleButtonApi {
+
     @GetMapping("/getList")
     List<ModuleButtonEntity> getList();
+
+    @GetMapping("/getListByTenantId")
+    List<ModuleButtonEntity> getListByTenantId(@RequestParam("tenantId") String tenantId);
+
 }

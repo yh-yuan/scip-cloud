@@ -278,7 +278,7 @@ public class OrderController {
      * @return
      */
     @ApiOperation("更新订单信息")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid OrderForm orderForm) throws WorkFlowException {
         OrderEntity orderEntity = JsonUtil.getJsonToBean(orderForm, OrderEntity.class);
         List<OrderEntryEntity> orderEntryList = JsonUtil.getJsonToList(orderForm.getGoodsList(), OrderEntryEntity.class);
@@ -303,7 +303,7 @@ public class OrderController {
      * @return
      */
     @ApiOperation("删除订单信息")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         OrderEntity entity = orderService.getInfo(id);
         if (entity != null) {

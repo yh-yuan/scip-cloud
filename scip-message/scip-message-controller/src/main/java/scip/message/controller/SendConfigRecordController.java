@@ -152,7 +152,7 @@ public class SendConfigRecordController {
      * @param sendConfigRecordForm
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid SendConfigRecordForm sendConfigRecordForm) throws DataException {
 
@@ -181,7 +181,7 @@ public class SendConfigRecordController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         SendConfigRecordEntity entity = sendConfigRecordService.getInfo(id);

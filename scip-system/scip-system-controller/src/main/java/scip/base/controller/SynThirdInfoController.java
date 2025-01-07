@@ -20,6 +20,7 @@ import scip.base.util.SynThirdConsts;
 import scip.config.ConfigValueUtil;
 import scip.exception.DataException;
 import scip.exception.WxErrorException;
+import scip.intercept.IgnoreTenant;
 import scip.message.SentMessageApi;
 import scip.model.BaseSystemInfo;
 import scip.permission.OrganizeApi;
@@ -84,6 +85,15 @@ public class SynThirdInfoController implements SynThirdInfoApi {
     private SentMessageApi sentMessageApi;
 
 
+    /**
+     * 获取同步表信息
+     *
+     * @param
+     * @return
+     */
+    
+
+
 
     /**
      * 新增同步表信息
@@ -135,6 +145,14 @@ public class SynThirdInfoController implements SynThirdInfoApi {
         return entity;
     }
 
+    @Override
+    @IgnoreTenant
+    @GetMapping("/getInfoByThirdObjIdByTenant")
+    public SynThirdInfoEntity getInfoByThirdObjIdByTenant(String thirdType, String dataType, String id, String tenantId) {
+        SynThirdInfoEntity entity= synThirdInfoService.getInfoByThirdObjIdByTenant( thirdType, dataType, id,tenantId);
+        return entity;
+    }
+
 
     /**
      * 更新同步表信息
@@ -143,7 +161,7 @@ public class SynThirdInfoController implements SynThirdInfoApi {
      * @return
      */
     @ApiOperation("更新同步表信息")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id,@RequestBody @Valid SynThirdInfoUpForm synThirdInfoUpForm) throws DataException {
         SynThirdInfoEntity entity = synThirdInfoService.getInfo(id);
@@ -170,7 +188,7 @@ public class SynThirdInfoController implements SynThirdInfoApi {
      * @return
      */
     @ApiOperation("删除同步表信息")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id){
         SynThirdInfoEntity entity = synThirdInfoService.getInfo(id);

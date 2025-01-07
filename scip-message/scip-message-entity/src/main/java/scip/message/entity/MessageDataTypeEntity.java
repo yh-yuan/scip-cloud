@@ -1,13 +1,12 @@
 package scip.message.entity;
 
-import com.alibaba.fastjson.annotation.JSONField;
-import com.baomidou.mybatisplus.annotation.*;
-import io.swagger.models.auth.In;
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.util.Date;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * 消息中心模块数据类型表

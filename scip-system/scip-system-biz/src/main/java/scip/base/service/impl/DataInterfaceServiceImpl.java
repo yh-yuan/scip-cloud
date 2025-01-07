@@ -1,10 +1,12 @@
 package scip.base.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.google.gson.JsonObject;
 import org.springframework.beans.factory.annotation.Qualifier;
 import scip.base.ActionResult;
 import scip.base.ActionResultCode;
@@ -275,6 +277,16 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
         if (entity == null) {
             entity = new DataInterfaceEntity();
         }
+        List<JSONObject> requestParameters = JSONArray.parseArray(entity.getRequestParameters(), JSONObject.class);
+       if(StringUtil.isNotEmpty(map)) {
+           for (JSONObject parameter : requestParameters) {
+               String field = parameter.getString("field");
+               if (StringUtil.isEmpty(map.getOrDefault(field, null))
+                       && StringUtil.isNotEmpty(parameter.getString("defaultValue"))) {
+                   map.put(field, parameter.getString("defaultValue"));
+               }
+           }
+       }
         //判读验证类型
         int checkType = entity.getCheckType() != null ? entity.getCheckType() : 0;
         //鉴权验证
@@ -351,8 +363,7 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                         return ActionResult.success(obj != null ? obj : new ArrayList<>());
                     }
                 }
-            }
-            else if (entity.getDataType() == 3) {
+            } else if (entity.getDataType() == 3) {
                 //HTTP调用或HTTPS调用
                 JSONObject jsonObject = callHTTP(entity, map);
                 //调用时间
@@ -371,8 +382,7 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                 } else {
                     callJs = JScriptUtil.callJs(entity.getDataProcessing(), jsonObject == null ? new ArrayList<>() : jsonObject);
                 }
-            }
-            else if (entity.getDataType() == 1) {
+            } else if (entity.getDataType() == 1) {
                 List<Map<String, Object>> SQLMapList = executeSql(entity, tenantId, map);
                 //调用时间
                 invokWasteTime = invokTime(dateTime);
@@ -664,7 +674,9 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                     usedKeys.put(key, true); // 标记为已使用
                 }
                 matcher.appendTail(sb);
-                map.keySet().removeIf(usedKeys::containsKey);
+                if (map != null && usedKeys != null) {
+                    map.keySet().removeIf(usedKeys::containsKey);
+                }
                path=sb.toString();
                 // 判断是否为get，get从url上拼接
                 if ("6".equals(requestMethod)) {

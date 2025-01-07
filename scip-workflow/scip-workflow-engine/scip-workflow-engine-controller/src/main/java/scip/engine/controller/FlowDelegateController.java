@@ -137,7 +137,7 @@ public class FlowDelegateController {
      * @return
      */
     @ApiOperation("更新流程委托")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid FlowDelegateUpForm flowDelegateUpForm) {
         FlowDelegateEntity entity = JsonUtil.getJsonToBean(flowDelegateUpForm, FlowDelegateEntity.class);
         if (entity.getUserId().equals(entity.getToUserId())) {
@@ -168,7 +168,7 @@ public class FlowDelegateController {
      * @return
      */
     @ApiOperation("删除流程委托")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         FlowDelegateEntity entity = flowDelegateService.getInfo(id);
         if (entity != null) {

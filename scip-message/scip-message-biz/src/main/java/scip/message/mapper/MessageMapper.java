@@ -1,8 +1,9 @@
 package scip.message.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import scip.message.entity.MessageEntity;
 import org.apache.ibatis.annotations.Param;
+import scip.message.entity.MessageEntity;
+import scip.message.model.MessageReceiveModel;
 
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,10 @@ import java.util.Map;
 public interface MessageMapper extends BaseMapper<MessageEntity> {
 
     List<MessageEntity> getMessageList(@Param("map") Map<String, String> map);
+
+    List<MessageEntity> getMessageReceivePage(@Param("messageReceiveModel") MessageReceiveModel messageReceiveModel);
+
+    List<MessageEntity> getMessageReceiveList(@Param("messageReceiveModel") MessageReceiveModel messageReceiveModel);
 
     int getUnreadNoticeCount(@Param("userId") String userId);
 

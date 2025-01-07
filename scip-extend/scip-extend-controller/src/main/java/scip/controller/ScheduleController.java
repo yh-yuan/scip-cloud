@@ -146,7 +146,7 @@ public class ScheduleController {
      * @return
      */
     @ApiOperation("更新日程安排")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ScheduleUpForm scheduleUpForm) {
         ScheduleEntity entity = JsonUtil.getJsonToBean(scheduleUpForm, ScheduleEntity.class);
         boolean flag = scheduleService.update(id, entity);
@@ -163,7 +163,7 @@ public class ScheduleController {
      * @return
      */
     @ApiOperation("删除日程安排")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ScheduleEntity entity = scheduleService.getInfo(id);
         if (entity != null) {

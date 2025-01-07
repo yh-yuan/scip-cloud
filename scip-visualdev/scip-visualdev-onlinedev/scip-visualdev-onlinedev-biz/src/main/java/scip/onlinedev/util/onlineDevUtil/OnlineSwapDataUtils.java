@@ -3,8 +3,10 @@ package scip.onlinedev.util.onlineDevUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.util.ObjectUtil;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import org.springframework.beans.BeanUtils;
 import scip.base.*;
 import scip.base.entity.DictionaryDataEntity;
 import scip.base.entity.ProvinceEntity;
@@ -13,6 +15,10 @@ import scip.base.model.VisualDevJsonModel;
 import scip.base.service.VisualdevService;
 import scip.database.model.entity.DbLinkEntity;
 import scip.database.util.DynamicDataSourceUtil;
+import scip.engine.FlowTaskApi;
+import scip.engine.entity.FlowTaskCurrentNode;
+import scip.engine.entity.FlowTaskEntity;
+import scip.exception.WorkFlowException;
 import scip.form.FlowFormDataApi;
 import scip.model.flow.DataModel;
 import scip.model.visualJson.FieLdsModel;
@@ -52,6 +58,7 @@ import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.lang.reflect.Field;
 import java.sql.Connection;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -110,7 +117,8 @@ public class OnlineSwapDataUtils {
 	private UserRelationApi userRelationApi;
 	@Autowired
 	private OrganizeRelationApi organizeRelationApi;
-
+	@Autowired
+	private FlowTaskApi flowTaskApi;
 
 	public List<Map<String, Object>> getSwapList(List<Map<String, Object>> list, List<FieLdsModel> swapDataVoList, String visualDevId, Boolean inlineEdit,List<FormModel> codeList) {
 		if (list.isEmpty()) {
@@ -181,6 +189,8 @@ public class OnlineSwapDataUtils {
 		return list;
 	}
 
+
+
 	private List<Map<String, Object>> writeRedisAndList(Map<String, Object> localCache, List<FieLdsModel> swapDataVoList, String dsName, String visualDevId, Boolean inlineEdit, List<Map<String, Object>> list, List<FormModel> codeList) {
 
 		Map<String, Object> userMap = (Map<String, Object>) localCache.get("__user_map");
@@ -189,8 +199,9 @@ public class OnlineSwapDataUtils {
 		Map<String, Object> allOrgMap = (Map<String, Object>) localCache.get("__allOrg_map");
 		Map<String, Object> roleMap = (Map<String, Object>) localCache.get("__role_map");
 		Map<String, Object> groupMap = (Map<String, Object>) localCache.get("__group_map");
-
 		List<Map<String, String>> proMapList = (List<Map<String, String>>) localCache.get("__pro_maplist");
+
+		List<Map<String, Object>> copyList=JSON.parseObject(JSON.toJSONString(list), List.class);
 
 		for (FieLdsModel swapDataVo : swapDataVoList) {
 			String scipKey = swapDataVo.getConfig().getScipKey();
@@ -198,13 +209,29 @@ public class OnlineSwapDataUtils {
 			String vModel = inlineEdit ? swapDataVo.getVModel() + "_name" : swapDataVo.getVModel();
 			String dataType = swapDataVo.getConfig().getDataType();
 			Boolean isMultiple = Objects.nonNull(swapDataVo.getMultiple()) ? swapDataVo.getMultiple() : false;
+			int index=0;
+			//获取数据当前节点名称
+			Map<String, String> nodeNameMap = new HashMap<>();
+			if(swapVModel.equals("F_CurrentTaskNodeName") && list.size() > 0) {
+				List<String> ids = new ArrayList<>();
+				list.forEach( x -> {
+					Object id = x.getOrDefault("F_Id", null);
+					if(id != null) {
+						ids.add(String.valueOf(id));
+					}
+				});
+				setCurrentNodeName(ids, nodeNameMap);
+			}
 			for (Map<String, Object> dataMap : list) {
+
 				try {
 					Map<String, Object> dataCopyMap = new HashMap<>(dataMap);
 					Map<String, Map<String, Object>> dataDetailMap = new HashMap<>();
-					if (StringUtil.isEmpty(String.valueOf(dataMap.get(swapVModel))) || String.valueOf(dataMap.get(swapVModel)).equals("[]")
-							|| String.valueOf(dataMap.get(swapVModel)).equals("null")) {
-						if (scipKey.equals(ScipKeyConsts.CHILD_TABLE)) {
+					if ((StringUtil.isEmpty(String.valueOf(dataMap.get(swapVModel)))
+							|| String.valueOf(dataMap.get(swapVModel)).equals("[]")
+							|| String.valueOf(dataMap.get(swapVModel)).equals("null"))
+							&& !swapVModel.equals("F_CurrentTaskNodeName")) {
+						if (scipKey.equals(ScipKeyConsts.CHILD_TABLE))  {
 							dataMap.put(vModel, new ArrayList<>());
 						} else {
 //							dataCopyMap.putAll(dataMap);
@@ -214,6 +241,12 @@ public class OnlineSwapDataUtils {
 							dataMap.put(vModel, null);
 						}
 						continue;
+					} else if(swapVModel.equals("F_CurrentTaskNodeName")) {
+						Object id = dataMap.getOrDefault("F_Id", null);
+						if(id != null) {
+							String currentNodeName = nodeNameMap.getOrDefault(id, "");
+							dataMap.put(vModel, currentNodeName);
+						}
 					} else {
 						//是否联动
 						boolean DynamicNeedCache;
@@ -409,7 +442,12 @@ public class OnlineSwapDataUtils {
 											continue;
 										}
 										String Field = templateJsonModel.getField();
-										paramMap.put(Field,String.valueOf(dataCopyMap.get(relationField)));
+										Map<String, Object> currentOrginData= copyList.get(index);
+										if(StringUtil.isNotEmpty(currentOrginData)) {
+											paramMap.put(Field, String.valueOf(currentOrginData.get(relationField)));
+										}else{
+											paramMap.put(Field,String.valueOf(dataCopyMap.get(relationField)));
+										}
 									}
 									List<Map<String, Object>> options = new ArrayList<>();
 									Map<String, Object> dataInterfaceMap = new HashMap();
@@ -484,7 +522,13 @@ public class OnlineSwapDataUtils {
 											continue;
 										}
 										String Field = templateJsonModel.getField();
-										paramMap.put(Field,String.valueOf(dataCopyMap.get(relationField)));
+										Map<String, Object> currentOrginData= copyList.get(index);
+										if(StringUtil.isNotEmpty(currentOrginData)) {
+											paramMap.put(Field, String.valueOf(currentOrginData.get(relationField)));
+										}else{
+											paramMap.put(Field,String.valueOf(dataCopyMap.get(relationField)));
+										}
+										//paramMap.put(Field,String.valueOf(dataCopyMap.get(relationField)));
 									}
 									data = dataInterFaceApi.getDataInterfaceInfo(swapDataVo.getInterfaceId(), paramMap);
 								}
@@ -606,6 +650,7 @@ public class OnlineSwapDataUtils {
 					e.printStackTrace();
 					log.error("在线开发转换数据错误:" + e.getMessage());
 				}
+				index++;
 			}
 		}
 		if (inlineEdit) {
@@ -617,6 +662,8 @@ public class OnlineSwapDataUtils {
 		}
 		return list;
 	}
+
+
 
 	/**
 	 * 保存需要转换的数据到redis(系统控件)
@@ -1547,4 +1594,14 @@ public class OnlineSwapDataUtils {
 			insMap.put(vModel, v);
 		}
 	}
+
+	private void setCurrentNodeName(List<String> ids, Map<String, String> nodeNameMap) {
+		if(ids.size() > 0) {
+			List<FlowTaskCurrentNode> currentNodeNames = flowTaskApi.getCurrentNodeName(ids);
+			for(FlowTaskCurrentNode node : currentNodeNames) {
+				nodeNameMap.put(node.getFlowTaskId(), node.getCurrentNodeName());
+			}
+		}
+	}
+
 }

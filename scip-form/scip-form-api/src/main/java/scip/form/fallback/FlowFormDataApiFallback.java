@@ -1,5 +1,6 @@
 package scip.form.fallback;
 
+import com.alibaba.fastjson.JSONObject;
 import scip.base.ActionResult;
 import scip.form.FlowFormDataApi;
 import scip.model.flow.DataModel;
@@ -35,8 +36,12 @@ public class FlowFormDataApiFallback implements FlowFormDataApi {
           return ActionResult.fail("调用失败");
      }
 
+//     @Override
+//     public Map<String, Object> info(FlowFormDataModel flowFormDataModel) {
+//          return new HashMap<>();
+//     }
      @Override
-     public Map<String, Object> info(FlowFormDataModel flowFormDataModel) {
-          return new HashMap<>();
+     public JSONObject info(FlowFormDataModel flowFormDataModel) {
+          return new JSONObject();
      }
 }

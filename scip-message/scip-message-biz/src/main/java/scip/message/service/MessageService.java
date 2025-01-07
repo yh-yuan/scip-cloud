@@ -5,7 +5,7 @@ import scip.base.Pagination;
 import scip.base.UserInfo;
 import scip.message.entity.MessageEntity;
 import scip.message.entity.MessageReceiveEntity;
-import scip.message.model.SentMessageForm;
+import scip.message.model.*;
 
 import java.util.List;
 import java.util.Map;
@@ -50,7 +50,7 @@ public interface MessageService extends IService<MessageEntity> {
      * @param type       类别
      * @return
      */
-    List<MessageEntity> getMessageList1(Pagination pagination, String type,String isRead);
+    List<MessageEntity> getMessageList1(Pagination pagination, String type, String isRead);
 
     /**
      * 获取全部数据
@@ -210,9 +210,52 @@ public interface MessageService extends IService<MessageEntity> {
     boolean sentMessageByMessageType(SentMessageForm sentMessageForm);
 
     /**
+     * 列表（通知公告/系统消息/私信消息）
+     * @return
+     */
+//    List<MessageEntity> getNoticeList(Pagination pagination, String type, UserInfo user);
+
+    /**
+     * 根据业务类型获取消息中心列表
+     * @return
+     */
+    List<NoticeCenterVO> getNoticeCenter(String dictionaryTypeCode,  String userId);
+
+    /**
+     * 消息中心数量
+     * @return
+     */
+    NoticeCenterNmVO getNoticeNum(String dictionaryTypeCode,  String userId);
+
+    NoticeCenterNmVO noticeDetailNum(String dictionaryTypeCode, String code,  String userId);
+
+    void toReadNotice(String taskOperatorId, UserInfo userInfo);
+
+    /**
+     * 根据业务类型获取待办消息中心列表
+     * @param pagination
+     * @return
+     */
+    List<NoticeDetailVO> getToDoNoticeDetail(PaginationMessage pagination,  String userId);
+
+    /**
+     * 根据业务类型获取消息中心列表
+     * @param pagination
+     * @return
+     */
+    List<NoticeDetailVO> getDoReadAndNoticeDetail(PaginationMessage pagination,  String userId);
+
+    List<MessageEntity> getMessageList(Map<String, String> map);
+
+    /**
      * *   发送消息
      * @param flowMessageModel 发送体
      */
     void sentMessage(String flowMessageModel);
+
+    /**
+     * 获取当前用户的维度未读数据
+     */
+    List<MessageEntity> getDashboardUnReadNoticeList();
 
 }

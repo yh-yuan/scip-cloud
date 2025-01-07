@@ -111,7 +111,7 @@ public class InterfaceOauthController {
      * @return ignore
      */
     @ApiOperation("修改接口认证")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@RequestBody @Valid InterfaceIdentForm interfaceIdentForm, @PathVariable("id") String id) throws DataException {
         InterfaceOauthEntity entity = JsonUtil.getJsonToBean(interfaceIdentForm, InterfaceOauthEntity.class);
         if (interfaceOauthService.isExistByAppName(entity.getAppName(), id)) {
@@ -134,7 +134,7 @@ public class InterfaceOauthController {
      * @return
      */
     @ApiOperation("删除接口")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable String id) {
         InterfaceOauthEntity entity = interfaceOauthService.getInfo(id);
         if (entity != null) {

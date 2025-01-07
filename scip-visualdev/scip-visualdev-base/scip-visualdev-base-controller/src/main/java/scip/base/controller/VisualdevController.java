@@ -271,7 +271,7 @@ public class VisualdevController implements VisualdevApi {
      * @return
      */
     @ApiOperation("更新功能状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult update(@PathVariable("id") String id) throws Exception {
         VisualdevEntity entity = visualdevService.getInfo(id);
         if (entity != null) {
@@ -312,7 +312,7 @@ public class VisualdevController implements VisualdevApi {
 
 
     @ApiOperation("修改功能")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody VisualDevUpForm visualDevUpForm) throws Exception {
         VisualdevEntity visualdevEntity = visualdevService.getInfo(id);
         String enCode = visualdevEntity.getEnCode();
@@ -360,7 +360,7 @@ public class VisualdevController implements VisualdevApi {
 
 
     @ApiOperation("删除功能")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) throws WorkFlowException {
         VisualdevEntity entity = visualdevService.getInfo(id);
         if (entity != null) {

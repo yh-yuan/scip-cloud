@@ -73,7 +73,7 @@ public class SendMessageConfigEntity {
 
     @TableField("F_DELETEMARK")
 
-    private String deleteMark;
+    private Integer deleteMark;
 
     @TableField(value = "F_DELETETIME",fill = FieldFill.INSERT)
 

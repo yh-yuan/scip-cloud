@@ -2,6 +2,9 @@ package scip.permission.util;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import org.mybatis.dynamic.sql.*;
+import org.mybatis.dynamic.sql.render.RenderingStrategies;
+import org.mybatis.dynamic.sql.where.WhereApplier;
 import scip.base.SystemApi;
 import scip.base.UserInfo;
 import scip.base.model.advancedquery.OnlineDynamicSqlModel;
@@ -27,17 +30,13 @@ import scip.permission.model.authorize.ConditionModel;
 import scip.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.formula.functions.T;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.SqlColumn;
-import org.mybatis.dynamic.sql.SqlTable;
-import org.mybatis.dynamic.sql.VisitableCondition;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Array;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -144,8 +143,11 @@ public class AuthorizeUtil {
 
     public QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder getConditionSqla(String moduleId, String tableName, QueryExpressionDSL<SelectModel>.QueryExpressionWhereBuilder from, List<OnlineDynamicSqlModel> sqlModelList) {
         UserInfo userInfo = userProvider.get();
-        AuthorizeVO model = this.getAuthorize(true);
-        List<ResourceModel> resourceList = model.getResourceList().stream().filter(m -> m.getModuleId().equals(moduleId)).collect(Collectors.toList());
+        AuthorizeVO model = this.getAuthorize(false);
+        List<ResourceModel> resourceList =
+                model.getResourceList().stream()
+                        .filter(m -> m.getModuleId().equals(moduleId))
+                        .collect(Collectors.toList());
         //未分配权限方案
         if (resourceList.size() == 0) {
             return null;
@@ -155,12 +157,20 @@ public class AuthorizeUtil {
         if (count > 0) {
             return from;
         }
+        List<AndOrCriteriaGroup> finalCriteria = new ArrayList<>();
+
         //方案
         for (ResourceModel item : resourceList) {
             List<ConditionModel> conditionModelList = JsonUtil.getJsonToList(item.getConditionJson(), ConditionModel.class);
+
             //分组
             for (int i = 0; i < conditionModelList.size(); i++) {
+                List<AndOrCriteriaGroup> subCriteria = new ArrayList<>();
                 ConditionModel conditionItem = conditionModelList.get(i);
+                String type = conditionItem.getLogic();
+                boolean flag = true;
+                SqlColumn<Object> firstColumn = null;
+                VisitableCondition firstCondition = null;
                 //条件
                 for (int k = 0; k < conditionItem.getGroups().size(); k++) {
                     ConditionModel.ConditionItemModel fieldItem = conditionItem.getGroups().get(k);
@@ -325,16 +335,35 @@ public class AuthorizeUtil {
                             condition = SqlBuilder.isEqualTo(itemValue);
                         }
                     }
-                    if (conditionItem.getLogic().toUpperCase().equals("and")) {
-                        from.and(column, condition);
+
+                    if (flag) {
+                        firstColumn = column;
+                        firstCondition = condition;
+                        flag = false;
                     } else {
-                        from.or(column, condition);
+                        subCriteria.add(SqlBuilder.and(column, condition));
                     }
                 }
+//                resourceCriteria.add(and("and",subCriteria));
+                if (type.equals("and")) {
+                    from.and(firstColumn, firstCondition, subCriteria);
+                } else {
+                    from.or(firstColumn, firstCondition, subCriteria);
+                }
             }
+//            finalCriteria.add(and(type,resourceCriteria));
         }
+//        from.and(firstColumn,firstCondition,finalCriteria);
         return from;
     }
+
+    private static <T> AndOrCriteriaGroup and(String connector,List<AndOrCriteriaGroup> subCriteria) {
+        return (new org.mybatis.dynamic.sql.AndOrCriteriaGroup.Builder())
+                .withConnector(connector)
+                .withSubCriteria(subCriteria)
+                .build();
+    }
+
 
     /**
      * 获取条件过滤

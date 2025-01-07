@@ -3,8 +3,10 @@ package scip.engine;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
+import scip.base.UserInfo;
 import scip.engine.entity.*;
 import scip.engine.fallback.FlowTaskApiFallback;
+import scip.engine.model.FlowAuditWithUserInfo;
 import scip.engine.model.flowengine.FlowAppPageModel;
 import scip.engine.model.flowengine.FlowModel;
 import scip.engine.model.flowengine.FlowPagination;
@@ -12,6 +14,7 @@ import scip.engine.model.flowtask.FlowRevokeModel;
 import scip.engine.model.flowtask.FlowTaskListModel;
 import scip.engine.model.flowtask.FlowTaskOperatorListModel;
 import scip.exception.WorkFlowException;
+import scip.util.UserProvider;
 import scip.utils.FeignName;
 
 import java.util.List;
@@ -148,4 +151,49 @@ public interface FlowTaskApi {
 
 	@GetMapping("/stopFlowTask/{id}")
 	void stopFlowTask(@PathVariable("id") String id);
+
+	@PostMapping("/updateFlowTaskById")
+	void updateFlowTaskById(@RequestBody FlowTaskEntity entity);
+
+	@GetMapping("/getFlowTaskOperatorListByTaskId/{taskId}")
+	List<FlowTaskOperatorEntity> getFlowTaskOperatorListByTaskId (@PathVariable("taskId") String taskId);
+
+	/**
+	 * 待我审核审核
+	 */
+	@PostMapping("/Audit/{id}")
+	ActionResult audit(@PathVariable("id") String id, @RequestBody FlowAuditWithUserInfo flowModel) throws WorkFlowException;
+
+	/**
+	 * 根据taskId查询tasknode列表
+	 */
+	@GetMapping("/getFlowTaskNodeListByTaskId/{taskId}")
+	List<FlowTaskNodeEntity> getFlowTaskNodeListByTaskId (@PathVariable("taskId") String taskId);
+
+
+	@GetMapping("/getFlowTaskNodeByNodeId/{nodeId}")
+	FlowTaskNodeEntity getFlowTaskNodeByNodeId (@PathVariable("nodeId") String nodeId);
+
+	/**
+	 * 待我审核驳回
+	 *
+	 * @param id 待办主键值
+	 * @return
+	 */
+	@PostMapping("/Reject/{id}")
+	ActionResult reject(@PathVariable("id") String id, @RequestBody FlowAuditWithUserInfo flowModel) throws WorkFlowException;
+
+	@PostMapping("/getFlowTaskNodeList")
+	List<FlowTaskCurrentNode> getFlowTaskNodeList(@RequestBody List<String> taskIds);
+
+	@PostMapping("/getFlowTaskCurrentNodeList")
+	List<FlowTaskCurrentNode> getFlowTaskCurrentNodeList(@RequestBody List<String> taskIds);
+
+
+	@PostMapping("/getFlowTaskNodeListWithoutUserId")
+	List<FlowTaskCurrentNode> getFlowTaskNodeListWithoutUserId(@RequestBody List<String> taskIds);
+
+	@PostMapping("/getCurrentNodeName")
+	List<FlowTaskCurrentNode> getCurrentNodeName(@RequestBody List<String> taskIds);
+
 }

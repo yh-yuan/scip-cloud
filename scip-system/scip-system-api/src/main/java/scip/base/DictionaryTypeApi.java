@@ -66,7 +66,7 @@ public interface DictionaryTypeApi {
      * @return
      */
     @ApiOperation("修改字典分类")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DictionaryTypeUpForm dictionaryTypeUpForm);
 
 
@@ -77,7 +77,7 @@ public interface DictionaryTypeApi {
      * @return
      */
     @ApiOperation("删除字典分类")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
      ActionResult delete(@PathVariable("id") String id);
 
 
@@ -91,4 +91,7 @@ public interface DictionaryTypeApi {
     List<DictionaryTypeEntity> selectByCodes(@RequestBody DictionaryDataVO dictionaryDataVO);
 
 
+    @GetMapping("/selectByParentId/{parentId}")
+    @ResponseBody
+    List<DictionaryTypeEntity> selectByParentId(@PathVariable("parentId") String parentId);
 }

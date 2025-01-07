@@ -119,14 +119,23 @@ public class LogController {
         //用户Id
         String userId = userInfo.getUserId() != null ? userInfo.getUserId() : null;
         String userAccount = userInfo.getUserAccount() != null ? userInfo.getUserAccount() : null;
-        if (!StringUtils.isEmpty(userId)) {
-            params.put("userId", userId);
-        }else if (!StringUtils.isEmpty(userAccount)){
-            params.put("userAccount", userAccount);
+        String tenantId = userInfo.getTenantId();
+        // 如果是管理员，可以查看所有用户
+        if (!userInfo.getIsAdministrator()) {
+            if (!StringUtils.isEmpty(userId)) {
+                params.put("userId", userId);
+            } else if (!StringUtils.isEmpty(userAccount)) {
+                params.put("userAccount", userAccount);
+            }
+        }
+        if(!StringUtils.isEmpty(tenantId)){
+            params.put("tenantId", tenantId);
         }
         String result = PooledHttpClientUtils.doGet(LOG_SERVICE_URL + category, new HashMap<>(), params);
         JSONObject response = JSONObject.parseObject(result);
-        log.info(response.toJSONString());
+        if(response != null) {
+            log.info(response.toJSONString());
+        }
         return JSONObject.parseObject(result, ActionResult.class);
 
     }
@@ -150,7 +159,7 @@ public class LogController {
      * @return
      */
     @ApiOperation("批量删除系统日志")
-    @DeleteMapping
+    @PostMapping("/Delete")
     public ActionResult delete(@RequestBody LogDelForm logDelForm) {
         boolean flag = logService.delete(logDelForm.getIds());
         if (flag == false) {
@@ -165,7 +174,7 @@ public class LogController {
      * @return
      */
     @ApiOperation("批量删除系统日志")
-    @DeleteMapping("/v2")
+    @PostMapping("/v2/Detele")
     public ActionResult deletev2(@RequestBody LogDelForm logDelForm) {
         Map<String, Object> params;
         try {
@@ -188,7 +197,7 @@ public class LogController {
      * @return
      */
     @ApiOperation("一键清空操作日志")
-    @DeleteMapping("/{type}")
+    @GetMapping("/{type}")
     public ActionResult deleteHandelLog(@PathVariable("type") String type) {
         logService.deleteHandleLog(type);
         return ActionResult.success(MsgCode.SU005.get());
@@ -200,7 +209,7 @@ public class LogController {
      * @return
      */
     @ApiOperation("一键清空操作日志")
-    @DeleteMapping("/v2/{type}")
+    @PostMapping("/v2/DeleteAll/{type}")
     public ActionResult deleteHandelLogv2(@PathVariable("type") String type) {
         Map<String, Object> params = new HashMap<>();
         String result = PooledHttpClientUtils.doGet(LOG_SERVICE_URL + "clear/" + type, new HashMap<>(), params);

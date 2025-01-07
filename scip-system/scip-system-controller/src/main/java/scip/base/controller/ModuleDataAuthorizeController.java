@@ -198,7 +198,7 @@ public class ModuleDataAuthorizeController {
      * @return ignore
      */
     @ApiOperation("更新数据权限配置")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DataAuthorizeUpForm dataAuthorizeUpForm) {
         ModuleEntity moduleEntity = moduleService.getInfo(dataAuthorizeUpForm.getModuleId());
         ModuleDataAuthorizeEntity entity = JsonUtil.getJsonToBean(dataAuthorizeUpForm, ModuleDataAuthorizeEntity.class);
@@ -221,7 +221,7 @@ public class ModuleDataAuthorizeController {
      * @return ignore
      */
     @ApiOperation("删除数据权限配置")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ModuleDataAuthorizeEntity entity = dataAuthorizeService.getInfo(id);
         //菜单id

@@ -1,5 +1,6 @@
 package scip.service.impl;
 
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import scip.base.ModuleApi;
@@ -29,10 +30,7 @@ import scip.util.treeutil.newtreeutil.TreeDotUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -82,6 +80,23 @@ public class AppDataServiceImpl extends ServiceImpl<AppDataMapper, AppDataEntity
                 }
             }
         }
+        List<String> objectIdList = new ArrayList<>();
+        for (AppDataEntity appDataEntity : list) {
+            objectIdList.add(appDataEntity.getObjectId());
+        }
+        List<ModuleEntity> moduleEntityList = moduleApi.getModuleByIdList(objectIdList);
+        Map<String, ModuleEntity> moduleEntityMap = new HashMap<>();
+        for (ModuleEntity moduleEntity : moduleEntityList) {
+            moduleEntityMap.put(moduleEntity.getId(), moduleEntity);
+        }
+        for (AppDataEntity appDataEntity : list) {
+            String objectData = appDataEntity.getObjectData();
+            JSONObject jsonToBean = JsonUtil.getJsonToBean(objectData, JSONObject.class);
+            if (!jsonToBean.containsKey("enCode")) {
+                jsonToBean.put("enCode", moduleEntityMap.getOrDefault(appDataEntity.getObjectId(), new ModuleEntity()).getEnCode());
+            }
+            appDataEntity.setObjectData(JSONObject.toJSONString(jsonToBean));
+        }
         return list;
     }
 
@@ -95,8 +110,14 @@ public class AppDataServiceImpl extends ServiceImpl<AppDataMapper, AppDataEntity
     public AppDataEntity getInfo(String objectId) {
         UserInfo userInfo = userProvider.get();
         QueryWrapper<AppDataEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(AppDataEntity::getObjectId, objectId).eq(AppDataEntity::getCreatorUserId, userInfo.getUserId());
-        return this.getOne(queryWrapper);
+        queryWrapper.lambda().eq(AppDataEntity::getObjectId, objectId)
+                .eq(AppDataEntity::getCreatorUserId, userInfo.getUserId())
+                .eq(AppDataEntity::getEnabledMark, 1);
+        List<AppDataEntity> appDataEntities = this.baseMapper.selectList(queryWrapper);
+        if(appDataEntities.size() > 0) {
+            return appDataEntities.get(0);
+        }
+        return null;
     }
 
     @Override

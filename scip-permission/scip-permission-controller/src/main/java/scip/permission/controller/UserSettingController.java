@@ -212,7 +212,7 @@ public class UserSettingController {
      * @return
      */
     @ApiOperation("修改用户资料")
-    @PutMapping("/BaseInfo")
+    @PostMapping("/BaseInfo")
     public ActionResult updateInfo(@RequestBody UserInfoForm userInfoForm) throws Exception {
         UserEntity userEntity = userService.getInfo(UserProvider.getLoginUserId());
         userEntity.setBirthday(userInfoForm.getBirthday() == null ? null : new Date(userInfoForm.getBirthday()));
@@ -317,7 +317,7 @@ public class UserSettingController {
      * @return
      */
     @ApiOperation("修改系统主题")
-    @PutMapping("/SystemTheme")
+    @PostMapping("/SystemTheme")
     public ActionResult updateTheme(@RequestBody @Valid UserThemeForm userThemeForm) {
         UserEntity entity = JsonUtil.getJsonToBean(userThemeForm, UserEntity.class);
         entity.setId(UserProvider.getLoginUserId());
@@ -331,7 +331,7 @@ public class UserSettingController {
      * @return
      */
     @ApiOperation("修改头像")
-    @PutMapping("/Avatar/{name}")
+    @PostMapping("/Avatar/{name}")
     public ActionResult updateAvatar(@PathVariable("name") String name) throws Exception {
         UserInfo userInfo = userProvider.get();
         UserEntity userEntity = userService.getInfo(userInfo.getUserId());
@@ -352,7 +352,7 @@ public class UserSettingController {
      * @return
      */
     @ApiOperation("修改系统语言")
-    @PutMapping("/SystemLanguage")
+    @PostMapping("/SystemLanguage")
     public ActionResult updateLanguage(@RequestBody @Valid UserLanguageForm userLanguageForm) {
         UserEntity userEntity = userService.getInfo(UserProvider.getLoginUserId());
         userEntity.setLanguage(userLanguageForm.getLanguage());
@@ -608,7 +608,7 @@ public class UserSettingController {
     }
 
     @ApiOperation("设置主要组织、主要岗位（角色当前不做）")
-    @PutMapping("/major")
+    @PostMapping("/major")
     public ActionResult<String> defaultOrganize(@RequestBody UserSettingForm userSettingForm) throws Exception {
         UserEntity userEntity = userService.getInfo(UserProvider.getLoginUserId());
         UserEntity updateUser = new UserEntity();
@@ -678,7 +678,7 @@ public class UserSettingController {
      * @return
      */
     @ApiOperation("修改app常用数据")
-    @PutMapping("/SystemAppData")
+    @PostMapping("/SystemAppData")
     public ActionResult updateAppData(@RequestBody @Valid UserAppDataForm userAppDataForm) {
         UserEntity entity = userService.getInfo(UserProvider.getLoginUserId());
         entity.setPropertyJson(userAppDataForm.getData());
@@ -725,7 +725,7 @@ public class UserSettingController {
      * @return ignore
      */
     @ApiOperation("删除个性签名")
-    @DeleteMapping("/{id}/SignImg")
+    @GetMapping("/{id}/SignImg")
     public ActionResult delete(@PathVariable("id") String id) {
         boolean delete = signService.delete(id);
         if(delete){
@@ -741,7 +741,7 @@ public class UserSettingController {
      * @return ignore
      */
     @ApiOperation("设置默认")
-    @PutMapping("/{id}/SignImg")
+    @PostMapping("/{id}/SignImg")
     public ActionResult uptateDefault(@PathVariable("id") String id) {
         boolean b = signService.updateDefault(id);
         if(b){

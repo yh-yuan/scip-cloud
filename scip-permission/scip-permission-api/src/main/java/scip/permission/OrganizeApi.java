@@ -4,12 +4,12 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import scip.base.vo.ListVO;
 import scip.permission.entity.OrganizeEntity;
 import scip.permission.fallback.OrganizeApiFallback;
+import scip.permission.model.organize.OrganizeDepartListVO;
 import scip.permission.model.organize.OrganizeDepartSelectorListVO;
 import scip.permission.model.organize.OrganizeSelectorByAuthVO;
 import scip.utils.FeignName;
@@ -23,7 +23,6 @@ import java.util.Map;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = OrganizeApiFallback.class, path = "/Organize")
 public interface OrganizeApi {
@@ -43,6 +42,14 @@ public interface OrganizeApi {
      */
     @GetMapping("/getList")
     List<OrganizeEntity> getList();
+
+    /**
+     * 获取组织信息
+     *
+     * @return
+     */
+    @GetMapping("/getListForTenant")
+    List<OrganizeEntity> getListForTenant(@RequestParam("tenantId") String tenantId);
 
     /**
      * 获取组织信息
@@ -98,7 +105,7 @@ public interface OrganizeApi {
     @GetMapping("/getOrganizeByParentId")
     List<OrganizeEntity> getOrganizeByParentId();
 
-    @PutMapping("/updateOrganizeEntity/{organizeId}")
+    @PostMapping("/updateOrganizeEntity/{organizeId}")
     void updateOrganizeEntity(@PathVariable("organizeId") String organizeId, @RequestBody OrganizeEntity organizeEntity);
 
     /**
@@ -117,6 +124,38 @@ public interface OrganizeApi {
     @GetMapping("/getUnderOrganizations/{organizeId}")
     List<String> getUnderOrganizations(@PathVariable("organizeId") String organizeId);
 
+    /**
+     * 获取当前用户或者指定组织下的所有当前用户的组织及子组织
+     *
+     * @param organizeId
+     * @return {@link List}<{@link OrganizeEntity}>
+     */
+//    @GetMapping("/getUnderOrganizationInfos")
+//    List<OrganizeEntity> getUnderOrganizationInfos(@RequestParam("organizeId") String organizeId);
+
+    @GetMapping("/getUnderOrganizationInfos")
+    List<OrganizeEntity> getUnderOrganizationInfos(@RequestParam("organizeId") String organizeId,@RequestParam(value = "organizationId",required = false)String organizationId);
+
+
+    /**
+     * 获取当前用户或者指定组织下的所有当前用户的组织及子组织
+     *
+     * @param organizeId
+     * @return {@link List}<{@link OrganizeEntity}>
+     */
+    @GetMapping("/getUnderDeptment")
+    List<OrganizeEntity> getUnderDeptment(@RequestParam("organizeId") String organizeId);
+
+    /**
+     * 获取当前用户或者指定组织下的所有的组织及子组织（树结构）
+     *
+     * @param organizeId
+     * @return
+     */
+    @GetMapping("/getChildDepartment")
+    List<OrganizeDepartListVO> getChildDepartment(@RequestParam("organizeId") String organizeId);
+
+
     @GetMapping("/upWardRecursion")
     List<String> upWardRecursion(@RequestParam("organizeId") String organizeId);
 
@@ -126,10 +165,22 @@ public interface OrganizeApi {
 
     /**
      * 获取部门下拉框
+     *
      * @param id
      * @param tenantId
      * @return
      */
     @GetMapping("/Department/Selector/{id}/{tenantId}")
     ListVO<OrganizeDepartSelectorListVO> getListDepartmentForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId);
+
+    /**
+     * 根据一组id获取第一个组织
+     *
+     * @param ids
+     * @return
+     */
+    @GetMapping("/getParentOrgByIds")
+    OrganizeEntity getParentOrgByIds(@RequestParam("ids") String ids);
+
+
 }

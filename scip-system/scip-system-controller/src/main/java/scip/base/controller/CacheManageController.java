@@ -2,20 +2,28 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.base.ActionResult;
-import scip.base.vo.ListVO;
-import scip.base.Page;
-import scip.base.model.cacheManage.CacheManageInfoVO;
-import scip.base.model.cacheManage.CacheManageListVO;
-import scip.util.DateUtil;
-import scip.util.StringUtil;
-import scip.util.RedisUtil;
-import scip.util.UserProvider;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import scip.base.ActionResult;
+import scip.base.Pagination;
+import scip.base.model.cacheManage.CacheManageInfoVO;
+import scip.base.model.cacheManage.CacheManageListVO;
+import scip.base.vo.ListVO;
+import scip.util.DateUtil;
+import scip.util.RedisUtil;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -38,11 +46,15 @@ public class CacheManageController {
 
     @ApiOperation("获取缓存列表")
     @GetMapping
-    public ActionResult getList(Page page) {
+    public ActionResult getList(Pagination page) {
         String tenantId = userProvider.get().getTenantId();
         List<CacheManageListVO> list = new ArrayList<>();
         Set<String> data = redisUtil.getAllKeys();
-        for (String key : data) {
+        //分页
+        long startPage = calculateStartPage(page);
+        Set<String> dataByPage = data.stream().skip(startPage).limit(page.getPageSize())
+                .collect(Collectors.toSet());
+        for (String key : dataByPage) {
             try {
                 if (!StringUtils.isEmpty(tenantId) && key.contains(tenantId)) {
                     CacheManageListVO model = new CacheManageListVO();
@@ -65,9 +77,18 @@ public class CacheManageController {
         if(StringUtil.isNotEmpty(page.getKeyword())){
             list= list.stream().filter(t->t.getName().contains(page.getKeyword())).collect(Collectors.toList());
         }
+
         ListVO vo = new ListVO();
         vo.setList(list);
         return ActionResult.success(vo);
+    }
+    private long calculateStartPage(Pagination page){
+        //获取开始页
+        long startPage = 0;
+        if (page.getCurrentPage() > 0) {
+            startPage = (page.getCurrentPage() - 1) * page.getPageSize();
+        }
+        return startPage;
     }
 
     /**
@@ -120,7 +141,7 @@ public class CacheManageController {
      * @return
      */
     @ApiOperation("清空单个缓存")
-    @DeleteMapping("/{name}")
+    @GetMapping("/Delete/{name}")
     public ActionResult clear(@PathVariable("name") String name) {
         redisUtil.remove(name);
         return ActionResult.success("清空成功");

@@ -96,7 +96,7 @@ public class MessageDataTypeController {
 
     @ApiOperation("获取数据")
     @GetMapping("/getTypeList/{type}")
-    @IgnoreTenant
+//    @IgnoreTenant
     public ActionResult getList(@PathVariable("type") List<String> type){
         List<MessageDataTypeEntity> list = messageDataTypeService.getListByType(type);
         if(list != null && list.size()>0) {
@@ -192,7 +192,7 @@ public class MessageDataTypeController {
      * @param messageDataTypeForm
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid MessageDataTypeForm messageDataTypeForm) throws DataException {
 
@@ -225,7 +225,7 @@ public class MessageDataTypeController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         MessageDataTypeEntity entity = messageDataTypeService.getInfo(id);

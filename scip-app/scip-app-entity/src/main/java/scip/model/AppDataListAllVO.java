@@ -17,6 +17,8 @@ import java.util.List;
 public class AppDataListAllVO {
     @ApiModelProperty(value = "主键")
     private String id;
+    @ApiModelProperty(value = "编码")
+    private String enCode;
     @ApiModelProperty(value = "是否有下级菜单")
     private Boolean hasChildren;
     @ApiModelProperty(value = "菜单名称")
@@ -33,6 +35,13 @@ public class AppDataListAllVO {
     private String propertyJson;
     @ApiModelProperty(value = "是否常用")
     private Boolean isData;
+
+    /**
+     * 是否可见
+     */
+    private Integer visibleMark;
+
+    private String systemId;
     @ApiModelProperty(value = "下级菜单列表")
     private List<AppDataListAllVO> children;
 }

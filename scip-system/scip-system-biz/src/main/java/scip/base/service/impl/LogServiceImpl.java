@@ -14,6 +14,7 @@ import scip.base.mapper.LogMapper;
 import scip.base.model.logmodel.PaginationLogModel;
 import scip.base.service.LogService;
 import scip.base.entity.LogEntity;
+import scip.database.config.ScipTenantHandler;
 import scip.permission.model.user.UserLogForm;
 import scip.util.*;
 import org.apache.commons.lang3.StringUtils;
@@ -178,6 +179,9 @@ public class LogServiceImpl extends ServiceImpl<LogMapper, LogEntity> implements
         entity.setIpAddress(IpUtil.getIpAddr());
         entity.setPlatForm(ServletUtil.getUserAgent());
         entity.setCategory(LogSortEnum.Login.getCode());
+        entity.setCreatorTime(new Date());
+        UserInfo userInfo = userProvider.get();
+        entity.setTenantId(ScipTenantHandler.getUserInfo().getTenantId());
 //        this.save(entity);
         producerTemplate.asyncSendBody("direct:login-log", JSON.toJSONString(entity));
     }

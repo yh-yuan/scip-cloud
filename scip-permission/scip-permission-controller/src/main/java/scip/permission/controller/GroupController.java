@@ -147,7 +147,7 @@ public class GroupController implements GroupApi {
      * @return
      */
     @ApiOperation("更新")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid GroupUpForm userGroupUpForm) {
         GroupEntity entity = JsonUtil.getJsonToBean(userGroupUpForm, GroupEntity.class);
         // 判断名称是否重复
@@ -172,7 +172,7 @@ public class GroupController implements GroupApi {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         GroupEntity entity = userGroupService.getInfo(id);
         if (entity != null) {

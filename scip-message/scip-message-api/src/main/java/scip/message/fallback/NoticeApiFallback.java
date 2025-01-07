@@ -1,11 +1,9 @@
 package scip.message.fallback;
 
-import scip.base.ActionResult;
+import org.springframework.stereotype.Component;
 import scip.message.NoticeApi;
 import scip.message.entity.MessageEntity;
-import scip.message.model.MessageFlowForm;
-import scip.message.model.SentMessageModel;
-import org.springframework.stereotype.Component;
+import scip.message.model.*;
 
 import java.util.List;
 
@@ -20,6 +18,31 @@ import java.util.List;
 @Component
 public class NoticeApiFallback implements NoticeApi {
 
+
+    @Override
+    public List<NoticeCenterVO> noticeCenter(String dictionaryTypeCode, String userId) {
+        return null;
+    }
+
+    @Override
+    public NoticeCenterNmVO noticeNum(String dictionaryTypeCode, String userId) {
+        return null;
+    }
+
+    @Override
+    public NoticeCenterNmVO noticeDetailNum(String dictionaryTypeCode, String code, String userId) {
+        return null;
+    }
+
+    @Override
+    public void toReadNotice(String taskOperatorId) {
+    }
+
+    @Override
+    public List<NoticeDetailVO> noticeList(PaginationMessage pagination) {
+        return null;
+    }
+
     @Override
     public List<MessageEntity> getNoticeList() {
         return null;
@@ -28,6 +51,11 @@ public class NoticeApiFallback implements NoticeApi {
     @Override
     public void sentMessage(SentMessageModel sentMessageModel) {
 
+    }
+
+    @Override
+    public List<MessageEntity> getDashboardUnReadNoticeList() {
+        return null;
     }
 }
 

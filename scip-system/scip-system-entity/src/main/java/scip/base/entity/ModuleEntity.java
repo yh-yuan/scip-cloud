@@ -186,4 +186,10 @@ public class ModuleEntity implements Serializable {
      */
     @TableField("F_TemplateId")
     private String templateId;
+
+    /**
+     * 是否可见
+     */
+    @TableField("F_VisibleMark")
+    private Integer  visibleMark;
 }

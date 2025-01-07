@@ -186,7 +186,7 @@ public class  ModuleColumnController implements ModuleColumnApi {
      * @return ignore
      */
     @ApiOperation("更新列表权限")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ModuleColumnUpForm moduleColumnUpForm) {
         ModuleEntity moduleEntity = moduleService.getInfo(moduleColumnUpForm.getModuleId());
         ModuleColumnEntity entity = JsonUtil.getJsonToBean(moduleColumnUpForm, ModuleColumnEntity.class);
@@ -228,7 +228,7 @@ public class  ModuleColumnController implements ModuleColumnApi {
      * @return ignore
      */
     @ApiOperation("删除列表权限")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ModuleColumnEntity entity = moduleColumnService.getInfo(id);
         if (entity != null) {
@@ -245,7 +245,7 @@ public class  ModuleColumnController implements ModuleColumnApi {
      * @return ignore
      */
     @ApiOperation("更新列表权限状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         ModuleColumnEntity entity = moduleColumnService.getInfo(id);
         if (entity.getEnabledMark() == null || "1".equals(String.valueOf(entity.getEnabledMark()))) {

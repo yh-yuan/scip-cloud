@@ -318,7 +318,7 @@ public class PositionController implements PositionApi {
      */
     @PositionPermission
     @ApiOperation("更新岗位管理")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid PositionUpForm positionUpForm) {
         // 当岗位绑定用户不让其更改
         if (userRelationService.existByObj(PermissionConst.POSITION, id)) {
@@ -350,7 +350,7 @@ public class PositionController implements PositionApi {
      */
     @PositionPermission
     @ApiOperation("删除岗位管理")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         // 当岗位绑定用户不让其更改
         if (userRelationService.existByObj(PermissionConst.POSITION, id)) {
@@ -397,7 +397,7 @@ public class PositionController implements PositionApi {
      * @return
      */
     @ApiOperation("更新菜单状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         PositionEntity entity = positionService.getInfo(id);
         if (entity != null) {

@@ -18,7 +18,6 @@ import java.util.Map;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @FeignClient(name = FeignName.SYSTEM_SERVER_NAME, fallback = DictionaryDataApiFallback.class, path = "/DictionaryData")
 public interface DictionaryDataApi {
@@ -119,6 +118,7 @@ public interface DictionaryDataApi {
 
     /**
      * 获取数据字典列表
+     *
      * @param tenantId
      * @return
      */
@@ -135,4 +135,16 @@ public interface DictionaryDataApi {
     @ResponseBody
     List<DictionaryDataEntity> selectInfoByIds(@RequestBody DictionaryDataVO dictionaryDataVO);
 
+    /**
+     * 通过数据字典code获取数据字典信息
+     *
+     * @return
+     */
+    @GetMapping("/selectByDicCode/{typeCode}/{dataCode}")
+    @ResponseBody
+    DictionaryDataEntity selectByDicCode(@PathVariable("typeCode") String typeCode, @PathVariable("dataCode") String dataCode);
+
+    @GetMapping("/selectByDicCode/{typeCode}")
+    @ResponseBody
+    List<DictionaryDataEntity> selectByTypeCode(@PathVariable("typeCode") String typeCode);
 }

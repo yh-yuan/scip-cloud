@@ -19,10 +19,15 @@ public interface ModuleButtonService extends IService<ModuleButtonEntity> {
 
     /**
      * 列表
-     *
      * @return
      */
     List<ModuleButtonEntity> getList();
+
+    /**
+     * 列表
+     * @return
+     */
+    List<ModuleButtonEntity> getListByTenantId(String tenantId);
 
     /**
      * 列表

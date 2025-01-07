@@ -166,7 +166,7 @@ public class DbTableController implements DataModelApi {
      * @throws DataException ignore
      */
     @ApiOperation("新建")
-    @PostMapping("{linkId}/Table")
+    @PostMapping("/{linkId}/Table")
     public ActionResult<String> create(@PathVariable("linkId") String linkId, @RequestBody @Valid DbTableFieldDTO dbTableFieldDTO) throws Exception {
         int status = dbTableService.createTable(dbTableFieldDTO.getCreDbTableModel(linkId));
         if (status == 1) {
@@ -186,7 +186,7 @@ public class DbTableController implements DataModelApi {
      * @throws DataException ignore
      */
     @ApiOperation("更新")
-    @PutMapping("/{linkId}/Table")
+    @PostMapping("/Update/{linkId}/Table")
     public ActionResult<String> update(@PathVariable("linkId") String linkId, @RequestBody @Valid DbTableFieldDTO dbTableFieldDTO) throws Exception {
         DbTableFieldModel dbTableModel = dbTableFieldDTO.getUpDbTableModel(linkId);
         // 当修改表名时，验证是否与其他表名重名
@@ -207,7 +207,7 @@ public class DbTableController implements DataModelApi {
      * @throws DataException ignore
      */
     @ApiOperation("添加字段")
-    @PutMapping("/{linkId}/addFields")
+    @PostMapping("/{linkId}/addFields")
     public ActionResult<String> addField(@PathVariable("linkId") String linkId, @RequestBody @Valid DbTableFieldDTO dbTableFieldDTO) throws Exception {
         DbTableFieldModel dbTableModel = dbTableFieldDTO.getUpDbTableModel(linkId);
         dbTableService.addField(dbTableModel);
@@ -223,7 +223,7 @@ public class DbTableController implements DataModelApi {
      * @throws DataException ignore
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{linkId}/Table/{tableName}")
+    @GetMapping("/Delete/{linkId}/Table/{tableName}")
     public ActionResult<String> delete(@PathVariable("linkId") String linkId, @PathVariable("tableName") String tableName) throws Exception {
         dbTableService.delete(linkId, tableName);
         return ActionResult.success(MsgCode.SU003.get());

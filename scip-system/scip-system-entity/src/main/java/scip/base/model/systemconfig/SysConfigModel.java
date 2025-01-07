@@ -62,6 +62,10 @@ public class SysConfigModel {
     private String loginBg;
 
     /**
+     * app登录背景图
+     */
+    private String appLoginBg;
+    /**
      * 1--后登陆踢出先登录
      * 2--同时登陆
      */

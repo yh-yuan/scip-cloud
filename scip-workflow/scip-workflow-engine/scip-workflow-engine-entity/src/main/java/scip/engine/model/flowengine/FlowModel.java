@@ -98,4 +98,9 @@ public class FlowModel extends FlowHandleModel {
 
     private String flowCode;
 
+    /**
+     * 流程名称
+     */
+    private String flowFullName;
+
 }

@@ -1,7 +1,10 @@
 package scip.permission.fallback;
 
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import scip.base.ActionResult;
 import scip.exception.DataException;
 import scip.message.model.SentMessageForm;
@@ -11,10 +14,7 @@ import scip.permission.entity.WxUserEntity;
 import scip.permission.model.user.*;
 
 import javax.validation.Valid;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 获取用户信息Api降级处理
@@ -22,7 +22,6 @@ import java.util.Map;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Component
 @Slf4j
@@ -39,7 +38,7 @@ public class UserApiFallback implements UserApi {
     }
 
     @Override
-    public ActionResult<UserInfoVO> getInfo(String id)  throws DataException {
+    public ActionResult<UserInfoVO> getInfo(String id) throws DataException {
         return null;
     }
 
@@ -64,7 +63,14 @@ public class UserApiFallback implements UserApi {
     }
 
     @Override
-    public Boolean update(String id, UserEntity entity) {return false; }
+    public UserEntity getUserInfoByUserId(String userId) {
+        return null;
+    }
+
+    @Override
+    public Boolean update(String id, UserEntity entity) {
+        return false;
+    }
 
     @Override
     public UserEntity getInfoByAccount(String account) {
@@ -73,6 +79,11 @@ public class UserApiFallback implements UserApi {
 
     @Override
     public UserEntity getInfoById(String id) {
+        return null;
+    }
+
+    @Override
+    public UserEntity getInfoByTenantId(String id, String tenantId) {
         return null;
     }
 
@@ -117,12 +128,24 @@ public class UserApiFallback implements UserApi {
     }
 
     @Override
+    public List<UserEntity> getUsersByRoleCodeTenantId(String roleCode, String tenantId) {
+        return new ArrayList<>();
+    }
+
+    @Override
     public UserEntity getInfoByMobile(String mobile) {
         return null;
     }
 
     @Override
-    public Boolean create(UserEntity userEntity) {return false; }
+    public Boolean create(UserEntity userEntity) {
+        return false;
+    }
+
+    @Override
+    public String createAndReturnId(@RequestBody UserEntity userEntity) {
+        return null;
+    }
 
     @Override
     public void delete(UserEntity userEntity) {
@@ -135,7 +158,7 @@ public class UserApiFallback implements UserApi {
     }
 
     @Override
-    public List<UserIdListVo> getUserByOrg(String orgId,String keyword) {
+    public List<UserIdListVo> getUserByOrg(String orgId, String keyword) {
         return new ArrayList<>();
     }
 
@@ -194,6 +217,26 @@ public class UserApiFallback implements UserApi {
     @Override
     public List<UserIdListVo> getUserByOrgAndRoleCode(String orgId, String roleCode, String keyword) {
         return new ArrayList<>();
+    }
+
+    @Override
+    public Map<String, List<String>> getUserListByRoleCodes(List<String> roleCodes) {
+        return null;
+    }
+
+    @Override
+    public Map<String, List<String>> getUserIdsByRoleIds(@NotNull List<String> roleIds) {
+        return null;
+    }
+
+    @Override
+    public List<UserInfoVO> getUserListByOrgOrDept(String orgId, String deptId) {
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<UserEntity> getUserListByIds(List<String> userIds) {
+        return null;
     }
 
 }

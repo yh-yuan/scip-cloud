@@ -1,5 +1,6 @@
 package scip.form;
 
+import com.alibaba.fastjson.JSONObject;
 import scip.base.ActionResult;
 import scip.exception.WorkFlowException;
 import scip.form.fallback.FlowFormDataApiFallback;
@@ -24,7 +25,9 @@ public interface FlowFormDataApi {
     @PostMapping("/update")
     ActionResult update(@RequestBody DataModel dataModel) throws WorkFlowException;
 
-    @PostMapping("/info")
-    Map<String, Object> info(@RequestBody FlowFormDataModel flowFormDataModel);
+//    @PostMapping("/info")
+//    Map<String, Object> info(@RequestBody FlowFormDataModel flowFormDataModel);
 
+    @PostMapping("/info")
+    JSONObject info(@RequestBody FlowFormDataModel flowFormDataModel);
 }

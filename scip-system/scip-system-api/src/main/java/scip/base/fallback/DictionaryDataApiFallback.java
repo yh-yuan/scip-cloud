@@ -9,6 +9,7 @@ import scip.exception.DataException;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -80,5 +81,15 @@ public class DictionaryDataApiFallback implements DictionaryDataApi {
     @Override
     public List<DictionaryDataEntity> selectInfoByIds(DictionaryDataVO dictionaryDataVO) {
         return new ArrayList<>();
+    }
+
+    @Override
+    public DictionaryDataEntity selectByDicCode(String typeCode, String dataCode) {
+        return null;
+    }
+
+    @Override
+    public List<DictionaryDataEntity> selectByTypeCode(String typeCode) {
+        return Collections.emptyList();
     }
 }

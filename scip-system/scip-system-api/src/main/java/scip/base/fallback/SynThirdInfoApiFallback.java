@@ -23,6 +23,12 @@ public class SynThirdInfoApiFallback implements SynThirdInfoApi {
     public SynThirdInfoEntity getInfoBySysObjId(String thirdType, String dataType, String id, String tenantId, String dbName, boolean isAssign) {
         return null;
     }
+    @Override
+    public SynThirdInfoEntity getInfoByThirdObjIdByTenant(String thirdType, String dataType, String id, String tenantId) {
+        return null;
+    }
+
+
 
     @Override
     public void createUserSysToQy(SynThirdQyModel synThirdQyModel) {

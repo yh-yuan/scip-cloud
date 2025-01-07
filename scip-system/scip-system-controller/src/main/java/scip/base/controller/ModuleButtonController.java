@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiOperation;
 import scip.base.ModuleButtonApi;
 import scip.constant.MsgCode;
 import scip.exception.DataException;
+import scip.intercept.IgnoreTenant;
 import scip.util.JsonUtil;
 import scip.base.ActionResult;
 import scip.base.vo.ListVO;
@@ -118,7 +119,7 @@ public class ModuleButtonController implements ModuleButtonApi {
      * @return
      */
     @ApiOperation("更新按钮权限")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody ModuleButtonUpForm moduleButtonUpForm) {
         ModuleButtonEntity entity = JsonUtil.getJsonToBean(moduleButtonUpForm, ModuleButtonEntity.class);
         if (moduleButtonService.isExistByEnCode(entity.getModuleId(), entity.getEnCode(), id)) {
@@ -138,7 +139,7 @@ public class ModuleButtonController implements ModuleButtonApi {
      * @return
      */
     @ApiOperation("删除按钮权限")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ModuleButtonEntity entity = moduleButtonService.getInfo(id);
         if (entity != null) {
@@ -155,7 +156,7 @@ public class ModuleButtonController implements ModuleButtonApi {
      * @return
      */
     @ApiOperation("更新菜单状态")
-    @PutMapping("/{id}/Actions/State")
+    @PostMapping("/{id}/Actions/State")
     public ActionResult upState(@PathVariable("id") String id) {
         ModuleButtonEntity entity = moduleButtonService.getInfo(id);
         if (entity.getEnabledMark() == null || entity.getEnabledMark() == 1) {
@@ -175,4 +176,12 @@ public class ModuleButtonController implements ModuleButtonApi {
     public List<ModuleButtonEntity> getList() {
         return moduleButtonService.getList();
     }
+
+    @Override
+    @GetMapping("/getListByTenantId")
+    @IgnoreTenant
+    public List<ModuleButtonEntity> getListByTenantId(@RequestParam("tenantId") String tenantId) {
+        return moduleButtonService.getListByTenantId(tenantId);
+    }
+
 }

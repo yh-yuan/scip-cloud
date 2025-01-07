@@ -8,6 +8,7 @@ import io.swagger.annotations.ApiOperation;
 
 import scip.base.ActionResult;
 import scip.base.DataSourceApi;
+import scip.base.ModuleApi;
 import scip.base.entity.VisualdevReleaseEntity;
 import scip.base.model.ColumnDataModel;
 import scip.base.service.VisualdevReleaseService;
@@ -123,6 +124,9 @@ public class VisualdevModelDataController implements OnlineDevApi {
 	private OnlineSwapDataUtils onlineSwapDataUtils;
     @Autowired
 	private FileUploadApi fileUploadApi;
+	@Autowired
+	private ModuleApi moduleApi;
+
 
 	@ApiOperation("获取数据列表")
 	@PostMapping("/{modelId}/List")
@@ -133,9 +137,13 @@ public class VisualdevModelDataController implements OnlineDevApi {
         //判断请求客户端来源
         String header = ServletUtil.getHeader("scip-origin");
 
-        if (!"pc".equals(header)){
+        if (!"pc".equals(header)) {
             visualJsonModel.setColumnData(visualJsonModel.getAppColumnData());
-        }
+        	if(paginationModel.getMenuId() == null || paginationModel.getMenuId().equals("")) {
+				String menuId = moduleApi.getMenuIdByModuleIdForApp(modelId);
+				paginationModel.setMenuId(menuId);
+			}
+		}
 
         List<Map<String, Object>> realList ;
         if (VisualWebTypeEnum.FORM.getType().equals(visualdevEntity.getWebType())){
@@ -274,14 +282,32 @@ public class VisualdevModelDataController implements OnlineDevApi {
         UserInfo userInfo = userProvider.get();
 		UserEntity info = userApi.getInfoById(userInfo.getUserId());
 		DataModel dataModel = DataModel.builder().dataNewMap(map).fieLdsModelList(list).tableModelList(tableModels).mainId(mainId).link(linkEntity).userEntity(info).concurrencyLock(concurrency).primaryKeyPolicy(primaryKeyPolicy).build();
+		checkCreateTime(dataModel);
 		ActionResult actionResult = visualdevModelDataService.visualCreate(visualdevEntity, dataModel);
 		actionResult.setData(mainId);
 		return actionResult;
 	}
 
+	/**
+	 * 检查定制化开发移动端前端未传Createtime
+	 * @param dataModel
+	 */
+	private void checkCreateTime(DataModel dataModel) {
+		try {
+			Map<String, Object> dataNewMap = dataModel.getDataNewMap();
+			Long createTime = (Long) dataNewMap.getOrDefault("F_CreatorTime", null);
+			if(createTime == null) {
+				dataNewMap.put("F_CreatorTime", System.currentTimeMillis());
+			}
+		} catch (Exception exception) {
+
+		}
+
+	}
+
 
     @ApiOperation("修改数据")
-    @PutMapping("/{modelId}/{id}")
+    @PostMapping("/{modelId}/{id}")
     public ActionResult update(@PathVariable("id") String id, @PathVariable("modelId") String modelId, @RequestBody VisualdevModelDataUpForm visualdevModelDataUpForm) throws DataException, SQLException, WorkFlowException {
         VisualdevEntity visualdevEntity = visualdevService.getInfo(modelId);
         ColumnDataModel columnDataModel = JsonUtil.getJsonToBean(visualdevEntity.getColumnData(), ColumnDataModel.class);
@@ -334,7 +360,7 @@ public class VisualdevModelDataController implements OnlineDevApi {
 
 
     @ApiOperation("删除数据")
-    @DeleteMapping("/{modelId}/{id}")
+    @GetMapping("/Delete/{modelId}/{id}")
     public ActionResult delete(@PathVariable("id") String id, @PathVariable("modelId") String modelId) throws Exception {
         VisualdevEntity visualdevEntity = visualdevService.getInfo(modelId);
 

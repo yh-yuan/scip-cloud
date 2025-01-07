@@ -17,8 +17,8 @@ public class ScipListener implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        if ("false".equals(configValueUtil.getTestVersion())) {
-            redisUtil.removeAll();
-        }
+//        if ("false".equals(configValueUtil.getTestVersion())) {
+//            redisUtil.removeAll();
+//        }
     }
 }

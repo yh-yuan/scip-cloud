@@ -102,7 +102,7 @@ public class ProductgoodsController {
      * @param id
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @ApiOperation("更新")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ProductgoodsUpForm goodsCrFormUpForm) {
         ProductgoodsEntity entity = JsonUtil.getJsonToBean(goodsCrFormUpForm, ProductgoodsEntity.class);
@@ -119,7 +119,7 @@ public class ProductgoodsController {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @ApiOperation("删除")
     public ActionResult delete(@PathVariable("id") String id) {
         ProductgoodsEntity entity = productgoodsService.getInfo(id);

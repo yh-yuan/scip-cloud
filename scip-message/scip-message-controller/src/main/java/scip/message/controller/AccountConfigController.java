@@ -215,7 +215,7 @@ public class AccountConfigController implements AccountConfigApi {
      * @param accountConfigForm
      * @return
      */
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     @Transactional
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid AccountConfigForm accountConfigForm) throws DataException {
 
@@ -266,7 +266,7 @@ public class AccountConfigController implements AccountConfigApi {
      * @param id
      * @return
      */
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     @Transactional
     public ActionResult delete(@PathVariable("id") String id) {
         AccountConfigEntity entity = accountConfigService.getInfo(id);

@@ -2,6 +2,11 @@ spring:
   application:
     # 应用名称
     name: scip-workflow
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+      enabled: true
   mvc:
     servlet:
       #  启动之后立即加载servlet

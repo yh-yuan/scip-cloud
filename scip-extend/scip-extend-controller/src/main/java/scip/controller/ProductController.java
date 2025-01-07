@@ -101,7 +101,7 @@ public class ProductController {
      * @return
      */
     @ApiOperation("更新")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid ProductUpForm productUpForm) {
         ProductEntity entity = productService.getInfo(id);
         if (entity != null) {
@@ -120,7 +120,7 @@ public class ProductController {
      * @return
      */
     @ApiOperation("删除")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ProductEntity entity = productService.getInfo(id);
         if (entity != null) {

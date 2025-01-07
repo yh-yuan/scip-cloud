@@ -99,7 +99,7 @@ public class ModuleDataAuthorizeSchemeController implements ModuleDataAuthorizeS
      * @return ignore
      */
     @ApiOperation("更新方案")
-    @PutMapping("/{id}")
+    @PostMapping("/Update/{id}")
     public ActionResult update(@PathVariable("id") String id, @RequestBody @Valid DataAuthorizeSchemeUpForm dataAuthorizeSchemeUpForm) {
         ModuleDataAuthorizeSchemeEntity entity = JsonUtil.getJsonToBean(dataAuthorizeSchemeUpForm, ModuleDataAuthorizeSchemeEntity.class);
         // 判断encode是否重复
@@ -128,7 +128,7 @@ public class ModuleDataAuthorizeSchemeController implements ModuleDataAuthorizeS
      * @return ignore
      */
     @ApiOperation("删除方案")
-    @DeleteMapping("/{id}")
+    @GetMapping("/Delete/{id}")
     public ActionResult delete(@PathVariable("id") String id) {
         ModuleDataAuthorizeSchemeEntity entity = schemeService.getInfo(id);
         if (entity != null) {

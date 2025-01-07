@@ -298,5 +298,13 @@ public class SynThirdInfoServiceImpl extends ServiceImpl<SynThirdInfoMapper, Syn
         queryWrapper.lambda().and(t->t.eq(SynThirdInfoEntity::getThirdObjId,thirdObjId));
         return this.getOne(queryWrapper);
     }
-
+    @Override
+    public SynThirdInfoEntity getInfoByThirdObjIdByTenant(String thirdType,String dataType,String thirdObjId,String tenantId) {
+        QueryWrapper<SynThirdInfoEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().and(t->t.eq(SynThirdInfoEntity::getThirdtype,thirdType));
+        queryWrapper.lambda().and(t->t.eq(SynThirdInfoEntity::getDatatype,dataType));
+        queryWrapper.lambda().and(t->t.eq(SynThirdInfoEntity::getThirdObjId,thirdObjId));
+        queryWrapper.lambda().and(t->t.eq(SynThirdInfoEntity::getTenantId,tenantId));
+        return this.getOne(queryWrapper);
+    }
 }

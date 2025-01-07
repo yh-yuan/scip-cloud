@@ -112,10 +112,10 @@ public class PermissionUserAspect implements PermissionAdminBase {
 
                 List<String> orgIds = new ArrayList<>();
                 if(userRelationForm.getObjectType().equals(PermissionConst.ROLE)){
-                    // 角色目前修改为只有超管才能够修改
-                    if(userProvider.get().getIsAdministrator()){
-                        return true;
-                    }
+                    //// 角色目前修改为只有超管才能够修改
+//                    if(userProvider.get().getIsAdministrator()){
+//                        return true;
+//                    }
                     orgIds.addAll(organizeRelationService.getRelationListByRoleId(objId).stream().map(OrganizeRelationEntity::getOrganizeId).collect(Collectors.toList()));
                     return PermissionAspectUtil.getPermitByOrgId(
                             // 操作目标对象组织ID集合

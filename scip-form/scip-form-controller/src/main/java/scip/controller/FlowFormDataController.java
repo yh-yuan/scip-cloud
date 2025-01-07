@@ -1,5 +1,7 @@
 package scip.controller;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import scip.base.ActionResult;
 import scip.exception.WorkFlowException;
 import scip.form.FlowFormDataApi;
@@ -50,8 +52,14 @@ public class FlowFormDataController implements FlowFormDataApi {
         return ActionResult.success();
     }
 
+//    @Override
+//    public Map<String, Object> info(@RequestBody FlowFormDataModel flowFormDataModel) {
+//        Map<String, Object> info = formDataService.info(flowFormDataModel.getFormId(),flowFormDataModel.getId());
+//        return info;
+//    }
     @Override
-    public Map<String, Object> info(@RequestBody FlowFormDataModel flowFormDataModel) {
-        return formDataService.info(flowFormDataModel.getFormId(),flowFormDataModel.getId());
+    public JSONObject info(@RequestBody FlowFormDataModel flowFormDataModel) {
+        Map<String, Object> info = formDataService.info(flowFormDataModel.getFormId(),flowFormDataModel.getId());
+        return JSON.parseObject(JSON.toJSONString(info));
     }
 }

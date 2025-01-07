@@ -1,11 +1,11 @@
 package scip.permission;
 
 import io.swagger.annotations.ApiOperation;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 import scip.base.ActionResult;
 import scip.exception.DataException;
-import scip.message.model.SentMessageForm;
 import scip.permission.entity.UserEntity;
 import scip.permission.entity.WxUserEntity;
 import scip.permission.fallback.UserApiFallback;
@@ -22,7 +22,6 @@ import java.util.Map;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = UserApiFallback.class, path = "/Users")
 public interface UserApi {
@@ -66,7 +65,6 @@ public interface UserApi {
     /**
      * 信息(登录前)
      *
-     *
      * @param userInfoModel
      * @return
      */
@@ -76,13 +74,20 @@ public interface UserApi {
     /**
      * 信息(登录前)
      *
-     *
      * @param userInfoModel
      * @return
      */
     @PostMapping("/getInfoByUserId")
     UserEntity getInfoByUserId(@RequestBody UserInfoModel userInfoModel);
 
+    /**
+     * 信息(登录前)
+     *
+     * @param userId
+     * @return
+     */
+    @GetMapping("/getUserInfoByUserId/{userId}")
+    UserEntity getUserInfoByUserId(@PathVariable("userId") String userId);
     /**
      * 通过id修改(登录前)
      *
@@ -112,6 +117,15 @@ public interface UserApi {
      */
     @GetMapping("/getInfoById/{id}")
     UserEntity getInfoById(@PathVariable("id") String id);
+
+    /**
+     * 通过Id获取用户信息
+     *
+     * @param id 主键值
+     * @return
+     */
+    @GetMapping("/getInfoByTenantId")
+    UserEntity getInfoByTenantId(@RequestParam("id") String id, @RequestParam("tenantId") String tenantId);
 
     /**
      * 通过Id获取主管信息
@@ -166,6 +180,9 @@ public interface UserApi {
     @GetMapping("/getUsersByRoleCode")
     List<UserEntity> getUsersByRoleCode(@RequestParam("roleCode") String roleCode);
 
+    @GetMapping({"/getUsersByRoleCodeTenantId"})
+    List<UserEntity> getUsersByRoleCodeTenantId(@RequestParam("roleCode") String roleCode, @RequestParam("tenantId") String tenantId);
+
     /**
      * 通过mobile获取用户信息
      *
@@ -177,6 +194,9 @@ public interface UserApi {
 
     @PostMapping("/create")
     Boolean create(@RequestBody UserEntity userEntity) throws Exception;
+
+    @PostMapping("/createAndReturnId")
+    String createAndReturnId(@RequestBody UserEntity userEntity) throws Exception;
 
     @PostMapping("/delete")
     void delete(@RequestBody UserEntity userEntity);
@@ -198,10 +218,11 @@ public interface UserApi {
     Boolean insertWxUserId(@RequestBody WxUserEntity wxUserEntity);
 
     @GetMapping("/deleteWxUserId")
-    Boolean deleteWxUserId(@RequestBody  WxUserEntity wxUserEntity);
+    Boolean deleteWxUserId(@RequestBody WxUserEntity wxUserEntity);
 
     /**
      * 新增用户,添加租户id
+     *
      * @param userCrForm
      * @return
      */
@@ -218,20 +239,35 @@ public interface UserApi {
     @GetMapping("/User/{tenantId}")
     ActionResult<PageListVO<UserListVO>> getUserListForTenant(@PathVariable("tenantId")String tenantId, @RequestParam("pagination") PaginationUser pagination);
     */
-
     @ApiOperation("删除用户")
-    @DeleteMapping("/User/{id}/{tenantId}")
-    ActionResult<String> deleteForTenant(@PathVariable("id") String id,@PathVariable("tenantId") String tenantId);
+    @GetMapping("/User/Delete/{id}/{tenantId}")
+    ActionResult<String> deleteForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId);
 
     @ApiOperation("修改用户")
-    @PutMapping("/User/{id}/{tenantId}")
-    ActionResult<String> updateForTenant(@PathVariable("id") String id,@PathVariable("tenantId") String tenantId, @RequestBody @Valid UserUpForm userUpForm) throws Exception;
+    @PostMapping("/User/{id}/{tenantId}")
+    ActionResult<String> updateForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId, @RequestBody @Valid UserUpForm userUpForm) throws Exception;
 
     @ApiOperation("用户详情")
     @GetMapping("/User/{id}/{tenantId}")
-    ActionResult<UserInfoVO> getInfoDetailForTenant(@PathVariable("id") String id,@PathVariable("tenantId")String tenantId) throws DataException ;
+    ActionResult<UserInfoVO> getInfoDetailForTenant(@PathVariable("id") String id, @PathVariable("tenantId") String tenantId) throws DataException;
 
     @GetMapping("/getUserByOrgAndRoleCode")
     public List<UserIdListVo> getUserByOrgAndRoleCode(@RequestParam("orgId") String orgId, @RequestParam("roleCode") String roleCode, @RequestParam("keyword") String keyword);
+
+    @ApiOperation("根据角色codes获取用户ids")
+    @PostMapping("/getUserIdsByRoleCodes")
+    Map<String, List<String>> getUserListByRoleCodes(@RequestBody List<String> roleCodes);
+
+    @ApiOperation("根据角色ids获取用户ids")
+    @PostMapping("/getUserIdsByRoleIds")
+    Map<String, List<String>> getUserIdsByRoleIds(@NotNull @RequestBody List<String> roleIds);
+
+
+    @ApiOperation("获取某个单位或者部门下的人员信息")
+    @GetMapping("/getUserListByOrgOrDept")
+    List<UserInfoVO> getUserListByOrgOrDept(@RequestParam("orgId") String orgId, @RequestParam("deptId") String deptId) throws DataException;
+
+    @PostMapping("/getUserListByIds")
+    List<UserEntity> getUserListByIds(@RequestBody List<String> userIds);
 
 }

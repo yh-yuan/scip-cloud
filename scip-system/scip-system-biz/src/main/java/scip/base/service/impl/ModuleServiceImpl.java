@@ -1,8 +1,10 @@
 package scip.base.service.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.util.ObjectUtils;
 import scip.app.AppApi;
 import scip.base.entity.*;
 import scip.base.mapper.ModuleMapper;
@@ -57,6 +59,15 @@ public class ModuleServiceImpl extends ServiceImpl<ModuleMapper, ModuleEntity> i
     @Override
     public List<ModuleEntity> getList() {
         QueryWrapper<ModuleEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().orderByAsc(ModuleEntity::getSortCode)
+                .orderByDesc(ModuleEntity::getCreatorTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<ModuleEntity> getListByTenantId(String tenantId) {
+        QueryWrapper<ModuleEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(tenantId), ModuleEntity::getTenantId, tenantId);
         queryWrapper.lambda().orderByAsc(ModuleEntity::getSortCode)
                 .orderByDesc(ModuleEntity::getCreatorTime);
         return this.list(queryWrapper);
@@ -404,5 +415,12 @@ public class ModuleServiceImpl extends ServiceImpl<ModuleMapper, ModuleEntity> i
         QueryWrapper<ModuleEntity> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ModuleEntity::getSystemId, systemId);
         this.remove(queryWrapper);
+    }
+
+    @Override
+    public List<ModuleEntity> getModuleByIdList(List<String> objectIdList) {
+        LambdaQueryWrapper<ModuleEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.in(ModuleEntity::getId, objectIdList);
+        return this.list(queryWrapper);
     }
 }
