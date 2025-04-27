@@ -45,4 +45,5 @@ public class FlowTaskListModel {
     private String flowTaskId;
     private String systemName;
     private String lastOperatorUser;
+    private String handleStatus;
 }

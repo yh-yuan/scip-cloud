@@ -1,15 +1,18 @@
 package scip.base.service.impl;
 
-import org.springframework.util.ObjectUtils;
-import scip.util.AuthUtil;
-import scip.base.Page;
-import scip.base.UserInfo;
-import scip.base.service.UserOnlineService;
-import scip.consts.DeviceType;
-import scip.util.*;
-import scip.base.model.UserOnlineModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
+import scip.base.Page;
+import scip.base.UserInfo;
+import scip.base.model.UserOnlineModel;
+import scip.base.service.UserOnlineService;
+import scip.consts.DeviceType;
+import scip.util.AuthUtil;
+import scip.util.CacheKeyUtil;
+import scip.util.RedisUtil;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,7 +76,7 @@ public class UserOnlineServiceImpl implements UserOnlineService {
             userOnlineList=userOnlineList.stream().filter(t->t.getUserName().contains(page.getKeyword())).collect(Collectors.toList());
         }
         userOnlineList.sort(Comparator.comparing(UserOnlineModel::getLoginTime).reversed());
-        return userOnlineList;
+       return userOnlineList;
     }
 
     @Override

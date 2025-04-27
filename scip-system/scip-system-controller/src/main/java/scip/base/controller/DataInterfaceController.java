@@ -46,6 +46,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -267,6 +268,11 @@ public class DataInterfaceController implements DataInterFaceApi {
         return ActionResult.success("接口创建成功");
     }
 
+    private  boolean containsKeyword(String sql, String keyword) {
+        // 构建正则表达式，匹配独立的单词
+        String regex = "\\b" + Pattern.quote(keyword.toUpperCase()) + "\\b";
+        return Pattern.compile(regex).matcher(sql.toUpperCase()).find();
+    }
     /**
      * 判断是否有敏感字
      *
@@ -277,7 +283,8 @@ public class DataInterfaceController implements DataInterFaceApi {
         if (StringUtil.isNotEmpty(sql)) {
             String[] split = DbSensitiveConstant.SENSITIVE.split(",");
             for (String str : split) {
-                boolean contains = sql.toUpperCase().contains(str.trim());
+                boolean contains =    containsKeyword(sql, str.trim());
+//                boolean contains = sql.toUpperCase().contains(str.trim());
                 if (contains) {
                     return str.trim();
                 }

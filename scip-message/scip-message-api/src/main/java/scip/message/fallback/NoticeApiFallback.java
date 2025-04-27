@@ -44,6 +44,11 @@ public class NoticeApiFallback implements NoticeApi {
     }
 
     @Override
+    public void doReadForMobile(PaginationMessage pagination) {
+
+    }
+
+    @Override
     public List<MessageEntity> getNoticeList() {
         return null;
     }

@@ -111,7 +111,17 @@ public class FlowTaskOperatorVO {
 
     private int formType;
 
+    /** 流程实例ID 等同taskId */
     private String processId;
-
+    /** 发起人员 */
+    private String operatorUser;
+    /** 发起时间 */
+    private Date operatorTime;
+    /** 上一个处理人 */
+    private String lastOperatorUser;
+    /** 发起人员账号 */
+    private String operatorAccount;
+    /** 上一个处理人账号 */
+    private String lastOperatorAccount;
 
 }

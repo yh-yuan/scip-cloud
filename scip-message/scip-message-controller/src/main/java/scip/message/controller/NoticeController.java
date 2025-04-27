@@ -303,13 +303,37 @@ public class NoticeController implements NoticeApi {
     public synchronized List<NoticeDetailVO> noticeList(@RequestBody PaginationMessage pagination) {
         String userId = pagination.getUserId();
         //type  toDo待办 doRead待阅 notice通知
-        List<NoticeDetailVO> noticeDetailVOList = new ArrayList<>();
+        List<NoticeDetailVO> noticeDetailVOList;
         if(pagination.getType().equals("toDo")){
             noticeDetailVOList = messageService.getToDoNoticeDetail(pagination, userId);
         }else{
             noticeDetailVOList = messageService.getDoReadAndNoticeDetail(pagination, userId);
         }
         return noticeDetailVOList;
+    }
+
+    @Override
+    @PostMapping("/doReadForMobile")
+    public void doReadForMobile(PaginationMessage pagination) {
+        String userId = pagination.getUserId();
+        //type  toDo待办 doRead待阅 notice通知
+        List<NoticeDetailVO> noticeDetailVOList = new ArrayList<>();
+        if(pagination.getType().equals("toDo")){
+            /**
+             * 暂时用不到
+             * 没有实现
+             */
+            noticeDetailVOList = messageService.getToDoNoticeDetailWithoutPage(pagination, userId);
+        }else{
+            noticeDetailVOList = messageService.getDoReadAndNoticeDetailWithoutPage(pagination, userId);
+        }
+        List<String> messageIds = new ArrayList<>();
+        for(NoticeDetailVO noticeDetailVO : noticeDetailVOList) {
+            if(noticeDetailVO.getId() != null) {
+                messageIds.add(noticeDetailVO.getId());
+            }
+        }
+        messageService.messageRead(messageIds);
     }
 
     /**

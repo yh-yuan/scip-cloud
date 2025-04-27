@@ -45,7 +45,7 @@ public class UserRelationApiFallback implements UserRelationApi {
     }
 
     @Override
-    public List<UserRelationEntity> getListByObjectTypeId(String objectId, String objectType) {
+    public List<UserRelationEntity> getListByObjectTypeId(String objectType) {
         return new ArrayList<>();
     }
 

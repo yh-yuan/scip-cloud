@@ -6,7 +6,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Snowflake;
 import cn.hutool.core.text.StrPool;
 import cn.hutool.core.util.ObjectUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -38,7 +37,7 @@ import scip.base.model.engineForm.EngineFormModel;
 import scip.base.model.form.ModuleFormModel;
 import scip.base.model.module.ModuleModel;
 import scip.base.model.resource.ResourceModel;
-import scip.base.service.InterfaceOauthService;
+import scip.base.util.PermissionFutureUtil;
 import scip.config.ConfigValueUtil;
 import scip.config.ScipOauthConfig;
 import scip.database.model.dto.PrepSqlDTO;
@@ -57,7 +56,13 @@ import scip.permission.model.authorize.*;
 import scip.permission.service.*;
 import scip.util.*;
 
+import javax.annotation.PostConstruct;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -133,6 +138,74 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         }
     }
 
+    // 新增权限类型映射表（类级别）
+    private static final Map<String, Function<String, List<?>>> PERMISSION_QUERY_MAP = new HashMap<>();
+
+
+    private <T> CompletableFuture<List<T>> getPermissionAsync(
+            String type, UserInfo userInfo, String roleIdsStr, Executor executor) {
+        switch (type) {
+            case AuthorizeConst.SYSTEM:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>)this.baseMapper.findSystem(roleIdsStr);
+                    }, executor);
+            case AuthorizeConst.BUTTON:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>) this.baseMapper.findButton(roleIdsStr);
+                }, executor);
+            case AuthorizeConst.COLUMN:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>) this.baseMapper.findColumn(roleIdsStr);
+                }, executor);
+            case AuthorizeConst.FROM:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>) this.baseMapper.findForms(roleIdsStr);
+                }, executor);
+            case AuthorizeConst.MODULE:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>)this.baseMapper.findModule(roleIdsStr);
+                }, executor);
+            case AuthorizeConst.RESOURCE:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>)this.baseMapper.findResource(roleIdsStr);
+                }, executor);
+            case AuthorizeConst.ENGINE:
+                return CompletableFuture.supplyAsync(() -> {
+                    UserProvider.setLocalLoginUser(userInfo);
+                    return (List<T>) this.baseMapper.findEngineForm(roleIdsStr);
+                }, executor);
+        }
+        throw new IllegalArgumentException("没有该类型权限");
+    }
+
+    private <T> CompletableFuture<List<T>> getAdminPermissionAsync(
+            String type, Executor executor) {
+        switch (type) {
+            case AuthorizeConst.SYSTEM:
+                return CompletableFuture.supplyAsync(() ->
+                        (List<T>)JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class), executor);
+            case AuthorizeConst.BUTTON:
+                return CompletableFuture.supplyAsync(() -> (List<T>)this.baseMapper.findButtonAdmin(1), executor);
+            case AuthorizeConst.COLUMN:
+                return CompletableFuture.supplyAsync(() -> (List<T>)this.baseMapper.findColumnAdmin(1), executor);
+            case AuthorizeConst.FROM:
+                return CompletableFuture.supplyAsync(() -> (List<T>)this.baseMapper.findFormsAdmin(1), executor);
+            case AuthorizeConst.MODULE:
+                return CompletableFuture.supplyAsync(() -> (List<T>)this.baseMapper.findModuleAdmin(1), executor);
+            case AuthorizeConst.RESOURCE:
+                return CompletableFuture.supplyAsync(() -> (List<T>)this.baseMapper.findResourceAdmin(1), executor);
+            case AuthorizeConst.ENGINE:
+                return CompletableFuture.supplyAsync(() -> (List<T>)this.baseMapper.findEngineFormAdmin(1), executor);
+        }
+        throw new IllegalArgumentException("没有该类型权限");
+    }
+
 
     @Override
     public AuthorizeVO getAuthorize(UserInfo userInfo, String appId, String clientSecret) throws Exception {
@@ -146,6 +219,8 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
         List<DictionaryTypeVO> dictionaryList = new ArrayList<>();
 
         Boolean isAdmin = userInfo.getIsAdministrator();
+        ExecutorService executor = Executors.newFixedThreadPool(7);
+        PermissionFutureUtil futures = new PermissionFutureUtil();
         if (!isAdmin) {
             List<String> roleIds = new ArrayList<>();
             roleService.getRoleIdsByCurrentUser(userInfo.getOrganizeId()).forEach(role -> {
@@ -157,26 +232,27 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
             });
             if (roleIds.size() != 0) {
                 String roleIdsStr = String.join(",", roleIds);
-                systemList = this.baseMapper.findSystem(roleIdsStr);
-                moduleList = this.baseMapper.findModule(roleIdsStr);
-                buttonList = this.baseMapper.findButton(roleIdsStr);
-                columnList = this.baseMapper.findColumn(roleIdsStr);
-                resourceList = this.baseMapper.findResource(roleIdsStr);
-                formsList = this.baseMapper.findForms(roleIdsStr);
-                engineFormList = this.baseMapper.findEngineForm(roleIdsStr);
-                //        projectList = this.baseMapper.findProject(roleIdsStr);
+                futures.setSystemFuture(getPermissionAsync(AuthorizeConst.SYSTEM, userInfo, roleIdsStr, executor));
+                futures.setButtonFuture(getPermissionAsync(AuthorizeConst.BUTTON, userInfo, roleIdsStr, executor));
+                futures.setColumnFuture(getPermissionAsync(AuthorizeConst.COLUMN, userInfo, roleIdsStr, executor));
+                futures.setModuleFuture(getPermissionAsync(AuthorizeConst.MODULE, userInfo, roleIdsStr, executor));
+                futures.setResourceFuture(getPermissionAsync(AuthorizeConst.RESOURCE, userInfo, roleIdsStr, executor));
+                futures.setFormsFuture(getPermissionAsync(AuthorizeConst.FROM, userInfo, roleIdsStr, executor));
+                futures.setEngineFormFuture(getPermissionAsync(AuthorizeConst.ENGINE, userInfo, roleIdsStr, executor));
             }
 
         } else {
-            moduleList = this.baseMapper.findModuleAdmin(1);
-            buttonList = this.baseMapper.findButtonAdmin(1);
-            columnList = this.baseMapper.findColumnAdmin(1);
-            resourceList = this.baseMapper.findResourceAdmin(1);
-            formsList = this.baseMapper.findFormsAdmin(1);
-            engineFormList = this.baseMapper.findEngineFormAdmin(1);
-            systemList = JsonUtil.getJsonToList(systemApi.getList(null, true), SystemBaeModel.class);
-            // projectList = this.baseMapper.findProjectAdmin(1);
+            futures.setSystemFuture(getAdminPermissionAsync(AuthorizeConst.SYSTEM, executor));
+            futures.setButtonFuture(getAdminPermissionAsync(AuthorizeConst.BUTTON, executor));
+            futures.setColumnFuture(getAdminPermissionAsync(AuthorizeConst.COLUMN, executor));
+            futures.setModuleFuture(getAdminPermissionAsync(AuthorizeConst.MODULE, executor));
+            futures.setResourceFuture(getAdminPermissionAsync(AuthorizeConst.RESOURCE, executor));
+            futures.setFormsFuture(getAdminPermissionAsync(AuthorizeConst.FROM, executor));
+            futures.setEngineFormFuture(getAdminPermissionAsync(AuthorizeConst.ENGINE, executor));
         }
+        CompletableFuture.allOf(futures.getSystemFuture(), futures.getModuleFuture()).join();
+        systemList = futures.getSystemFuture().get();
+        moduleList = futures.getModuleFuture().get();
         /**
          *  带秘钥的情况 从系统表获取url地址
          */
@@ -190,21 +266,6 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
 
             map = Optional.ofNullable(interfaceOauthEntities).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(InterfaceOauthEntity::getId, InterfaceOauthEntity -> InterfaceOauthEntity));
         }
-
-//        InterfaceOauthEntity interfaceOauth = null;
-//        if (StringUtil.isNotEmpty(appId)&& StringUtil.isNotEmpty(clientSecret)) {
-
-//            Optional<InterfaceOauthEntity> interfaceOauthFirst = interfaceOauthEntities.stream().filter(v -> v.getAppId().equals(appId) && v.getAppSecret().equals(clientSecret)).findFirst();
-//            if (!interfaceOauthFirst.isPresent()) {
-//                throw new Exception("系统认证失败！");
-//            }
-//            interfaceOauth = interfaceOauthFirst.get();
-
-//            SystemEntity system = systemApi.getInfoByInterfaceId(interfaceOauth.getId());
-//            if (!ObjectUtils.isEmpty(system) && !ObjectUtils.isEmpty(system.getUrlAddress())) {
-//                url = system.getUrlAddress();
-//            }
-//        }
         /**
          *  1、带秘钥的情况 地址是用id和secret查base_system配的urlAddress
          *  2、不带秘钥的情况 菜单类型页面 地址是用base_system的urlAddress
@@ -212,8 +273,11 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
          */
         String token = "bearer " + StpUtil.getTokenValue();
         List<SystemEntity>systems= systemApi.getList("",true);
-       Map<String,SystemEntity> systemMap= systems.stream().collect(Collectors.toMap(SystemEntity::getId,item->item));
-        Map<String,SystemBaeModel> systemBaeModelMap = Optional.ofNullable(systemList).orElse(new ArrayList<>()).stream().collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
+        Map<String,SystemEntity> systemMap= systems.stream().collect(Collectors.toMap(SystemEntity::getId,item->item));
+        Map<String,SystemBaeModel> systemBaeModelMap = Optional.ofNullable(systemList)
+                .orElse(new ArrayList<>())
+                .stream()
+                .collect(Collectors.toMap(SystemBaeModel::getId,SystemBaeModel->SystemBaeModel));
         for (ModuleModel model : moduleList) {
             SystemBaeModel currentModel=  systemBaeModelMap.get(model.getSystemId());
              String systemUrl="";
@@ -272,6 +336,13 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
                 }
             }
         }
+        CompletableFuture.allOf(futures.getButtonFuture(),futures.getColumnFuture(),futures.getResourceFuture(),futures.getFormsFuture(),futures.getEngineFormFuture()).join();
+        buttonList = futures.getButtonFuture().get();
+        resourceList = futures.getResourceFuture().get();
+        formsList = futures.getFormsFuture().get();
+        engineFormList = futures.getEngineFormFuture().get();
+        columnList = futures.getColumnFuture().get();
+        executor.shutdown();
         return new AuthorizeVO(moduleList, buttonList, columnList, resourceList, formsList, engineFormList, systemList, null, null);
     }
 
@@ -449,12 +520,12 @@ public class AuthorizeServiceImpl extends ServiceImpl<AuthorizeMapper, Authorize
     }
 
     @Override
-    public List<AuthorizeEntity> getListByItem(String itemId, String itemType, String objectType) {
+    public List<AuthorizeEntity> getListByItem(String itemType, String objectType) {
         QueryWrapper<AuthorizeEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(AuthorizeEntity::getItemId, itemId);
         queryWrapper.lambda().eq(!ObjectUtils.isEmpty(itemType), AuthorizeEntity::getItemType, itemType);
         queryWrapper.lambda().eq(!ObjectUtils.isEmpty(objectType), AuthorizeEntity::getObjectType, objectType);
-        return this.list(queryWrapper);
+        List<AuthorizeEntity> list = this.list(queryWrapper);
+        return list;
     }
 
     @Override

@@ -11,7 +11,7 @@ import scip.entity.BaseMessagebus;
  * 作者： scip
  * 日期： 2020-12-31
  *
- * @author ly
+ * @Author 
  */
 @Mapper
 public interface BaseMessagebusMapper extends BaseMapper<BaseMessagebus> {

@@ -1,17 +1,20 @@
 package scip.base.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import scip.base.Pagination;
-import scip.base.entity.*;
-import scip.base.mapper.SystemMapper;
-import scip.base.service.*;
-import scip.util.RandomUtil;
-import scip.util.StringUtil;
-import scip.util.UserProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import scip.base.entity.SystemEntity;
+import scip.base.mapper.SystemMapper;
+import scip.base.model.systemconfig.PaginationSystem;
+import scip.base.service.ModuleService;
+import scip.base.service.SystemService;
+import scip.util.RandomUtil;
+import scip.util.StringUtil;
+import scip.util.UserProvider;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -46,6 +49,28 @@ public class SystemServiceImpl extends ServiceImpl<SystemMapper, SystemEntity> i
         }
         queryWrapper.lambda().orderByAsc(SystemEntity::getSortCode).orderByDesc(SystemEntity::getCreatorTime);
         return this.list(queryWrapper);
+    }
+    private void queryWrapperBySystem(QueryWrapper<SystemEntity> queryWrapper,String keyword, Boolean filterEnableMark){
+        if (filterEnableMark) {
+            queryWrapper.lambda().eq(SystemEntity::getEnabledMark, 1);
+        }
+        if (StringUtil.isNotEmpty(keyword)) {
+            queryWrapper.lambda().and(t ->
+                    t.like(SystemEntity::getFullName, keyword).or().like(SystemEntity::getEnCode, keyword)
+            );
+        }
+
+        queryWrapper.lambda().orderByAsc(SystemEntity::getSortCode).orderByDesc(SystemEntity::getCreatorTime);
+    }
+
+    @Override
+    public List<SystemEntity> getListByPage(PaginationSystem pagination, Boolean filterEnableMark) {
+        QueryWrapper<SystemEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapperBySystem(queryWrapper,pagination.getKeyword(),filterEnableMark);
+        //添加分页
+        Page<SystemEntity> page = new Page<>(pagination.getCurrentPage(), pagination.getPageSize());
+        IPage<SystemEntity> iPage = this.page(page, queryWrapper);
+        return pagination.setData(iPage.getRecords(), iPage.getTotal());
     }
 
     @Override

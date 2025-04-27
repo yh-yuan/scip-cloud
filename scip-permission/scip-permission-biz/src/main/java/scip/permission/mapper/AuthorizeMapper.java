@@ -44,8 +44,6 @@ public interface AuthorizeMapper extends BaseMapper<AuthorizeEntity> {
 
     List<SystemBaeModel> findSystem(@Param("objectId") String objectId);
 
-    List<ProjectModel> findProject(@Param("objectId") String objectId);
-
     List<ModuleModel> findModuleAdmin(@Param("mark") Integer mark);
 
     List<ButtonModel> findButtonAdmin(@Param("mark") Integer mark);

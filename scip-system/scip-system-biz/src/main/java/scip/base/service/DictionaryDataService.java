@@ -7,6 +7,7 @@ import scip.base.model.dictionarydata.DictionaryExportModel;
 import scip.base.vo.DownloadVO;
 import scip.exception.DataException;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -25,6 +26,9 @@ public interface DictionaryDataService extends IService<DictionaryDataEntity> {
      * @return
      */
     List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable);
+
+    List<DictionaryDataEntity> getList(Collection<String> dictionaryTypeIds, Boolean enable);
+
     /**
      * 列表
      *@param dictionaryTypeId 类别主键

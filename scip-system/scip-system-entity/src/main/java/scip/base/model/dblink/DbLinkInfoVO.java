@@ -4,10 +4,7 @@ import io.swagger.annotations.ApiModelProperty;
 import scip.database.source.impl.DbOracle;
 import scip.exception.DataException;
 import scip.database.model.entity.DbLinkEntity;
-import scip.util.JsonUtil;
-import scip.util.JsonUtilEx;
-import scip.util.StringUtil;
-import scip.util.XSSEscape;
+import scip.util.*;
 import lombok.Data;
 
 import java.util.Map;
@@ -31,6 +28,7 @@ public class DbLinkInfoVO extends DbLinkBaseForm {
      */
     public DbLinkInfoVO getDbLinkInfoVO(DbLinkEntity entity) throws DataException {
         DbLinkInfoVO vo = JsonUtilEx.getJsonToBeanEx(entity, DbLinkInfoVO.class);
+        vo.setPassword(DesUtil.aesEncode(vo.getPassword()));
         vo.setServiceName(XSSEscape.escape(entity.getDbName()));
         vo.setTableSpace(XSSEscape.escape(entity.getDbTableSpace()));
         if(StringUtil.isNotEmpty(entity.getOracleParam())){

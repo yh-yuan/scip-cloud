@@ -1,38 +1,97 @@
 package scip.permission.controller;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
+import scip.base.controller.util.PooledHttpClientUtils;
+
+
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
-import scip.base.*;
+import org.apache.commons.beanutils.PropertyUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import scip.base.ActionResult;
+import scip.base.LogApi;
+import scip.base.ModuleApi;
+import scip.base.SystemApi;
+import scip.base.UserInfo;
 import scip.base.entity.LogEntity;
 import scip.base.entity.SystemEntity;
+import scip.base.model.button.ButtonModel;
+import scip.base.model.column.ColumnModel;
 import scip.base.model.form.ModuleFormModel;
+import scip.base.model.logmodel.LoginLogVO;
+import scip.base.model.logmodel.RequestLogVO;
+import scip.base.model.module.ModuleModel;
+import scip.base.model.resource.ResourceModel;
 import scip.base.vo.PageListVO;
 import scip.base.vo.PaginationVO;
 import scip.constant.MsgCode;
+import scip.database.exception.EmsCustomizeException;
+import scip.database.exception.EmsStatusCodeEnum;
 import scip.permission.constant.PermissionConst;
-import scip.permission.entity.*;
-import scip.base.model.button.ButtonModel;
-import scip.base.model.column.ColumnModel;
-import scip.base.model.module.ModuleModel;
-import scip.base.model.resource.ResourceModel;
+import scip.permission.entity.AuthorizeEntity;
+import scip.permission.entity.OrganizeEntity;
+import scip.permission.entity.PermissionEntityBase;
+import scip.permission.entity.PositionEntity;
+import scip.permission.entity.SignEntity;
+import scip.permission.entity.UserEntity;
 import scip.permission.model.authorize.AuthorizeModel;
 import scip.permission.model.authorize.AuthorizeVO;
 import scip.permission.model.permission.PermissionModel;
 import scip.permission.model.sign.SignForm;
 import scip.permission.model.sign.SignListVO;
-import scip.permission.model.user.*;
-import scip.permission.service.*;
+import scip.permission.model.user.UserAppDataForm;
+import scip.permission.model.user.UserAuthorizeModel;
+import scip.permission.model.user.UserAuthorizeVO;
+import scip.permission.model.user.UserBaseInfoVO;
+import scip.permission.model.user.UserInfoForm;
+import scip.permission.model.user.UserLanguageForm;
+import scip.permission.model.user.UserLogForm;
+import scip.permission.model.user.UserLogVO;
+import scip.permission.model.user.UserModifyPasswordForm;
+import scip.permission.model.user.UserSettingForm;
+import scip.permission.model.user.UserSubordinateVO;
+import scip.permission.model.user.UserThemeForm;
+import scip.permission.service.AuthorizeService;
+import scip.permission.service.OrganizeRelationService;
+import scip.permission.service.OrganizeService;
+import scip.permission.service.PositionService;
+import scip.permission.service.RoleService;
+import scip.permission.service.SignService;
+import scip.permission.service.UserRelationService;
+import scip.permission.service.UserService;
 import scip.permission.util.PermissionUtil;
-import scip.util.*;
+import scip.util.CacheKeyUtil;
 import scip.util.JsonUtil;
+import scip.util.Md5Util;
+import scip.util.RedisUtil;
+import scip.util.StringUtil;
+import scip.util.UploaderUtil;
+import scip.util.UserProvider;
 import scip.util.treeutil.ListToTreeUtil;
 import scip.util.treeutil.SumTree;
 import scip.util.treeutil.newtreeutil.TreeDotUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -41,7 +100,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright 上海建科
- *
  */
 @Api(tags = "个人资料", value = "CurrentUsersInfo")
 @RestController
@@ -76,6 +134,8 @@ public class UserSettingController {
     private ModuleApi moduleApi;
     @Autowired
     private SignService signService;
+    @Value("${config.LogServiceUrl}")
+    private String LOG_SERVICE_URL;
     /**
      * 我的信息
      *
@@ -193,7 +253,7 @@ public class UserSettingController {
      * @return
      */
     @ApiOperation("系统日志")
-    @GetMapping("/SystemLog")
+//    @GetMapping("/SystemLog")
     public ActionResult<PageListVO<UserLogVO>> getLogList(UserLogForm userLogForm) {
         List<LogEntity> data = logApi.getList(userLogForm);
         List<UserLogVO> list = JsonUtil.getJsonToList(data, UserLogVO.class);
@@ -203,6 +263,103 @@ public class UserSettingController {
         }
         PaginationVO paginationVO = JsonUtil.getJsonToBean(userLogForm, PaginationVO.class);
         return ActionResult.page(list, paginationVO);
+    }
+
+//    @GetMapping("/SystemLog")
+    public ActionResult<PageListVO<UserLogVO>> getLogListNew(UserLogForm userLogForm) {
+        List data = logApi.getListNew(userLogForm);
+        //抽取共同的字段
+        List<UserLogVO> list = JsonUtil.getJsonToList(data, UserLogVO.class);
+        //翻译不同的字段
+        if (userLogForm.getCategory() == 1) {
+            translateLoginLogFields(list, data);
+        } else if (userLogForm.getCategory() == 5) {
+            translateRequestLogFields(list, data);
+        }
+
+        PaginationVO paginationVO = JsonUtil.getJsonToBean(userLogForm, PaginationVO.class);
+        return ActionResult.page(list, paginationVO);
+
+    }
+
+    @GetMapping("/SystemLog")
+    public ActionResult<PageListVO<UserLogVO>> test(UserLogForm userLogForm){
+        UserInfo userInfo = userProvider.get();
+        Map<String, Object> params;
+        try {
+            params = PropertyUtils.describe(userLogForm);
+            // 移除class属性
+            params.remove("class");
+        } catch (Exception e) {
+            throw new EmsCustomizeException(EmsStatusCodeEnum.USER_REQUEST_PARAMETER_ERROR,
+                    EmsStatusCodeEnum.USER_REQUEST_PARAMETER_ERROR.getDescription());
+        }
+        //用户Id
+        if (!ObjectUtils.isEmpty(userInfo)){
+            String userId = userInfo.getUserId() ;
+            String userAccount = userInfo.getUserAccount();
+            String tenantId = userInfo.getTenantId();
+            // 只能看自己的登陆日志和请求日志
+            if (!StringUtils.isEmpty(userId)) {
+                params.put("userId", userId);
+            } else if (!StringUtils.isEmpty(userAccount)) {
+                params.put("userAccount", userAccount);
+            }
+            if (!StringUtils.isEmpty(tenantId)) {
+                params.put("tenantId", tenantId);
+            }
+        }
+        //调用es
+        String result = PooledHttpClientUtils.doGet(LOG_SERVICE_URL + userLogForm.getCategory(), new HashMap<>(), params);
+
+        JSONObject response = JSONObject.parseObject(result);
+        if (response != null) {
+
+            JSONObject data = response.getJSONObject("data");
+            JSONArray list = data.getJSONArray("list");
+            JSONObject pagination = data.getJSONObject("pagination");
+            PaginationVO paginationVO = JsonUtil.getJsonToBean(pagination, PaginationVO.class);
+
+            int i = Integer.parseInt(userLogForm.getCategory()+"");
+            switch (i) {
+                case 1:
+                    List<LoginLogVO> loginLogVOList = JsonUtil.getJsonToList(list, LoginLogVO.class);//登陆日志
+                    List<UserLogVO> listResult = JsonUtil.getJsonToList(loginLogVOList, UserLogVO.class);//统一接收
+                    translateLoginLogFields(listResult, loginLogVOList);//差异
+                    return ActionResult.page(listResult, paginationVO);
+                case 5:
+                    List<RequestLogVO> requestLogVOList = JsonUtil.getJsonToList(list, RequestLogVO.class);//请求日志
+                    List<UserLogVO> requestLogListResult = JsonUtil.getJsonToList(requestLogVOList, UserLogVO.class);
+                    translateRequestLogFields(requestLogListResult, requestLogVOList);
+                    return ActionResult.page(requestLogListResult, paginationVO);
+
+                default:
+                    return ActionResult.success();
+            }
+        } else {
+            return ActionResult.success();
+        }
+    }
+
+    private void translateLoginLogFields(List<UserLogVO> commonList, List<LoginLogVO> rawData) {
+        ensureListsSizeMatch(commonList, rawData);
+        for (int i = 0; i < commonList.size(); i++) {
+            commonList.get(i).setIpaddress(rawData.get(i).getIPAddress());
+        }
+    }
+
+    private void translateRequestLogFields(List<UserLogVO> commonList, List<RequestLogVO> requestLogVOList) {
+        ensureListsSizeMatch(commonList, requestLogVOList);
+        for (int i = 0; i < commonList.size(); i++) {
+            commonList.get(i).setIpaddress(requestLogVOList.get(i).getIPAddress());
+            commonList.get(i).setRequestURL(requestLogVOList.get(i).getRequestURL());
+        }
+    }
+
+    private void ensureListsSizeMatch(List<?> list1, List<?> list2) {
+        if (list1.size() != list2.size()) {
+            throw new IllegalArgumentException("The sizes of the lists do not match.");
+        }
     }
 
     /**
@@ -728,7 +885,7 @@ public class UserSettingController {
     @GetMapping("/{id}/SignImg")
     public ActionResult delete(@PathVariable("id") String id) {
         boolean delete = signService.delete(id);
-        if(delete){
+        if (delete) {
             return ActionResult.success(MsgCode.SU003.get());
         }
         return ActionResult.fail(MsgCode.SU003.get());

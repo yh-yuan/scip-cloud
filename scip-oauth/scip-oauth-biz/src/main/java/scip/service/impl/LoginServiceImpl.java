@@ -111,7 +111,6 @@ public class LoginServiceImpl implements LoginService {
     public UserInfo getTenantAccount(UserInfo userInfo) throws LoginException {
         String tenantCode = "";
         if (configValueUtil.isMultiTenancy()) {
-
             String[] tenantAccount = userInfo.getUserAccount().split("\\@");
             tenantCode = tenantAccount.length == 1 ? userInfo.getUserAccount() : tenantAccount[1];
 //            userInfo.setUserAccount(tenantAccount.length == 1 ? "admin" : tenantAccount[1]);
@@ -216,13 +215,9 @@ public class LoginServiceImpl implements LoginService {
      */
     private void createUserOnline(UserInfo userInfo) {
         String userId = userInfo.getUserId();
-//        long time= DateUtil.getTime(userInfo.getOverdueTime()) - DateUtil.getTime(new Date());
-
         String authorize = String.valueOf(redisUtil.getString(cacheKeyUtil.getUserAuthorize() + userId));
-//        String loginOnlineKey=cacheKeyUtil.getLoginOnline() + userId;
         redisUtil.remove(authorize);
         //记录Token
-//        redisUtil.insert(userInfo.getId(), userInfo,time);
         //记录在线
         if (ServletUtil.getIsMobileDevice()) {
 //            redisUtil.insert(cacheKeyUtil.getMobileLoginOnline() + userId, userInfo.getId(), time);
@@ -233,17 +228,13 @@ public class LoginServiceImpl implements LoginService {
                 map.put(userInfo.getUserId(), clientId);
                 redisUtil.insert(cacheKeyUtil.getMobileDeviceList(), map);
             }
-        } else {
-//            redisUtil.insert(loginOnlineKey, userInfo.getId(), time);
         }
     }
 
-    private UserCommonInfoVO data(UserInfo userInfo) {
-
-        UserEntity userEntity = userApi.getInfoById(userInfo.getUserId());
+    private UserCommonInfoVO data(UserInfo userInfo, UserEntity userEntity) {
         userInfo.setManagerId(userInfo.getManagerId());
         boolean b = userInfo.getIsAdministrator();
-        if (StringUtil.isEmpty(userEntity.getSystemId())) {
+        if (userEntity != null && StringUtil.isEmpty(userEntity.getSystemId())) {
             SystemEntity systemEntity = systemApi.getMainSystem();
             userInfo.setSystemId(systemEntity.getId());
             userEntity.setSystemId(systemEntity.getId());
@@ -252,24 +243,19 @@ public class LoginServiceImpl implements LoginService {
         if( b ) {
             //公司Id
             List<OrganizeEntity> list = organizeApi.getList();
-           List<String>  ids=  list.stream().map(v->v.getId()).collect(Collectors.toList());
+            List<String>  ids=  list.stream().map(v->v.getId()).collect(Collectors.toList());
             userInfo.setSubOrganizeIds( ids.toArray(new String[ids.size()]));
         }else{
-            List<OrganizeEntity>  orgs=organizeApi.getUnderOrganizationInfos(userInfo.getOrganizeId(),"");
+            List<OrganizeEntity>  orgs = organizeApi.getUnderOrganizationInfos(userInfo.getOrganizeId(),"");
             if(Objects.nonNull(orgs)) {
                 List<String>  ids=  orgs.stream().map(v->v.getId()).collect(Collectors.toList());
                 userInfo.setSubOrganizeIds(ids.toArray(new String[ids.size()]));
             }
         }
-
-   //     userInfo.setSubOrganizeIds(this.getSubOrganizeIds(list, userInfo.getOrganizeId(), b));
         List<String> subordinateIdsList = userApi.getListByManagerId(userInfo.getUserId()).stream().map(UserEntity::getId).collect(Collectors.toList());
         userInfo.setSubordinateIds(subordinateIdsList);
         userInfo.setLoginTime(DateUtil.getmmNow());
         userInfo.setLoginPlatForm(ServletUtil.getUserAgent());
-//        if (StringUtil.isNotEmpty(userInfo.getId())) {
-//            redisUtil.insert(userInfo.getId(), userInfo, DateUtil.getTime(userInfo.getOverdueTime()) - DateUtil.getTime(new Date()));
-//        }
         BaseSystemInfo baseSystemInfo = sysconfigApi.getSysConfigInfo();
         UserCommonInfoVO infoVO = JsonUtil.getJsonToBean(genUserInfo(userInfo, baseSystemInfo), UserCommonInfoVO.class);
         // 角色数组
@@ -306,7 +292,7 @@ public class LoginServiceImpl implements LoginService {
             if (PermissionConst.DEPARTMENT.equals(organizeEntity.getCategory())) {
 //                organizeName = organizeEntity.getFullName();
 //                organizeId = organizeEntity.getId();
-                OrganizeEntity  parentOrganize   =       organizeApi.getParentOrgByIds(organizeEntity.getOrganizeIdTree());
+                OrganizeEntity parentOrganize = organizeApi.getParentOrgByIds(organizeEntity.getOrganizeIdTree());
                 if(Objects.nonNull(parentOrganize)&&StringUtil.isNotEmpty( parentOrganize.getId())) {
                     organizeName = parentOrganize.getFullName();
                     organizeId = parentOrganize.getId();
@@ -317,18 +303,7 @@ public class LoginServiceImpl implements LoginService {
                 organizeName = organizeEntity.getFullName();
                 organizeId = organizeEntity.getId();
             }
-//            if (StringUtil.isNotEmpty(organizeEntity.getOrganizeIdTree())) {
-//                String[] split = organizeEntity.getOrganizeIdTree().split(",");
-//                departmentId = split.length > 0 ? split[split.length - 1] : "";
-//                departmentName = organizeApi.getFullNameByOrgIdTree(organizeEntity.getOrganizeIdTree());
-//            }
         }
-//        infoVO.setOrganizeName(departmentName);
-//        infoVO.setOrganizeId(departmentId);
-//        // 部门id
-//        infoVO.setDepartmentId(organizeId);
-//        // 部门名称
-//        infoVO.setDepartmentName(organizeName);
 
         infoVO.setOrganizeName(organizeName);
         infoVO.setOrganizeId( organizeId);
@@ -346,7 +321,6 @@ public class LoginServiceImpl implements LoginService {
         if (!ObjectUtils.isEmpty(userInfo.getTenantCode())) {
             infoVO.setTenantCode(userInfo.getTenantCode());
         }
-
         return infoVO;
     }
 
@@ -562,12 +536,12 @@ public class LoginServiceImpl implements LoginService {
         //多租户平台类型
         String platformType = configValueUtil.getPlatformType();
         UserInfo userInfo = userProvider.get();
-        UserCommonInfoVO infoVO = this.data(userInfo);
+        UserEntity info = userApi.getInfoById(userInfo.getUserId());
+        UserCommonInfoVO infoVO = this.data(userInfo, info);
         Object obj = redisUtil.getString(userInfo.getId());
         JSONObject jsonObject = JSONObject.parseObject(obj.toString());
         String clientId = Optional.ofNullable(appId).orElse(jsonObject.getString("clientId"));
         String clientSecret = Optional.ofNullable(appSecret).orElse(jsonObject.getString("clientSecret"));
-
         AuthorizeVO authorizeModel = authorizeApi.getAuthorizeBySystem(false,clientId,clientSecret);
         BaseSystemInfo sysInfo = sysconfigApi.getSysConfigInfo();
         sysInfo.setPlatformType(platformType);
@@ -580,7 +554,9 @@ public class LoginServiceImpl implements LoginService {
         InterfaceOauthEntity interfaceOauth = null;
         if (StringUtil.isNotEmpty(clientId) && StringUtil.isNotEmpty(clientSecret)) {
             List<InterfaceOauthEntity> interfaceOauthEntities = sysconfigApi.getListByIds();
-            Optional<InterfaceOauthEntity> interfaceOauthFirst = interfaceOauthEntities.stream().filter(v -> v.getAppId().equals(clientId) && v.getAppSecret().equals(clientSecret)).findFirst();
+            Optional<InterfaceOauthEntity> interfaceOauthFirst = interfaceOauthEntities.stream()
+                    .filter(v -> v.getAppId().equals(clientId) && v.getAppSecret().equals(clientSecret))
+                    .findFirst();
             if (!interfaceOauthFirst.isPresent()) {
                 throw new Exception("系统认证失败！");
             }
@@ -598,18 +574,38 @@ public class LoginServiceImpl implements LoginService {
         // 过滤system
         String finalSystemMainId = systemMainId;
 
-        moduleList = moduleList.stream().filter(t -> t.getSystemId() != null && t.getSystemId().equals(finalSystemMainId)).collect(Collectors.toList());
+//        moduleList = moduleList.stream()
+//                .filter(t -> t.getSystemId() != null && t.getSystemId().equals(finalSystemMainId))
+//                .collect(Collectors.toList());
         // 判断是否为Web
-        List<ModuleModel> menuList = moduleList.stream().filter(t -> type.equals(t.getCategory())).sorted(Comparator.comparing(ModuleModel::getSortCode)).collect(Collectors.toList());
+        List<ModuleModel> menuList = moduleList.stream()
+                .filter(t -> t.getSystemId() != null && t.getSystemId().equals(finalSystemMainId))
+                .filter(t -> type.equals(t.getCategory()))
+                .sorted(Comparator.comparing(ModuleModel::getSortCode)).collect(Collectors.toList());
         // 判断是否有权限
         if (menuList.size() == 0) {
             // 得到系统列表
             List<SystemBaeModel> systemBaeModels = authorizeApi.systemListByRoleIds(userInfo.getRoleIds());
-            List<SystemEntity> mainSystemList = systemApi.getMainSys(systemBaeModels.stream().map(SystemBaeModel::getId).collect(Collectors.toList()));
+            List<SystemEntity> mainSystemList =
+                    systemApi.getMainSys(systemBaeModels.stream().map(SystemBaeModel::getId).collect(Collectors.toList()));
+            List<ModuleModel> moduleModels = authorizeModel.getModuleList();
+            Map<String, List<ModuleModel>> moduleModelMap = new HashMap<>();
+            for(ModuleModel moduleModel : moduleModels) {
+                if(type.equals(moduleModel.getCategory())) {
+                    if (moduleModelMap.containsKey(moduleModel.getSystemId())) {
+                        moduleModelMap.get(moduleModel.getSystemId()).add(moduleModel);
+                    } else {
+                        List<ModuleModel> moduleModelList = new ArrayList<>();
+                        moduleModelList.add(moduleModel);
+                        moduleModelMap.put(moduleModel.getSystemId(), moduleModelList);
+                    }
+                }
+            }
             if (mainSystemList.size() > 0) {
                 // 有主系统，取主系统
                 for (SystemEntity systemEntity : mainSystemList) {
-                    menuList = authorizeModel.getModuleList().stream().filter(t -> systemEntity.getId().equals(t.getSystemId()) && type.equals(t.getCategory())).collect(Collectors.toList());
+                    //menuList = authorizeModel.getModuleList().stream().filter(t -> systemEntity.getId().equals(t.getSystemId()) && type.equals(t.getCategory())).collect(Collectors.toList());
+                    menuList = moduleModelMap.getOrDefault(systemEntity.getId(), new ArrayList<>());
                     if (menuList.size() > 0) {
                         break;
                     }
@@ -618,7 +614,8 @@ public class LoginServiceImpl implements LoginService {
             if (menuList.size() == 0) {
                 // 没有主系统随机取一个
                 for (SystemBaeModel systemBaeModel : systemBaeModels) {
-                    menuList = authorizeModel.getModuleList().stream().filter(t -> t.getSystemId().equals(systemBaeModel.getId()) && type.equals(t.getCategory())).collect(Collectors.toList());
+//                    menuList = authorizeModel.getModuleList().stream().filter(t -> t.getSystemId().equals(systemBaeModel.getId()) && type.equals(t.getCategory())).collect(Collectors.toList());
+                    menuList = moduleModelMap.getOrDefault(systemBaeModel.getId(), new ArrayList<>());
                     if (menuList.size() > 0) {
                         break;
                     }
@@ -641,7 +638,6 @@ public class LoginServiceImpl implements LoginService {
             }
         }
         if (StringUtil.isNotEmpty(userInfo.getId())) {
-            //redisUtil.insert(userInfo.getId(), userInfo, DateUtil.getTime(userInfo.getOverdueTime()) - DateUtil.getTime(new Date()));
             UserProvider.setLoginUser(userInfo);
             UserProvider.setLocalLoginUser(userInfo);
         }
@@ -667,7 +663,7 @@ public class LoginServiceImpl implements LoginService {
             initSecurityAuthorities(authorizeModel, userInfo, sysInfo);
         }
         //门户
-        UserEntity info = userApi.getInfoById(userInfo.getUserId());
+//        UserEntity info = userApi.getInfoById(userInfo.getUserId()); yecongzhou 2025/3/6 11:15 修改
         if (info != null) {
             if (StringUtil.isEmpty(info.getPortalId())) {
                 List<PortalSelectModel> portalList = portalApi.getList("1");
@@ -858,7 +854,7 @@ public class LoginServiceImpl implements LoginService {
         // 组织id
         String organizeId = "";
         String departmentId = "";
-        List<String> roleId = new ArrayList<>();
+        List<String> roleIds = new ArrayList<>();
         // 判断当前组织是否有权限
         if (!organizeRelationApi.checkBasePermission(userEntity.getId(), userEntity.getOrganizeId())) {
             if (data.size() > 0) {
@@ -869,38 +865,55 @@ public class LoginServiceImpl implements LoginService {
             // 如果有权限
             organizeId = userEntity.getOrganizeId();
             if (isAdmin) {
-                roleId = data.stream().map(t -> t.getObjectId()).collect(Collectors.toList());
+                roleIds = data.stream().map(t -> t.getObjectId()).collect(Collectors.toList());
             }
         }
         // 获取用户的角色
         List<UserRelationEntity> listByObjectId = userRelationApi.getList(userInfo.getUserId(), PermissionConst.ROLE);
         // 判断哪个角色是当前组织下的
         List<String> collect = listByObjectId.stream().map(UserRelationEntity::getObjectId).collect(Collectors.toList());
+        Map<String, RoleEntity> roleEntityMap = new HashMap<>();
+        List<RoleEntity> roleEntities = roleApi.getListByIds(collect);
+        if(roleEntities.size() > 0) {
+            for (RoleEntity roleEntity : roleEntities) {
+                roleEntityMap.put(roleEntity.getId(), roleEntity);
+            }
+        }
+        Map<String, Boolean> roleExistMap = new HashMap<>();
+        List<OrganizeRelationEntity> relationEntities = organizeRelationApi.getOrganizeRelationListByRoleIdsInAndOrganizeId(collect, organizeId);
+        for(OrganizeRelationEntity relationEntity : relationEntities) {
+            roleExistMap.put(relationEntity.getObjectId(), true);
+        }
         // 如果有全局的角色则先赋值给权限集合
-        for (String roleIds : collect) {
+        for (String roleId : collect) {
             // 得到角色
-            RoleEntity info = roleApi.getInfoById(roleIds);
+//            RoleEntity info = roleApi.getInfoById(roleIds);
+            RoleEntity info = roleEntityMap.getOrDefault(roleId, new RoleEntity());
             if (info != null && "1".equals(String.valueOf(info.getGlobalMark()))) {
-                roleId.add(info.getId());
+                roleIds.add(info.getId());
                 continue;
             }
             // 判断哪些角色是当前组织的
-            Boolean exist = organizeRelationApi.existByRoleIdAndOrgId(roleIds, organizeId);
+//            Boolean exist = organizeRelationApi.existByRoleIdAndOrgId(roleId, organizeId);
+            Boolean exist = roleExistMap.getOrDefault(roleId, false);
             if (exist) {
-                roleId.add(roleIds);
+                roleIds.add(roleId);
             }
         }
         // 赋值岗位
-        List<String> positionList = data.stream().filter(m -> "Position".equals(m.getObjectType())).map(t -> t.getObjectId()).collect(Collectors.toList());
         Set<String> id = new LinkedHashSet<>();
-        String[] position = StringUtil.isNotEmpty(userEntity.getPositionId()) ? userEntity.getPositionId().split(",") : new String[]{};
-        List<String> positions = positionList.stream().filter(t -> Arrays.asList(position).contains(t)).collect(Collectors.toList());
-        id.addAll(positions);
+        List<String> positionList = getPositions(data);
         id.addAll(positionList);
+//        List<String> positionList = data.stream().filter(m -> "Position".equals(m.getObjectType())).map(t -> t.getObjectId()).collect(Collectors.toList());
+//        String[] position = StringUtil.isNotEmpty(userEntity.getPositionId()) ? userEntity.getPositionId().split(",") : new String[]{};
+//        Set<String> id = new LinkedHashSet<>();
+//        List<String> positions = positionList.stream().filter(t -> Arrays.asList(position).contains(t)).collect(Collectors.toList());
+//        id.addAll(positions);
+//        id.addAll(positionList);
         String[] positionId = id.toArray(new String[id.size()]);
         userInfo.setOrganizeId(organizeId);
         userInfo.setDepartmentId(departmentId);
-        userInfo.setRoleIds(roleId);
+        userInfo.setRoleIds(roleIds);
         userInfo.setPositionIds(positionId);
         // 处理userInfo
         userInfo.setSystemId(userEntity.getSystemId());
@@ -910,6 +923,19 @@ public class LoginServiceImpl implements LoginService {
         userApi.updateById(new UserUpdateModel(userEntity, userInfo.getTenantId(), userInfo.getTenantDbConnectionString(), userInfo.isAssignDataSource()));
     }
 
+    // 赋值岗位
+    private List<String> getPositions(List<UserRelationEntity> data) {
+        List<String> positions = new ArrayList<>();
+        if(data.size() > 0) {
+            data.forEach(x -> {
+                if("Position".equals(x.getObjectType())) {
+                    String positionId = x.getObjectId();
+                    positions.add(positionId);
+                }
+            });
+        }
+        return positions;
+    }
 
     /**
      * 登录信息

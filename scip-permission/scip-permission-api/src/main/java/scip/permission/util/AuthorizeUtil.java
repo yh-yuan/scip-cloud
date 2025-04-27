@@ -344,6 +344,12 @@ public class AuthorizeUtil {
                         subCriteria.add(SqlBuilder.and(column, condition));
                     }
                 }
+
+                if (firstColumn == null || firstCondition == null) {
+                    log.warn("No valid columns or conditions found, returning original query.");
+                    return from; // 返回原始查询
+                }
+
 //                resourceCriteria.add(and("and",subCriteria));
                 if (type.equals("and")) {
                     from.and(firstColumn, firstCondition, subCriteria);

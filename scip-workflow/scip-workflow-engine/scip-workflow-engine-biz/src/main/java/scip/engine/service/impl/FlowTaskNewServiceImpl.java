@@ -10,6 +10,9 @@ import scip.base.UserInfo;
 import scip.constant.MsgCode;
 import scip.engine.entity.*;
 import scip.engine.enums.*;
+import scip.engine.future.sendMsg.SendMsgCallable;
+import scip.engine.future.serviveAllUtil.CreateOrUpdateCallable;
+import scip.engine.future.serviveAllUtil.InfoToIdCallable;
 import scip.engine.job.WorkJobUtil;
 import scip.engine.job.WorkTimeoutJobUtil;
 import scip.engine.model.flowbefore.*;
@@ -44,6 +47,7 @@ import scip.util.*;
 
 import javax.annotation.Resource;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 /**
@@ -170,10 +174,15 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
             ChildNode childNodeAll = JsonUtil.getJsonToBean(formDataJson, ChildNode.class);
             //获取流程节点
             List<ConditionList> conditionListAll = new ArrayList<>();
-            FlowUpdateNode updateNode = FlowUpdateNode.builder().childNodeAll(childNodeAll).nodeListAll(nodeListAll).taskNodeList(taskNodeList).conditionListAll(conditionListAll).flowTask(flowTask).userInfo(userInfo).isSubmit(true).build();
+            FlowUpdateNode updateNode = FlowUpdateNode.builder()
+                    .childNodeAll(childNodeAll).nodeListAll(nodeListAll)
+                    .taskNodeList(taskNodeList)
+                    .conditionListAll(conditionListAll)
+                    .flowTask(flowTask).userInfo(userInfo).isSubmit(true).build();
             flowTaskUtil.updateNodeList(updateNode);
             //保存节点数据
-            FlowTaskNodeEntity startNode = taskNodeList.stream().filter(t -> FlowNature.NodeStart.equals(t.getNodeType())).findFirst().get();
+            FlowTaskNodeEntity startNode = taskNodeList.stream()
+                    .filter(t -> FlowNature.NodeStart.equals(t.getNodeType())).findFirst().get();
             FlowTaskOperatorEntity operatorEntity = new FlowTaskOperatorEntity();
             operatorEntity.setId(FlowNature.ParentId);
             operatorEntity.setNodeCode(startNode.getNodeCode());
@@ -191,7 +200,9 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
                     }
                 }
             }
-            List<FlowTaskNodeEntity> rejectTaskNode = flowTaskNodeService.getList(flowTask.getId()).stream().filter(t -> FlowNodeEnum.Process.getCode().equals(t.getState())).collect(Collectors.toList());
+            List<FlowTaskNodeEntity> rejectTaskNode = flowTaskNodeService.getList(flowTask.getId())
+                    .stream().filter(t -> FlowNodeEnum.Process.getCode().equals(t.getState()))
+                    .collect(Collectors.toList());
             for (FlowTaskNodeEntity taskNodeEntity : rejectTaskNode) {
                 nodeListAll.add(JsonUtil.getJsonToBean(taskNodeEntity.getNodePropertyJson(), ChildNodeList.class));
                 taskNodeList.add(taskNodeEntity);
@@ -210,7 +221,9 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
             FlowTaskNodeEntity startNode = taskNodeList.stream().filter(t -> FlowNature.NodeStart.equals(t.getNodeType())).findFirst().get();
             flowTaskUtil.dataAssignment(startNode.getId(), rejectTaskNodeList, flowModel);
         }
-        FlowTaskNodeEntity startNode = taskNodeList.stream().filter(t -> FlowNature.NodeStart.equals(t.getNodeType())).findFirst().get();
+
+        FlowTaskNodeEntity startNode = taskNodeList.stream()
+                .filter(t -> FlowNature.NodeStart.equals(t.getNodeType())).findFirst().get();
         ChildNodeList start = JsonUtil.getJsonToBean(startNode.getNodePropertyJson(), ChildNodeList.class);
         //审批记录
         FlowTaskOperatorEntity operator = new FlowTaskOperatorEntity();
@@ -219,12 +232,17 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
         FlowTaskOperatorRecordEntity operatorRecord = new FlowTaskOperatorRecordEntity();
         //审批数据赋值
         if (isRejectId) {
-            FlowOperatordModel flowOperatordModel = FlowOperatordModel.builder().status(FlowRecordEnum.submit.getCode()).flowModel(flowModel).userId(userInfo.getUserId()).operator(operator).build();
+            FlowOperatordModel flowOperatordModel = FlowOperatordModel.builder()
+                    .status(FlowRecordEnum.submit.getCode())
+                    .flowModel(flowModel)
+                    .userId(userInfo.getUserId())
+                    .operator(operator).build();
             flowTaskUtil.operatorRecord(operatorRecord, flowOperatordModel);
             flowTaskOperatorRecordService.create(operatorRecord);
         }
         List<String> nodeList = new ArrayList<>();
-        nodeList.addAll(isRejectId ? Arrays.asList(startNode.getNodeNext().split(",")) : Arrays.asList(flowTask.getThisStepId().split(",")));
+        nodeList.addAll(isRejectId ? Arrays.asList(startNode.getNodeNext().split(",")) :
+                Arrays.asList(flowTask.getThisStepId().split(",")));
         //获取下一审批人
         List<ChildNodeList> nextOperatorList =
                 nodeListAll.stream()
@@ -232,7 +250,15 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
                         .collect(Collectors.toList());
         Map<String, List<String>> asyncTaskList = new HashMap<>();
         Map<String, List<String>> nodeTaskIdList = new HashMap<>();
-        FlowOperator flowOperator = FlowOperator.builder().operatorListAll(operatorList).flowModel(flowModel).flowTask(flowTask).nodeList(nextOperatorList).taskNodeListAll(taskNodeList).userInfo(userInfo).asyncTaskList(asyncTaskList).nodeTaskIdList(nodeTaskIdList).build();
+        FlowOperator flowOperator = FlowOperator.builder()
+                .operatorListAll(operatorList)
+                .flowModel(flowModel)
+                .flowTask(flowTask)
+                .nodeList(nextOperatorList)
+                .taskNodeListAll(taskNodeList)
+                .userInfo(userInfo)
+                .asyncTaskList(asyncTaskList)
+                .nodeTaskIdList(nodeTaskIdList).build();
         flowTaskUtil.nextOperator(flowOperator);
         Map<String, List<FlowTaskOperatorEntity>> operatorMap = operatorList.stream().collect(Collectors.groupingBy(FlowTaskOperatorEntity::getTaskNodeId));
         for (ChildNodeList childNodeList : nextOperatorList) {
@@ -311,6 +337,16 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
         }
         flowTask.setRejectId(null);
         flowTaskService.update(flowTask);
+
+//        ExecutorService msgSenderExecutor = Executors.newSingleThreadExecutor();
+//        SendMsgCallable sendMsgCallable = new SendMsgCallable(
+//                flowTaskUtil, flowMsgUtil, flowTaskCirculateService,
+//                flowTaskNodeService, start, flowModel, startNode,
+//                flowTask, operatorRecord, taskNodeList, operatorList,
+//                nodeList, userInfo, workTimeoutJobUtil, redisUtil, isRejectId
+//        );
+//        Future<Boolean> msgSenderFuture = msgSenderExecutor.submit(sendMsgCallable);
+
         if (isRejectId) {
             //获取抄送人
             List<FlowTaskCirculateEntity> circulateList = new ArrayList<>();
@@ -347,15 +383,31 @@ public class FlowTaskNewServiceImpl implements FlowTaskNewService {
             insTimeOutRedis(flowModel, operatorList, userInfo, flowTask, taskNodeList);
         }
         Map<String, Map<String, Object>> childAllData = FlowContextHolder.getChildAllData();
+//        ExecutorService createOrUpdateExecutor = Executors.newSingleThreadExecutor();
+//        CreateOrUpdateCallable createOrUpdateCallable = new CreateOrUpdateCallable(userInfo, childAllData, serviceUtil);
+//        Future<Boolean> createOrUpdateFuture = createOrUpdateExecutor.submit(createOrUpdateCallable);
         for (String idAll : childAllData.keySet()) {
             String[] idList = idAll.split("_scip_");
             Map<String, Object> formData = childAllData.get(idAll);
             serviceUtil.createOrUpdate(idList[1], idList[0], formData);
         }
         List<FlowParameterModel> parameterModels = FlowContextHolder.getAllEvent();
+//        ExecutorService infoToIdExecutor = Executors.newSingleThreadExecutor();
+//        InfoToIdCallable infoToIdCallable = new InfoToIdCallable(userInfo, parameterModels, serviceUtil);
+//        Future<Boolean> infoToIdFuture = infoToIdExecutor.submit(infoToIdCallable);
         for (FlowParameterModel model : parameterModels) {
             serviceUtil.infoToId(model.getInterId(), model.getParameterMap());
         }
+        /**
+         * 异步测试
+         */
+//        try {
+//            createOrUpdateFuture.get();
+//            infoToIdFuture.get();
+//            msgSenderFuture.get();
+//        } catch (Exception e) {
+//
+//        }
         FlowContextHolder.clearAll();
     }
 

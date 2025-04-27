@@ -183,7 +183,7 @@
         SELECT * FROM base_moduleform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'form') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 
-    <select id="findEngineForm" parameterType="String" resultMap="FormVO">
+    <select id="findEngineForm" parameterType="String" resultMap="EngineFormVO">
         SELECT * FROM flow_engineform WHERE F_Id IN (SELECT F_ItemId FROM base_authorize WHERE F_ObjectId IN (${objectId}) AND F_ItemType = 'engineForm') and F_EnabledMark = 1  Order by F_SortCode asc
     </select>
 

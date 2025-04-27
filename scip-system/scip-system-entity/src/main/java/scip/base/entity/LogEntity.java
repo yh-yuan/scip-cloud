@@ -135,4 +135,8 @@ public class LogEntity implements Serializable {
     @TableField("F_TENANTID")
     private String tenantId;
 
+
+    @TableField(exist = false)
+    private String json;
+
 }

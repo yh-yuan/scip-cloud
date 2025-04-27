@@ -66,7 +66,7 @@ public interface UserRelationApi {
      * @return
      */
     @GetMapping("/getListByObjectTypeId")
-    List<UserRelationEntity> getListByObjectTypeId(@RequestParam("objectId") String objectId, @RequestParam("objectType") String objectType);
+    List<UserRelationEntity> getListByObjectTypeId(@RequestParam("objectType") String objectType);
 
     @GetMapping("/getUserListByTenantId")
     List<UserRelationEntity> getUserListByTenantId(@RequestParam("userId") String userId, @RequestParam("tenantId") String tenantId);

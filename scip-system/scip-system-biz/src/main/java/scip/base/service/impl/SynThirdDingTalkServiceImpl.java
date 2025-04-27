@@ -2852,7 +2852,8 @@ public class SynThirdDingTalkServiceImpl implements SynThirdDingTalkService {
                         String orgId = synThirdInfoService.getSysByThird(String.valueOf(deptIdList.get(0)));
                         userEntity.setOrganizeId(orgId);
                     }
-                    userEntity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//                    userEntity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+                    userEntity.setPassword("620c1823ffe750ad64d719809e01ba45");
                     userApi.create(userEntity);
                     sysObjId = userEntity.getId();
 

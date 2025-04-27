@@ -238,12 +238,15 @@ public interface MessageService extends IService<MessageEntity> {
      */
     List<NoticeDetailVO> getToDoNoticeDetail(PaginationMessage pagination,  String userId);
 
+    List<NoticeDetailVO> getToDoNoticeDetailWithoutPage(PaginationMessage pagination,  String userId);
     /**
      * 根据业务类型获取消息中心列表
      * @param pagination
      * @return
      */
     List<NoticeDetailVO> getDoReadAndNoticeDetail(PaginationMessage pagination,  String userId);
+
+    List<NoticeDetailVO> getDoReadAndNoticeDetailWithoutPage(PaginationMessage pagination,  String userId);
 
     List<MessageEntity> getMessageList(Map<String, String> map);
 

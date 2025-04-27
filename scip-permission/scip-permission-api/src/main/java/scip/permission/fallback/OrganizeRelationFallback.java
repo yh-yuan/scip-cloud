@@ -6,7 +6,9 @@ import scip.permission.model.organizerelation.AutoGetMajorOrgIdModel;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * @author ：scip
@@ -16,6 +18,11 @@ import java.util.List;
  */
 @Component
 public class OrganizeRelationFallback implements OrganizeRelationApi {
+    @Override
+    public List<OrganizeRelationEntity> getOrganizeRelationListByRoleIdsInAndOrganizeId(Collection<String> roleIds, String orgId) {
+        return null;
+    }
+
     @Override
     public Boolean existByRoleIdAndOrgId(String roleId, String orgId) {
         return false;

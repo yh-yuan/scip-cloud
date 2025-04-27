@@ -11,7 +11,7 @@ import scip.base.ActionResult;
 /**
  * 异常捕捉
  *
- * @author ly
+ * @Author 
  */
 @Slf4j
 @RestControllerAdvice

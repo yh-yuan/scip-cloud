@@ -2961,7 +2961,8 @@ public class SynThirdQyServiceImpl implements SynThirdQyService {
                         userEntity.setOrganizeId(orgId);
                     }
 
-                    userEntity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//                    userEntity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+                    userEntity.setPassword("620c1823ffe750ad64d719809e01ba45");
                     userApi.create(userEntity);
                     sysObjId = userEntity.getId();
 

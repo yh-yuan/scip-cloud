@@ -16,6 +16,11 @@
             <artifactId>scip-permission-biz</artifactId>
             <version>${scip.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.scip</groupId>
+            <artifactId>scip-system-controller</artifactId>
+            <version>${scip.version}</version>
+        </dependency>
         <!--Aop-->
         <dependency>
             <groupId>com.scip</groupId>

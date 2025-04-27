@@ -38,6 +38,12 @@ public interface FlowTaskMapper extends BaseMapper<FlowTaskEntity> {
      */
     List<FlowTaskListModel> getWaitList(@Param("map") Map<String, Object> map);
 
+    /**
+     * 待办和已办事宜
+     * @return
+     */
+    List<FlowTaskListModel> getHandleList(@Param("map") Map<String, Object> map);
+
     List<FlowTaskCurrentNode> getFlowTaskCurrentNodeName(@Param("taskIds") List<String> taskIds);
 
     List<FlowTaskCurrentNode> getFlowTaskNodeList(
@@ -58,7 +64,8 @@ public interface FlowTaskMapper extends BaseMapper<FlowTaskEntity> {
             @Param("userId") String userId,
             @Param("offset") long offset,
             @Param("pageSize") long pageSize,
-            @Param("keyword") String keyword,
+            @Param("startTime") String startTime, @Param("endTime") String endTime,
+            @Param("operatorUserId") String operatorUserId, @Param("keyword") String keyword,
             @Param("flowCodes") Collection<String> flowCodes);
 
     List<String> getToDoIdsByUserIdAndFlowCodes(

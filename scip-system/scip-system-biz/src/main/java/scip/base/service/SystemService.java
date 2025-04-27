@@ -2,6 +2,7 @@ package scip.base.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import scip.base.entity.SystemEntity;
+import scip.base.model.systemconfig.PaginationSystem;
 
 import java.util.List;
 
@@ -22,6 +23,15 @@ public interface SystemService extends IService<SystemEntity> {
      * @return
      */
     List<SystemEntity> getList(String keyword, Boolean filterEnableMark);
+
+    /**
+     * 获取系统列表(分页)
+     * @param pagination 参数
+     * @param filterEnableMark
+     * @return
+     */
+    List<SystemEntity> getListByPage(PaginationSystem pagination, Boolean filterEnableMark);
+
 
     /**
      * 获取详情

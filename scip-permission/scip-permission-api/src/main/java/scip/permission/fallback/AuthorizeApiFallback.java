@@ -39,7 +39,7 @@ public class AuthorizeApiFallback implements AuthorizeApi {
     }
 
     @Override
-    public List<AuthorizeEntity> getListByItem(String itemId, String itemType, String objectType) {
+    public List<AuthorizeEntity> getListByItem(String itemType, String objectType) {
         return new ArrayList<>();
     }
 

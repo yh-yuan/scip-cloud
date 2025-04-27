@@ -33,6 +33,14 @@ public interface FlowTaskApi {
 	//———————————————流程任务数据——————————
 
 	/**
+	 * 列表（待我审批-根据流程编码获取）
+	 *
+	 * @return
+	 */
+	@PostMapping("/getWaitListByFlowTask")
+	List<FlowTaskListModel> getWaitListByFlowTask(@RequestBody FlowTaskEntity flowTaskEntity);
+
+	/**
 	 * 列表（待我审批）
 	 *
 	 * @return
@@ -84,6 +92,9 @@ public interface FlowTaskApi {
 	 */
 	@GetMapping("/getList/{id}")
 	List<FlowTaskNodeEntity> getList(@PathVariable("id") String id);
+
+	@GetMapping("/getInfo")
+	FlowTaskNodeEntity getInfo(@RequestParam("id") String id);
 
 	/**
 	 * 流程委托列表

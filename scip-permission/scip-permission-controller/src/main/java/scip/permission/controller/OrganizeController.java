@@ -426,7 +426,7 @@ public class OrganizeController implements OrganizeApi {
         String organizeIdTree = getOrganizeIdTree(entity);
         entity.setOrganizeIdTree(organizeIdTree);
 
-        organizeService.create(entity);
+      String orgId=   organizeService.create(entity);
         threadPoolExecutor.execute(() -> {
             try {
                 //创建组织后判断是否需要同步到企业微信
@@ -437,8 +437,37 @@ public class OrganizeController implements OrganizeApi {
                 log.error("创建组织后同步失败到企业微信或钉钉失败，异常：" + e.getMessage());
             }
         });
-        return ActionResult.success(MsgCode.SU001.get());
+        return ActionResult.success((Object) orgId);
     }
+
+    /**
+     * 新建组织
+     *
+     * @param organizeCrForm
+     * @return
+     */
+
+    @ApiOperation("新建组织(无权限)")
+    @PostMapping("/create")
+    public ActionResult createByForm(@RequestBody @Valid OrganizeCrForm organizeCrForm) {
+        OrganizeEntity entity = JsonUtil.getJsonToBean(organizeCrForm, OrganizeEntity.class);
+        entity.setCategory("company");
+        if (organizeService.isExistByFullName(entity, false, false)) {
+            return ActionResult.fail("公司名称不能重复");
+        }
+        if (organizeService.isExistByEnCode(entity.getEnCode(), entity.getId())) {
+            return ActionResult.fail("公司编码不能重复");
+        }
+
+        // 通过组织id获取父级组织
+        String organizeIdTree = getOrganizeIdTree(entity);
+        entity.setOrganizeIdTree(organizeIdTree);
+
+        String orgId=   organizeService.create(entity);
+
+        return ActionResult.success((Object) orgId);
+    }
+
 
     /**
      * 更新组织

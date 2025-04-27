@@ -181,7 +181,7 @@ public interface OrganizeService extends IService<OrganizeEntity> {
      *
      * @param entity 实体对象
      */
-    void create(OrganizeEntity entity);
+    String create(OrganizeEntity entity);
 
     /**
      * 更新
@@ -405,4 +405,5 @@ public interface OrganizeService extends IService<OrganizeEntity> {
     OrganizeEntity getParentOrgByIds(String ids);
 
 
+    List<OrganizeEntity> getOrgListByParentId(String orgId);
 }

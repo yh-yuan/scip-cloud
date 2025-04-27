@@ -42,7 +42,7 @@ public class SystemEntity {
      * 是否是主系统（0-不是，1-是）
      */
     @TableField("F_ISMAIN")
-    private Integer isMain;
+    private Integer isMain = 0;
 
     /**
      * 系统图标

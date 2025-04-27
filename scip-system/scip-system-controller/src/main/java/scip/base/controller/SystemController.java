@@ -2,19 +2,26 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import scip.base.ActionResult;
-import scip.base.Page;
 import scip.base.SystemApi;
 import scip.base.entity.SystemEntity;
 import scip.base.model.base.SystemCrModel;
 import scip.base.model.base.SystemListVO;
 import scip.base.model.base.SystemVO;
+import scip.base.model.systemconfig.PaginationSystem;
 import scip.base.service.SystemService;
-import scip.base.vo.ListVO;
+import scip.base.vo.PageListVO;
+import scip.base.vo.PaginationVO;
 import scip.constant.MsgCode;
 import scip.util.JsonUtil;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -35,19 +42,18 @@ public class SystemController implements SystemApi {
     private SystemService systemService;
 
     /**
-     * 获取系统列表
+     * 获取系统列表(分页)
      *
-     * @param page 关键字
+     * @param pagination 关键字
      * @return ignore
      */
-    @ApiOperation("获取系统列表")
+    @ApiOperation("获取系统列表(分页)")
     @GetMapping
-    public ActionResult<ListVO<SystemListVO>> list(Page page) {
-        List<SystemEntity> list = systemService.getList(page.getKeyword(), false);
+    public ActionResult<PageListVO<SystemListVO>> list(PaginationSystem pagination) {
+        List<SystemEntity> list = systemService.getListByPage(pagination, false);
         List<SystemListVO> jsonToList = JsonUtil.getJsonToList(list, SystemListVO.class);
-        ListVO listVO = new ListVO();
-        listVO.setList(jsonToList);
-        return ActionResult.success(listVO);
+        PaginationVO paginationVO = JsonUtil.getJsonToBean(pagination, PaginationVO.class);
+        return ActionResult.page(jsonToList, paginationVO);
     }
 
     /**

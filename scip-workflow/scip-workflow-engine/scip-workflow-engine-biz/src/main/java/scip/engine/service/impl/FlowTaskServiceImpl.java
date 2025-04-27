@@ -396,6 +396,23 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
     }
 
     @Override
+    public List<FlowTaskListModel> getWaitListByFlowTask(FlowTaskEntity flowTaskEntity) {
+        String userId = userProvider.get().getUserId();
+        Map<String, Object> map = new HashMap<>();
+        List<String> handleId = new ArrayList<>();
+        List<FlowDelegateEntity> flowDelegateList = flowDelegateService.getUser(userId);
+        for (FlowDelegateEntity entity : flowDelegateList) {
+            handleId.add(entity.getCreatorUserId());
+        }
+        handleId.add(userId);
+        map.put("flowCode", flowTaskEntity.getFlowCode());
+        //待办人
+        map.put("handleId", handleId);
+        List<FlowTaskListModel> data = this.baseMapper.getHandleList(map);
+        return data;
+    }
+
+    @Override
     public List<FlowTaskEntity> getWaitList() {
         String userId = userProvider.get().getUserId();
         Map<String, Object> map = new HashMap<>();
@@ -775,12 +792,12 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
             flowTaskoperator.setNodeName(entity.getThisStep());
 
             FlowOperatordModel flowOperatordModel = FlowOperatordModel.builder()
-                    .status(5)
+                    .status(4)
                     .userId(userProvider.get().getUserId())
-                    .operator(flowTaskoperator).build();
+                    .operator(flowTaskoperator).build(); // 流程经办记录4中止
             FlowTaskOperatorRecordEntity flowTaskoperatorrecord = this.operatorRecord(flowOperatordModel);
             flowTaskoperatorrecordMapper.insert(flowTaskoperatorrecord);
-            entity.setStatus(5);
+            entity.setStatus(5); // flowTask状态5中止
             entity.setEndTime(new Date());
             this.updateById(entity);
         } else {
@@ -830,8 +847,9 @@ public class FlowTaskServiceImpl extends ServiceImpl<FlowTaskMapper, FlowTaskEnt
     }
 
     @Override
-    public List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes) {
-        return this.baseMapper.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, keyword, flowCodes);
+    public List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String startTime, String endTime, String operatorUserId,
+                                                                    String keyword, Collection<String> flowCodes) {
+        return this.baseMapper.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, startTime, endTime, operatorUserId, keyword, flowCodes);
     }
 
     @Override

@@ -44,9 +44,11 @@ public class AuthorizeConst {
      */
     public final static String SYSTEM = "system";
 
+    public final static String ENGINE = "engine";
+
     /**
      * 权限标识集合
      */
-    public final static String[] TYPES = {USER, POSITION, ROLE, BUTTON, MODULE, COLUMN, RESOURCE, FROM};
+    public final static String[] TYPES = {USER, POSITION, ROLE, BUTTON, MODULE, COLUMN, RESOURCE, FROM, ENGINE};
 
 }

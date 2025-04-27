@@ -2,7 +2,6 @@ package scip.util;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson.JSON;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import scip.base.UserInfo;
 import scip.config.ConfigValueUtil;
@@ -546,6 +545,7 @@ public class FlowFormDataUtil {
 			SqlTable sqlTable = SqlTable.of(table);
 			for (Map<String, Object> objectMap : chidList) {
 				GeneralInsertDSL generalInsertDSL = SqlBuilder.insertInto(sqlTable).set(sqlTable.column(mastKeyName)).toValue(mainId);
+				Set<String> fields = new HashSet<>();
 				for (String childKey : columMap.keySet()) {
 					FieLdsModel fieLdsModel = columMap.get(childKey);
 					String scipkey = fieLdsModel.getConfig().getScipKey();
@@ -554,29 +554,32 @@ public class FlowFormDataUtil {
 					data = this.create(fieLdsModel, data, true, userEntity);
 					boolean dataTimestamp = "yyyy-MM-dd HH:mm:ss".equals(fieLdsModel.getFormat());
 					String dateFunc = dataTimestamp ? "to_timestamp" : "to_date";
-					if (data==null) {
-						generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toNull();
-					} else {
-						if (isOracle && (ScipKeyConsts.DATE.equals(scipkey) || ScipKeyConsts.MODIFYTIME.equals(scipkey) || ScipKeyConsts.CREATETIME.equals(scipkey))){
-							String constanct =  dateFunc +  "('" + data.toString() + "','yyyy-mm-dd HH24:mi:ss')";
-							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toConstant(constanct);
-						} else if(String.valueOf(data).contains("T")
-								&& String.valueOf(data).contains(":")
-								&& String.valueOf(data).contains("+")
-								&& String.valueOf(data).contains("-")
-								&& String.valueOf(data).contains(".")) {
-							try {
-								SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss.SSS");
-								SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-								Date date = inputFormat.parse(convertTimestamp(String.valueOf(data)));
-								String formattedDate = outputFormat.format(date);
-								data = formattedDate;
-							} catch (Exception e) {
-								data = null;
-							}
-							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
+					if(!fields.contains(childKey)) {
+						fields.add(childKey);
+						if (data == null) {
+							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toNull();
 						} else {
-							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
+							if (isOracle && (ScipKeyConsts.DATE.equals(scipkey) || ScipKeyConsts.MODIFYTIME.equals(scipkey) || ScipKeyConsts.CREATETIME.equals(scipkey))) {
+								String constanct = dateFunc + "('" + data.toString() + "','yyyy-mm-dd HH24:mi:ss')";
+								generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toConstant(constanct);
+							} else if (String.valueOf(data).contains("T")
+									&& String.valueOf(data).contains(":")
+									&& String.valueOf(data).contains("+")
+									&& String.valueOf(data).contains("-")
+									&& String.valueOf(data).contains(".")) {
+								try {
+									SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss.SSS");
+									SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+									Date date = inputFormat.parse(convertTimestamp(String.valueOf(data)));
+									String formattedDate = outputFormat.format(date);
+									data = formattedDate;
+								} catch (Exception e) {
+									data = null;
+								}
+								generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
+							} else {
+								generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
+							}
 						}
 					}
 				}
@@ -584,7 +587,11 @@ public class FlowFormDataUtil {
 					generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKeyName)).toValue(RandomUtil.uuId());
 				}
 				GeneralInsertStatementProvider insertRender = generalInsertDSL.build().render(RenderingStrategies.MYBATIS3);
-				flowFormDataMapper.generalInsert(insertRender);
+				try {
+					flowFormDataMapper.generalInsert(insertRender);
+				} catch (Exception exception) {
+					log.error("子表新增失败: " + exception.getLocalizedMessage());
+				}
 			}
 			String tenantDb = "";
 			if ("PostgreSQL".equals(dataSourceUtil.getDbType()) && configValueUtil.isMultiTenancy()) {
@@ -706,7 +713,7 @@ public class FlowFormDataUtil {
 
 		SqlTable sqlTable = SqlTable.of(mastTableName);
 		GeneralInsertDSL generalInsertDSL = SqlBuilder.insertInto(sqlTable).set(sqlTable.column(keyName)).toValue(mainId);
-
+		Set<String> fields = new HashSet<>();
 		for (FormAllModel model : mastForm) {
 			FieLdsModel fieLdsModel = model.getFormColumnModel().getFieLdsModel();
 			String scipkey = fieLdsModel.getConfig().getScipKey();
@@ -717,7 +724,8 @@ public class FlowFormDataUtil {
 			data = this.create(fieLdsModel, data, true, userEntity);
 			boolean dataTimestamp = "yyyy-MM-dd HH:mm:ss".equals(fieLdsModel.getFormat());
 			String dateFunc = dataTimestamp ? "to_timestamp" : "to_date";
-			if(!field.equals(keyName)) {
+			if(!field.equals(keyName) && !fields.contains(field)) {
+				fields.add(field);
 				if (data == null) {
 					generalInsertDSL = generalInsertDSL.set(sqlTable.column(field)).toNull();
 				} else {
@@ -1003,52 +1011,160 @@ public class FlowFormDataUtil {
 			String mastKeyName = first.get().getTableField();
 
 			SqlTable sqlTable = SqlTable.of(table);
-			DeleteStatementProvider deleteRender = SqlBuilder.deleteFrom(sqlTable).where(sqlTable.column(mastKeyName), SqlBuilder.isEqualTo(mainId))
-					.build().render(RenderingStrategies.MYBATIS3);
-			flowFormDataMapper.delete(deleteRender);
+			if (StringUtil.isNotEmpty(mainId)) {
+				SelectStatementProvider selectRender = SqlBuilder
+						.select(sqlTable.column(childKeyName)).from(sqlTable)
+						.where(sqlTable.column(mastKeyName), SqlBuilder.isEqualTo(mainId))
+						.build().render(RenderingStrategies.MYBATIS3);
+				List<String> childMainIdList = flowFormDataMapper.selectManyStrings(selectRender);
+				List<Map<String, Object>> insertChildList = new ArrayList<>();
+				List<Map<String, Object>> updateChildList = new ArrayList<>();
+				List<String> deleteChildList = new ArrayList<>();
+				splitInsertUpdateAndDelete(
+						childKeyName, childMainIdList, chidList,
+						insertChildList, updateChildList, deleteChildList
+				);
 
-			for (Map<String, Object> objectMap : chidList) {
-				GeneralInsertDSL generalInsertDSL = SqlBuilder.insertInto(sqlTable).set(sqlTable.column(mastKeyName)).toValue(mainId);
-				for (String childKey : columMap.keySet()) {
-					FieLdsModel fieLdsModel = columMap.get(childKey);
-					String scipkey = fieLdsModel.getConfig().getScipKey();
-					Object data = objectMap.get(childKey);
-					//处理系统自动生成
-					data = this.update(fieLdsModel, data, true);
-					boolean dataTimestamp = "yyyy-MM-dd HH:mm:ss".equals(fieLdsModel.getFormat());
-					String dateFunc = dataTimestamp ? "to_timestamp" : "to_date";
-					if (data==null) {
-						generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toNull();
-					} else {
-						if (isOracle && (ScipKeyConsts.DATE.equals(scipkey) || ScipKeyConsts.MODIFYTIME.equals(scipkey) || ScipKeyConsts.CREATETIME.equals(scipkey))){
-							String constanct =  dateFunc +  "('" + data.toString() + "','yyyy-mm-dd HH24:mi:ss')";
-							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toConstant(constanct);
-						} else if(String.valueOf(data).contains("T")
-								&& String.valueOf(data).contains(":")
-								&& String.valueOf(data).contains("+")
-								&& String.valueOf(data).contains("-")
-								&& String.valueOf(data).contains(".")) {
-							try {
-								SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss.SSS");
-								SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-								Date date = inputFormat.parse(convertTimestamp(String.valueOf(data)));
-								String formattedDate = outputFormat.format(date);
-								data = formattedDate;
-							} catch (Exception e) {
-								data = null;
+
+				if (deleteChildList.size() > 0 && childMainIdList.size() > 0) {
+					DeleteStatementProvider deleteRender =
+							SqlBuilder.deleteFrom(sqlTable)
+									.where(sqlTable.column(childKeyName),
+											SqlBuilder.isIn(deleteChildList))
+									.build().render(RenderingStrategies.MYBATIS3);
+					flowFormDataMapper.delete(deleteRender);
+				}
+
+				for (Map<String, Object> objectMap : insertChildList) {
+					Set<String> fields = new HashSet<>();
+					GeneralInsertDSL generalInsertDSL = SqlBuilder.insertInto(sqlTable)
+							.set(sqlTable.column(mastKeyName)).toValue(mainId);
+					for (String childKey : columMap.keySet()) {
+						if (!childKey.equals(childKeyName) && !fields.contains(childKey)) {
+							fields.add(childKey);
+							FieLdsModel fieLdsModel = columMap.get(childKey);
+							String scipkey = fieLdsModel.getConfig().getScipKey();
+							Object data = objectMap.get(childKey);
+							//处理系统自动生成
+							data = this.update(fieLdsModel, data, true);
+							boolean dataTimestamp = "yyyy-MM-dd HH:mm:ss".equals(fieLdsModel.getFormat());
+							String dateFunc = dataTimestamp ? "to_timestamp" : "to_date";
+							if (data == null) {
+								generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toNull();
+							} else {
+								if (isOracle && (ScipKeyConsts.DATE.equals(scipkey) || ScipKeyConsts.MODIFYTIME.equals(scipkey) || ScipKeyConsts.CREATETIME.equals(scipkey))) {
+									String constanct = dateFunc + "('" + data.toString() + "','yyyy-mm-dd HH24:mi:ss')";
+									generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toConstant(constanct);
+								} else if (String.valueOf(data).contains("T")
+										&& String.valueOf(data).contains(":")
+										&& String.valueOf(data).contains("+")
+										&& String.valueOf(data).contains("-")
+										&& String.valueOf(data).contains(".")) {
+									try {
+										SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss.SSS");
+										SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+										Date date = inputFormat.parse(convertTimestamp(String.valueOf(data)));
+										String formattedDate = outputFormat.format(date);
+										data = formattedDate;
+									} catch (Exception e) {
+										data = null;
+									}
+									generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
+								} else {
+									generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
+								}
 							}
-							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
-						} else {
-							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKey)).toValue(data);
 						}
 					}
+					//添加主键值和外键值
+					if (primaryKeyPolicy == 1) {
+						if (objectMap.getOrDefault(childKeyName, null) == null) {
+							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKeyName)).toValue(RandomUtil.uuId());
+						} else {
+							generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKeyName)).toValue(objectMap.get(childKeyName));
+						}
+					}
+					GeneralInsertStatementProvider insertRender = generalInsertDSL.build().render(RenderingStrategies.MYBATIS3);
+					flowFormDataMapper.generalInsert(insertRender);
 				}
-				//添加主键值和外键值
-				if (primaryKeyPolicy == 1) {
-					generalInsertDSL = generalInsertDSL.set(sqlTable.column(childKeyName)).toValue(RandomUtil.uuId());
+
+				for (Map<String, Object> objectMap : updateChildList) {
+					Set<String> fields = new HashSet<>();
+					UpdateDSL<UpdateModel> updateModelUpdateDSL = SqlBuilder.update(sqlTable);
+					fields.add(mastKeyName);
+					for (String childKey : columMap.keySet()) {
+						if (!childKey.equals(childKeyName) && !fields.contains(childKey)) {
+							fields.add(childKey);
+							FieLdsModel fieLdsModel = columMap.get(childKey);
+							String scipkey = fieLdsModel.getConfig().getScipKey();
+							Object data = objectMap.get(childKey);
+							//处理系统自动生成
+							data = this.update(fieLdsModel, data, true);
+							boolean dataTimestamp = "yyyy-MM-dd HH:mm:ss".equals(fieLdsModel.getFormat());
+							String dateFunc = dataTimestamp ? "to_timestamp" : "to_date";
+							if (data == null) {
+								updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(childKey)).equalToNull();
+							} else {
+								if (isOracle && (ScipKeyConsts.DATE.equals(scipkey) || ScipKeyConsts.MODIFYTIME.equals(scipkey) || ScipKeyConsts.CREATETIME.equals(scipkey))) {
+									String constanct = dateFunc + "('" + data.toString() + "','yyyy-mm-dd HH24:mi:ss')";
+									updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(childKey)).equalToConstant(constanct);
+								} else if (String.valueOf(data).contains("T")
+										&& String.valueOf(data).contains(":")
+										&& String.valueOf(data).contains("+")
+										&& String.valueOf(data).contains("-")
+										&& String.valueOf(data).contains(".")) {
+									try {
+										SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss.SSS");
+										SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+										Date date = inputFormat.parse(convertTimestamp(String.valueOf(data)));
+										String formattedDate = outputFormat.format(date);
+										data = formattedDate;
+									} catch (Exception e) {
+										data = null;
+									}
+									updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(childKey)).equalTo(data);
+								} else {
+									updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(childKey)).equalTo(data);
+								}
+							}
+						}
+					}
+					//添加主键值和外键值
+					UpdateStatementProvider updateStatementProvider =
+							updateModelUpdateDSL.where(sqlTable.column(childKeyName),
+											SqlBuilder.isEqualTo(objectMap.get(childKeyName)))
+									.build()
+									.render(RenderingStrategies.MYBATIS3);
+					flowFormDataMapper.update(updateStatementProvider);
 				}
-				GeneralInsertStatementProvider insertRender = generalInsertDSL.build().render(RenderingStrategies.MYBATIS3);
-				flowFormDataMapper.generalInsert(insertRender);
+			}
+		}
+	}
+
+	private void splitInsertUpdateAndDelete(
+			String childKeyName, List<String> mainIds,
+			List<Map<String, Object>> childs,
+			List<Map<String,Object>> insertChilds,
+			List<Map<String,Object>> updateChilds,
+			List<String> deleteChildMainIds){
+
+		List<String> childMainIds = new ArrayList<>();
+		for (Map<String, Object> child : childs) {
+			Object childKey = child.getOrDefault(childKeyName, null);
+			if(childKey == null) {
+				insertChilds.add(child);
+			} else {
+				childMainIds.add(String.valueOf(childKey));
+				if (mainIds.contains(childKey)) {
+					updateChilds.add(child);
+				} else {
+					insertChilds.add(child);
+				}
+			}
+		}
+		for(String mainId : mainIds) {
+			if(!childMainIds.contains(mainId)) {
+				deleteChildMainIds.add(mainId);
 			}
 		}
 	}
@@ -1060,10 +1176,12 @@ public class FlowFormDataUtil {
 		List<TableModel> tableModelList = dataModel.getTableModelList();
 		Map<String, Object> dataNewMap = dataModel.getDataNewMap();
 		Boolean isOracle = dataModel.getIsOracle();
-		String mainId = dataModel.getMainId();
+		//String mainId = dataModel.getMainId();
 		Integer primaryKeyPolicy = dataModel.getPrimaryKeyPolicy();
 		//副表
-		Map<String, List<FormAllModel>> mastTableAll = formAllModel.stream().filter(t -> FormEnum.mastTable.getMessage().equals(t.getScipKey())).collect(Collectors.groupingBy(e -> e.getFormMastTableModel().getTable()));
+		Map<String, List<FormAllModel>> mastTableAll = formAllModel.stream()
+				.filter(t -> FormEnum.mastTable.getMessage().equals(t.getScipKey()))
+				.collect(Collectors.groupingBy(e -> e.getFormMastTableModel().getTable()));
 		for (String key : mastTableAll.keySet()) {
 			//副表
 			Optional<TableModel> first = tableModelList.stream().filter(t -> t.getTable().equals(key)).findFirst();
@@ -1071,6 +1189,8 @@ public class FlowFormDataUtil {
 				throw new SQLException(MsgCode.COD001.get());
 			}
 			TableModel tableModel = first.get();
+			String relationField = tableModel.getRelationField();
+			String mainId = String.valueOf(dataNewMap.get(relationField));
 			String tableModelTable = tableModel.getTable();
 			String childKeyName = this.getKey(conn, tableModelTable, 1);
 			//关联字段
@@ -1078,7 +1198,7 @@ public class FlowFormDataUtil {
 			List<FormAllModel> masTableList = mastTableAll.get(key);
 			Set<String> fields = new HashSet<>();
 			SqlTable sqlTable = SqlTable.of(tableModelTable);
-			UpdateDSL<UpdateModel> updateModelUpdateDSL = SqlBuilder.update(sqlTable).set(sqlTable.column(mastKeyName)).equalTo(mainId);
+			UpdateDSL<UpdateModel> updateModelUpdateDSL = SqlBuilder.update(sqlTable);
 
 			for (FormAllModel model : masTableList) {
 				FormMastTableModel formMastTableModel = model.getFormMastTableModel();
@@ -1088,7 +1208,7 @@ public class FlowFormDataUtil {
 				String scipkey = fieLdsModel.getConfig().getScipKey();
 				Object data = dataNewMap.get(mostTableKey);
 				String field = formMastTableModel.getField();
-				if(!fields.contains(field)) {
+				if(!field.equals(childKeyName) && !fields.contains(field)) {
 					fields.add(field);
 					//处理系统自动生成
 					data = this.update(fieLdsModel, data, true);
@@ -1125,7 +1245,9 @@ public class FlowFormDataUtil {
  			if (primaryKeyPolicy == 1 && !mastKeyName.equals(childKeyName)) {
 				updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(childKeyName)).equalTo(RandomUtil.uuId());
 			}
-			UpdateStatementProvider updateStatementProvider = updateModelUpdateDSL.where(sqlTable.column(childKeyName), SqlBuilder.isEqualTo(mainId)).build().render(RenderingStrategies.MYBATIS3);
+			UpdateStatementProvider updateStatementProvider =
+					updateModelUpdateDSL.where(sqlTable.column(childKeyName),
+					SqlBuilder.isEqualTo(mainId)).build().render(RenderingStrategies.MYBATIS3);
 			flowFormDataMapper.update(updateStatementProvider);
 		}
 	}
@@ -1179,14 +1301,13 @@ public class FlowFormDataUtil {
 							&& String.valueOf(data).contains("-")
 							&& String.valueOf(data).contains(".")) {
 						try {
-							data = String.valueOf(data).substring(0, 23);
+							String temp = String.valueOf(data).substring(0, 23);
 							SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss.SSS");
 							SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-							Date date = inputFormat.parse(convertTimestamp(String.valueOf(data)));
+							Date date = inputFormat.parse(convertTimestamp(temp));
 							String formattedDate = outputFormat.format(date);
 							data = formattedDate;
 						} catch (Exception e) {
-							data = null;
 						}
 						updateModelUpdateDSL = updateModelUpdateDSL.set(sqlTable.column(field)).equalTo(data);
 					} else {
@@ -1256,7 +1377,7 @@ public class FlowFormDataUtil {
 		String rule = fieLdsModel.getConfig().getRule();
 		UserInfo userInfo = userProvider.get();
 		Object value = dataValue;
-		System.out.println("数据更新: " + scipKey + " " + value);
+		//System.out.println("数据更新: " + scipKey + " " + value);
 		switch (scipKey) {
 			case ScipKeyConsts.CREATEUSER:
 				if (!ObjectUtil.isEmpty(value)) {

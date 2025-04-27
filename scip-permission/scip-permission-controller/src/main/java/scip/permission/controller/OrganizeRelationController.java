@@ -7,7 +7,9 @@ import scip.permission.service.OrganizeRelationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 组织关系控制器
@@ -23,6 +25,12 @@ public class OrganizeRelationController implements OrganizeRelationApi {
 
     @Autowired
     private OrganizeRelationService organizeRelationService;
+
+    @Override
+    @GetMapping("/getOrganizeRelationListByRoleIdsInAndOrganizeId")
+    public List<OrganizeRelationEntity> getOrganizeRelationListByRoleIdsInAndOrganizeId(Collection<String> roleIds, String orgId) {
+        return organizeRelationService.getRelationListByOrganizeIdAndRoleIds(orgId, roleIds);
+    }
 
     @Override
     @GetMapping("/existByRoleIdAndOrgId")

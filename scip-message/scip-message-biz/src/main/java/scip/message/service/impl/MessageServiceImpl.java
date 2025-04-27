@@ -805,26 +805,44 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
      * @return
      */
     @Override
-    public List<NoticeCenterVO> getNoticeCenter(String dictionaryTypeCode,  String userId) {
+    public List<NoticeCenterVO> getNoticeCenter(String dictionaryTypeCode, String userId) {
         List<NoticeCenterVO> listVO = new ArrayList<>();
         LambdaQueryWrapper<DictionaryTypeEntity> queryType = new LambdaQueryWrapper<>();
         queryType.eq(DictionaryTypeEntity::getEnCode, dictionaryTypeCode);
         List<DictionaryTypeEntity> typeList = dictionaryTypeService.list(queryType);
         if(typeList.size()>0) {
             LambdaQueryWrapper<DictionaryDataEntity> queryData = new LambdaQueryWrapper<>();
-            queryData.eq(DictionaryDataEntity::getDictionaryTypeId,typeList.get(0).getId());
+            queryData.eq(DictionaryDataEntity::getDictionaryTypeId, typeList.get(0).getId());
             queryData.eq(DictionaryDataEntity::getParentId,"0");
             List<DictionaryDataEntity> parentDataList = dictionaryDataService.list(queryData); //父级类型
 
             LambdaQueryWrapper<DictionaryDataEntity> queryChildData = new LambdaQueryWrapper<>();
-            queryChildData.eq(DictionaryDataEntity::getDictionaryTypeId,typeList.get(0).getId());
+            queryChildData.eq(DictionaryDataEntity::getDictionaryTypeId, typeList.get(0).getId());
             queryChildData.ne(DictionaryDataEntity::getParentId,"0");
             List<DictionaryDataEntity> childDataList = dictionaryDataService.list(queryChildData); //子类型
+            Map<String, List<NoticeCenterChild>> childMap = childDataList.stream()
+                    .collect(Collectors.groupingBy(DictionaryDataEntity::getParentId,
+                            Collectors.mapping(dataEntity -> {
+                                NoticeCenterChild child = new NoticeCenterChild();
+                                child.setCode(dataEntity.getEnCode());
+                                child.setName(dataEntity.getFullName());
+                                child.setDictType(dataEntity.getParentId());
+                                return child;
+                            }, Collectors.toList())));
             Map<String, DictionaryDataEntity> childrenMap = new HashMap<>();
+            Map<String, DictionaryDataEntity> childrenMap2 = new HashMap<>();
             for(DictionaryDataEntity dataEntity : childDataList) {
                 String encode = dataEntity.getEnCode().replace(" ", "");
                 childrenMap.put(dataEntity.getParentId()+encode, dataEntity);
+                childrenMap2.put(encode, dataEntity);
             }
+
+            Map<String, Boolean> operatorMap = new HashMap<>();
+            List<FlowTaskOperatorVO> workFlowList = flowTaskOperatorService.getToDoPageByUserIdAndFlowCodes(userId,
+                    0, 99999, null, null, null,
+                    null, childrenMap2.keySet(), operatorMap); //待处理 所有待办流程
+            Map<String, List<FlowTaskOperatorVO>> childWorkFlowMap = workFlowList.stream()
+                    .collect(Collectors.groupingBy(FlowTaskOperatorVO::getFlowCode, Collectors.mapping(dataEntity -> dataEntity, Collectors.toList())));
 
             MessageReceiveModel messageReceiveModel = new MessageReceiveModel();
             messageReceiveModel.setUserId(userId);
@@ -835,6 +853,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
                 NoticeCenterVO bean = new NoticeCenterVO();
                 bean.setCode(item.getEnCode());
                 bean.setName(item.getFullName());
+                bean.setDescription(item.getDescription());
                 List<MessageEntity> msgList = new ArrayList<>();
                 int size = 0;
                 for(MessageEntity msgEntity: doReadList){ //所有未阅读的接收消息明细
@@ -862,6 +881,16 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
                     bean.setCreatorTime(msgList.get(0).getCreatorTime());
                     bean.setLastModifyTime(msgList.get(0).getLastModifyTime());
                 }
+                bean.setChild(childMap.getOrDefault(pid,new ArrayList<>()));
+
+                List<DictionaryDataEntity> childData = childDataList.stream().filter(v->v.getParentId().equals(pid))
+                        .collect(Collectors.toList());
+                int sum = 0;
+                for(DictionaryDataEntity data: childData) {
+                    List<FlowTaskOperatorVO> flowList = childWorkFlowMap.getOrDefault(data.getEnCode(), new ArrayList<>());
+                    sum = sum + flowList.size();
+                }
+                bean.setFlowCount(sum);
                 listVO.add(bean);
             }
         }
@@ -973,6 +1002,107 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
      */
     @Override
     public List<NoticeDetailVO> getToDoNoticeDetail(PaginationMessage pagination, String userId) {
+        List<NoticeDetailVO> result = new ArrayList<>();
+        if(StringUtil.isEmpty(pagination.getBussinessType())){
+            LambdaQueryWrapper<DictionaryTypeEntity> queryType = new LambdaQueryWrapper<>();
+            queryType.eq(DictionaryTypeEntity::getEnCode, pagination.getParentType()); // noticeType
+            List<DictionaryTypeEntity> typeList = dictionaryTypeService.list(queryType);
+            if(typeList.size()>0) {
+                LambdaQueryWrapper<DictionaryDataEntity> queryData = new LambdaQueryWrapper<>();
+                queryData.eq(DictionaryDataEntity::getDictionaryTypeId, typeList.get(0).getId());
+                queryData.ne(DictionaryDataEntity::getParentId, 0);
+                List<DictionaryDataEntity> dataList = dictionaryDataService.list(queryData);
+                genNoticeDetail(pagination, userId, dataList, result);
+            }
+        }else{
+            if(!StringUtil.isEmpty(pagination.getDictType())){
+                LambdaQueryWrapper<DictionaryDataEntity> queryChildData = new LambdaQueryWrapper<>();
+                queryChildData.eq(DictionaryDataEntity::getParentId, pagination.getDictType());
+                queryChildData.eq(DictionaryDataEntity::getEnCode, pagination.getBussinessType());
+                List<DictionaryDataEntity> childDataList = dictionaryDataService.list(queryChildData);
+                genNoticeDetail(pagination, userId, childDataList, result);
+            }else{
+                LambdaQueryWrapper<DictionaryTypeEntity> queryType = new LambdaQueryWrapper<>();
+                queryType.eq(DictionaryTypeEntity::getEnCode, pagination.getParentType()); // noticeType
+                List<DictionaryTypeEntity> typeList = dictionaryTypeService.list(queryType);
+                if(typeList.size()>0) {
+                    LambdaQueryWrapper<DictionaryDataEntity> queryData = new LambdaQueryWrapper<>();
+                    queryData.eq(DictionaryDataEntity::getDictionaryTypeId, typeList.get(0).getId());
+                    queryData.eq(DictionaryDataEntity::getEnCode, pagination.getBussinessType());
+                    List<DictionaryDataEntity> dataList = dictionaryDataService.list(queryData);
+                    if (dataList.size() > 0) {
+                        LambdaQueryWrapper<DictionaryDataEntity> queryChildData = new LambdaQueryWrapper<>();
+                        queryChildData.eq(DictionaryDataEntity::getParentId, dataList.get(0).getId());
+                        List<DictionaryDataEntity> childDataList = dictionaryDataService.list(queryChildData);
+                        genNoticeDetail(pagination, userId, childDataList, result);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+    private void genNoticeDetail(PaginationMessage pagination, String userId, List<DictionaryDataEntity> childDataList,
+                                 List<NoticeDetailVO> result){
+        long offset = 0;
+        if (pagination.getCurrentPage() > 0) {
+            offset = (pagination.getCurrentPage() - 1) * pagination.getPageSize();
+        }
+        long pageSize = pagination.getPageSize();
+        UserEntity userEntity = usersApi.getInfoById(userId);
+
+        Map<String, DictionaryDataEntity> childrenMap = new HashMap<>();
+        for(DictionaryDataEntity dataEntity : childDataList) {
+            String encode = dataEntity.getEnCode().replace(" ", "");
+            childrenMap.put(encode, dataEntity);
+        }
+        Map<String, Boolean> operatorMap = new HashMap<>();
+        List<FlowTaskOperatorVO> allFlowList = flowTaskOperatorService.getToDoPageByUserIdAndFlowCodes(userId,
+                0, 99999, pagination.getStartTime(), pagination.getEndTime(), pagination.getOperatorUserId(),
+                pagination.getKeyword(), childrenMap.keySet(), operatorMap); //待处理 所有待办流程
+        int total = allFlowList.size();
+
+        List<FlowTaskOperatorVO> workFlowList = flowTaskOperatorService.getToDoPageByUserIdAndFlowCodes(userId,
+                offset, pageSize, pagination.getStartTime(), pagination.getEndTime(), pagination.getOperatorUserId(),
+                pagination.getKeyword(), childrenMap.keySet(), operatorMap); //待处理 所有待办流程
+        for(FlowTaskOperatorVO item: workFlowList) {
+            NoticeDetailVO beanVO = new NoticeDetailVO();
+            beanVO.setProcessId(item.getProcessId());
+            beanVO.setStatus(item.getStatus());
+            beanVO.setTaskId(item.getTaskId());
+            beanVO.setTaskNodeId(item.getTaskNodeId());
+            beanVO.setTaskOperatorId(item.getId());
+            beanVO.setFlowId(item.getFlowId());
+            beanVO.setTitle(item.getFullName());
+            beanVO.setFormType(item.getFormType());
+            beanVO.setLastModifyTime(item.getCreatorTime());
+            beanVO.setProjectId(item.getTaskId());
+            beanVO.setBussinessId(item.getTaskId());
+            beanVO.setFlowCode(item.getFlowCode()); //子类别（流程编号）
+            beanVO.setNodeName(item.getNodeName());
+            if (!ObjectUtils.isEmpty(userEntity)) {
+                beanVO.setCreatorUser(userEntity.getRealName() + "/" + userEntity.getAccount());
+//                    beanVO.setReleaseTime(item.getCreatorTime());
+//                    UserEntity entity = usersApi.getInfoById(item.getLastModifyUserId());
+//                    beanVO.setReleaseUser(entity != null ? entity.getRealName() + "/" + entity.getAccount() : "");
+            }
+            beanVO.setType(2);
+            beanVO.setFlowName(item.getFlowName());
+            beanVO.setOperatorUser(item.getOperatorUser() + "/" + item.getOperatorAccount());
+            beanVO.setOperatorTime(item.getOperatorTime());
+            beanVO.setLastOperatorUser(item.getLastOperatorUser() + "/" + item.getLastOperatorAccount());
+            beanVO.setTotal(total);
+            result.add(beanVO);
+        }
+    }
+
+    /**
+     * 暂时没有实现
+     * @param pagination
+     * @param userId
+     * @return
+     */
+    @Override
+    public List<NoticeDetailVO> getToDoNoticeDetailWithoutPage(PaginationMessage pagination, String userId) {
         long offset = 0;
         if (pagination.getCurrentPage() > 0) {
             offset = (pagination.getCurrentPage() - 1) * pagination.getPageSize();
@@ -998,7 +1128,8 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
                     childrenMap.put(encode, dataEntity);
                 }
                 Map<String, Boolean> operatorMap = new HashMap<>();
-                List<FlowTaskOperatorVO> workFlowList = flowTaskOperatorService.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, pagination.getKeyword(), childrenMap.keySet(), operatorMap); //待处理 所有待办流程
+                List<FlowTaskOperatorVO> workFlowList = flowTaskOperatorService.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, null, null, null,
+                        pagination.getKeyword(), childrenMap.keySet(), operatorMap); //待处理 所有待办流程
                 for(FlowTaskOperatorVO item: workFlowList) {
                     NoticeDetailVO beanVO = new NoticeDetailVO();
                     beanVO.setProcessId(item.getProcessId());
@@ -1028,6 +1159,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
         }
         return result;
     }
+
 
     /**
      * 根据业务类型获取消息中心列表
@@ -1130,6 +1262,106 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, MessageEntity
         List<NoticeDetailVO> listForPage = result.stream().skip(offset).limit(pageSize).collect(Collectors.toList());
         return listForPage;
     }
+
+    @Override
+    public List<NoticeDetailVO> getDoReadAndNoticeDetailWithoutPage(PaginationMessage pagination,  String userId) {
+        long offset = 0;
+        if (pagination.getCurrentPage() > 0) {
+            offset = (pagination.getCurrentPage() - 1) * pagination.getPageSize();
+        }
+        long pageSize = pagination.getPageSize();
+        List<NoticeDetailVO> result = new ArrayList<>();
+        LambdaQueryWrapper<DictionaryTypeEntity> queryType = new LambdaQueryWrapper<>();
+        queryType.eq(DictionaryTypeEntity::getEnCode,pagination.getParentType());
+        List<DictionaryTypeEntity> typeList = dictionaryTypeService.list(queryType);
+        if(typeList.size()>0){
+            LambdaQueryWrapper<DictionaryDataEntity> queryData = new LambdaQueryWrapper<>();
+            queryData.eq(DictionaryDataEntity::getDictionaryTypeId,typeList.get(0).getId());
+            queryData.eq(DictionaryDataEntity::getEnCode,pagination.getBussinessType());
+            List<DictionaryDataEntity> dataList = dictionaryDataService.list(queryData);
+            if(dataList.size() > 0) {
+                LambdaQueryWrapper<DictionaryDataEntity> queryChildData = new LambdaQueryWrapper<>();
+                queryChildData.eq(DictionaryDataEntity::getParentId, dataList.get(0).getId());
+                List<DictionaryDataEntity> childDataList = dictionaryDataService.list(queryChildData);
+                Map<String, DictionaryDataEntity> childrenMap = new HashMap<>();
+                for (DictionaryDataEntity dataEntity : childDataList) {
+                    String encode = dataEntity.getEnCode().replace(" ", "");
+                    childrenMap.put(encode, dataEntity);
+                }
+
+                MessageReceiveModel messageReceiveModel = new MessageReceiveModel();
+                //关键词（消息标题）
+                String keyword = pagination.getKeyword();
+                if (!StringUtil.isEmpty(keyword)) {
+                    messageReceiveModel.setKeyword("%" + keyword + "%");
+                }
+                //消息类别
+                String type = pagination.getType();
+                if(type.equals("doRead")){ //待阅 未读流程
+                    messageReceiveModel.setType("2");
+                    messageReceiveModel.setIsRead("0");
+                }else if(type.equals("notice")){ //通知 待阅通知
+                    messageReceiveModel.setType("1");
+                    messageReceiveModel.setIsRead("0");
+                }else{
+                    return new ArrayList<>();
+                }
+                messageReceiveModel.setUserId(userId);
+                List<MessageEntity> list = this.baseMapper.getMessageReceiveList(messageReceiveModel);
+                List<NoticeDetailVO> listVO = JsonUtil.getJsonToList(list, NoticeDetailVO.class);
+                UserEntity userEntity = usersApi.getInfoById(userId);
+                Map<String, Boolean> operatorMap = new HashMap<>();
+                List<FlowTaskOperatorVO> workFlowList = flowTaskOperatorService.getListByUserIdAndFlowCodes(userId,null, childrenMap.keySet(), operatorMap); //待处理 所有待办流程
+                Map<String, FlowTaskOperatorVO> workFlowMap = new HashMap<>();
+                for (FlowTaskOperatorVO workFlow : workFlowList) {
+                    String processId = workFlow.getProcessId();
+                    workFlowMap.put(processId, workFlow);
+                }
+                for(NoticeDetailVO noticeDetail: listVO) {
+                    boolean flag = false;
+                    String bodyText = noticeDetail.getBodyText();
+                    if (!ObjectUtils.isEmpty(bodyText) && bodyText.startsWith("{")) {
+                        JSONObject jsonObject = JSONObject.parseObject(bodyText);
+                        if(!ObjectUtils.isEmpty(jsonObject.get("enCode"))) {
+                            String enCode = jsonObject.getString("enCode");
+                            if(childrenMap.getOrDefault(enCode, null) != null) {
+                                if (noticeDetail.getType().equals(1)) { //type 1公告 2流程
+                                    noticeDetail.setFlowCode(enCode); //子类别
+                                } else {
+                                    String processId = jsonObject.getString("processId");
+                                    FlowTaskOperatorVO item = workFlowMap.get(processId);
+                                    if(!ObjectUtils.isEmpty(item)){
+                                        noticeDetail.setProjectId(item.getTaskId());
+                                        noticeDetail.setBodyText(bodyText);
+                                        noticeDetail.setBussinessId(item.getTaskId());
+                                        noticeDetail.setFlowCode(item.getFlowCode()); //子类别（流程编号）
+                                        noticeDetail.setFlowName(item.getFlowName());
+                                        noticeDetail.setNodeName(item.getNodeName());
+                                    }
+                                }
+                                flag = true;
+                            }
+                        }
+                    }
+                    if (flag) {
+                        if (!ObjectUtils.isEmpty(userEntity)) {
+                            noticeDetail.setCreatorUser(userEntity.getRealName() + "/" + userEntity.getAccount());
+                            noticeDetail.setReleaseTime(noticeDetail.getLastModifyTime());
+                            UserEntity entity = usersApi.getInfoById(noticeDetail.getLastModifyUserId());
+                            noticeDetail.setReleaseUser(entity != null ? entity.getRealName() + "/" + entity.getAccount() : "");
+                        }
+                        result.add(noticeDetail);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+
+
+
+
 
     @Override
     public List<MessageEntity> getMessageList(Map<String, String> map) {

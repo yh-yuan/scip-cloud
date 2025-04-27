@@ -11,7 +11,7 @@ import java.io.Serializable;
 /**
  * api路由默认属性值
  *
- * @author ly
+ * @Author 
  * 2024/5/7
  * {"name":"test_001","desc":"","status":1,"methods":["GET","POST","PUT","DELETE","PATCH","HEAD","OPTIONS","CONNECT","TRACE","PURGE"],"priority":0,"labels":{},"uri":"/*","upstream":{"type":"roundrobin","pass_host":"pass","scheme":"http","timeout":{"connect":6,"send":6,"read":6},"keepalive_pool":{"size":320,"idle_timeout":60,"requests":1000},"nodes":{"192.168.126.201:9801":1}}}
  */

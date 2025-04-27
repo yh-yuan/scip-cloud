@@ -2,6 +2,7 @@ package scip.base.controller;
 
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,15 +14,16 @@ import scip.base.ActionResult;
 import scip.base.Pagination;
 import scip.base.model.cacheManage.CacheManageInfoVO;
 import scip.base.model.cacheManage.CacheManageListVO;
-import scip.base.vo.ListVO;
+import scip.base.vo.PaginationVO;
 import scip.util.DateUtil;
+import scip.util.JsonUtil;
 import scip.util.RedisUtil;
-import scip.util.StringUtil;
 import scip.util.UserProvider;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -32,7 +34,6 @@ import java.util.stream.Collectors;
  * @author scip
  * @version V1.0.0
  * @copyright scip
- *
  */
 @Api(tags = "缓存管理", value = "CacheManage")
 @RestController
@@ -44,15 +45,27 @@ public class CacheManageController {
     @Autowired
     private UserProvider userProvider;
 
-    @ApiOperation("获取缓存列表")
+    @ApiOperation("获取缓存列表，分页")
     @GetMapping
     public ActionResult getList(Pagination page) {
         String tenantId = userProvider.get().getTenantId();
         List<CacheManageListVO> list = new ArrayList<>();
         Set<String> data = redisUtil.getAllKeys();
-        //分页
+        // 可以先过滤
+        Set<String> dataByTenantId= data.stream().filter(key -> {
+            if (StringUtils.isEmpty(tenantId)) {
+                return true;
+            }
+            return key.contains(tenantId);
+        }).filter(key -> {
+            if (ObjectUtils.isEmpty(page.getKeyword())) {
+                return true;
+            }
+            return key.contains(page.getKeyword());
+        }).collect(Collectors.toCollection(HashSet::new));
+
         long startPage = calculateStartPage(page);
-        Set<String> dataByPage = data.stream().skip(startPage).limit(page.getPageSize())
+        Set<String> dataByPage = dataByTenantId.stream().skip(startPage).limit(page.getPageSize())
                 .collect(Collectors.toSet());
         for (String key : dataByPage) {
             try {
@@ -69,20 +82,25 @@ public class CacheManageController {
                     model.setOverdueTime(new Date((DateUtil.getTime(new Date()) + redisUtil.getLiveTime(key)) * 1000).getTime());
                     list.add(model);
                 }
-            }catch (Exception e){
+            } catch (Exception e) {
 
             }
         }
         list = list.stream().sorted(Comparator.comparing(CacheManageListVO::getOverdueTime)).collect(Collectors.toList());
-        if(StringUtil.isNotEmpty(page.getKeyword())){
-            list= list.stream().filter(t->t.getName().contains(page.getKeyword())).collect(Collectors.toList());
-        }
+//        if (StringUtil.isNotEmpty(page.getKeyword())) {
+//            list = list.stream().filter(t -> t.getName().contains(page.getKeyword())).collect(Collectors.toList());
+//        }
 
-        ListVO vo = new ListVO();
-        vo.setList(list);
-        return ActionResult.success(vo);
+//        ListVO vo = new ListVO();
+//        vo.setList(list);
+//
+//        return ActionResult.success(vo);
+        PaginationVO paginationVO = JsonUtil.getJsonToBean(page, PaginationVO.class);
+        paginationVO.setTotal(dataByTenantId.size());
+        return ActionResult.page(list, paginationVO);
     }
-    private long calculateStartPage(Pagination page){
+
+    private long calculateStartPage(Pagination page) {
         //获取开始页
         long startPage = 0;
         if (page.getCurrentPage() > 0) {
@@ -101,7 +119,7 @@ public class CacheManageController {
     @GetMapping("/{name}")
     public ActionResult info(@PathVariable("name") String name) {
         String json = String.valueOf(redisUtil.getString(name));
-        CacheManageInfoVO vo=new CacheManageInfoVO();
+        CacheManageInfoVO vo = new CacheManageInfoVO();
         vo.setName(name);
         vo.setValue(json);
         return ActionResult.success(vo);

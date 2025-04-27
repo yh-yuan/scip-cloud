@@ -12,6 +12,7 @@ import scip.base.*;
 import scip.base.entity.LogEntity;
 import scip.config.ConfigValueUtil;
 import scip.database.exception.EmsCustomizeException;
+import scip.database.exception.EmsStatusCodeEnum;
 import scip.database.util.NotTenantPluginHolder;
 import scip.provider.system.LogProvider;
 import scip.util.*;
@@ -54,6 +55,7 @@ public class ResultException {
     @ResponseBody
     @ExceptionHandler(value = LoginException.class)
     public ActionResult loginException(LoginException e) {
+//        ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), "系统异常");
         ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), e.getMessage());
         return result;
     }
@@ -61,6 +63,7 @@ public class ResultException {
     @ResponseBody
     @ExceptionHandler(value = ImportException.class)
     public ActionResult loginException(ImportException e) {
+//        ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), "系统异常");
         ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), e.getMessage());
         return result;
     }
@@ -74,6 +77,7 @@ public class ResultException {
     @ResponseBody
     @ExceptionHandler(value = DataException.class)
     public ActionResult dataException(DataException e) {
+//        ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), "系统异常");
         ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), e.getMessage());
         return result;
     }
@@ -91,6 +95,8 @@ public class ResultException {
     @ExceptionHandler(value = HttpMessageNotReadableException.class)
     public ActionResult httpMessageNotReadableException(HttpMessageNotReadableException e) {
         Throwable rootCause = getRootCause(e);
+        printLog(e, "系统异常");
+//        ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), "系统异常");
         ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), rootCause.getMessage());
         return result;
     }
@@ -160,6 +166,8 @@ public class ResultException {
             List<Map<String, Object>> list = JsonUtil.getJsonToListMap(e.getMessage());
             return ActionResult.success(list);
         } else {
+//            ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), "系统异常");
+//            return  result;
             return ActionResult.fail(e.getMessage());
         }
     }
@@ -182,6 +190,7 @@ public class ResultException {
     @ResponseBody
     @ExceptionHandler(value = EmsCustomizeException.class)
     public ActionResult exception(EmsCustomizeException e) throws Exception {
+//        ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), "系统异常");
         ActionResult result = ActionResult.fail(ActionResultCode.Fail.getCode(), e.getMessage());
         log.error("系统异常:" + e.getMessage(), e);
         printLog(e, "系统异常");

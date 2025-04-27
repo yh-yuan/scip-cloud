@@ -154,7 +154,8 @@ public interface FlowTaskOperatorService extends IService<FlowTaskOperatorEntity
 
     List<FlowTaskOperatorVO> getListByUserIdAndFlowCodes(String userId, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
 
-    List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
+    List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String startTime, String endTime, String operatorUserId,
+                                                             String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
 
     Integer getToDoNumberByUserIdAndFlowCodes(String userId, Collection<String> flowCodes, Map<String, Boolean> operatorMap);
 }

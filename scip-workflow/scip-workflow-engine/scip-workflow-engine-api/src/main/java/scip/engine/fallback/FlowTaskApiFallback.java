@@ -32,6 +32,10 @@ import java.util.List;
 @Component
 public class FlowTaskApiFallback implements FlowTaskApi {
 
+	@Override
+	public List<FlowTaskListModel> getWaitListByFlowTask(FlowTaskEntity flowTaskEntity) {
+		return new ArrayList<>();
+	}
 
 	@Override
 	public List<FlowTaskEntity> getWaitList() {
@@ -66,6 +70,11 @@ public class FlowTaskApiFallback implements FlowTaskApi {
 	@Override
 	public List<FlowTaskNodeEntity> getList(String id) {
 		return new ArrayList<>();
+	}
+
+	@Override
+	public FlowTaskNodeEntity getInfo(String id) {
+		return null;
 	}
 
 	@Override

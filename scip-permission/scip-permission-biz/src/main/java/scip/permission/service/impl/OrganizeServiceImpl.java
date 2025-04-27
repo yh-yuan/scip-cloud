@@ -333,7 +333,8 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
     }
 
     @Override
-    public void create(OrganizeEntity entity) {
+    public String create(OrganizeEntity entity) {
+
         entity.setId(RandomUtil.uuId());
         entity.setCreatorUserId(userProvider.get().getUserId());
         // 拼上当前组织id
@@ -355,6 +356,7 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
             organizeAdministratorService.create(organizeAdministratorEntity);
         }
         this.save(entity);
+        return entity.getId();
     }
 
     @Override
@@ -736,6 +738,19 @@ public class OrganizeServiceImpl extends ServiceImpl<OrganizeMapper, OrganizeEnt
         }
         // 如果没有找到符合条件的实体，返回空列表
         return finalEntity;
+    }
+
+    @Override
+    public List<OrganizeEntity> getOrgListByParentId(String orgId) {
+
+            QueryWrapper<OrganizeEntity> queryWrapper = new QueryWrapper<>();
+            queryWrapper.lambda().eq(OrganizeEntity::getParentId, orgId);
+//            queryWrapper.lambda().eq(OrganizeEntity::getCategory, PermissionConst.DEPARTMENT);
+            queryWrapper.lambda().orderByAsc(OrganizeEntity::getSortCode)
+                    .orderByDesc(OrganizeEntity::getCreatorTime);
+            List<OrganizeEntity> list = this.list(queryWrapper);
+            return list;
+
     }
 
     @Override

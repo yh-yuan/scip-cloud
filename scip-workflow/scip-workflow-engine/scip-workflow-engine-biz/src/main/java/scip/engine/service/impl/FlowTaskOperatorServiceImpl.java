@@ -209,8 +209,9 @@ public class FlowTaskOperatorServiceImpl extends ServiceImpl<FlowTaskOperatorMap
     }
 
     @Override
-    public List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap) {
-        return flowTaskService.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, keyword, flowCodes);
+    public List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String startTime, String endTime, String operatorUserId,
+                                                                    String keyword, Collection<String> flowCodes, Map<String, Boolean> operatorMap) {
+        return flowTaskService.getToDoPageByUserIdAndFlowCodes(userId, offset, pageSize, startTime, endTime, operatorUserId, keyword, flowCodes);
     }
 
     @Override

@@ -786,15 +786,14 @@ public class AuthorizeController implements AuthorizeApi {
     /**
      * 根据对象Id获取列表
      *
-     * @param itemId 项目主键
      * @param itemType 项目类型
      * @return
      */
     @Override
     @GetMapping("/getListByItem")
-    public List<AuthorizeEntity> getListByItem(@RequestParam("itemId") String itemId, @RequestParam("itemType") String itemType,
+    public List<AuthorizeEntity> getListByItem(@RequestParam("itemType") String itemType,
                                                @RequestParam("objectType") String objectType) {
-        return authorizeService.getListByItem(itemId, itemType, objectType);
+        return authorizeService.getListByItem(itemType, objectType);
     }
 
     /**

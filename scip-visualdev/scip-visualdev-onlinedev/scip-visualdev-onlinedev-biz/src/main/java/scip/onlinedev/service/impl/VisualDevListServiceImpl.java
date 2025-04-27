@@ -205,27 +205,27 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 					});
 		}
 		// 处理主键策略，为每条数据添加或替换主键字段值
-		try {
-			Integer primaryKeyPolicy = formDataModel.getPrimaryKeyPolicy();
-			@Cleanup Connection connection = DynamicDataSourceUtil.getCurrentConnection();
-			String pkeyId = onlineDevDbUtil.getKey(connection, mainTable, primaryKeyPolicy);
-			realList.forEach(map -> {
-				// 尝试获取键名
-				Object value = map.getOrDefault(pkeyId, null);
-				if (value != null) {
-					map.put("id", value);
-				} else {
-					for (String key : map.keySet()) {
-						if (key.equalsIgnoreCase(pkeyId)) {
-							map.put("id", map.get(key));
-							break;
-						}
-					}
-				}
-			});
-		} catch (SQLException sqlException) {
-			sqlException.printStackTrace();
-		}
+//		try {
+//			Integer primaryKeyPolicy = formDataModel.getPrimaryKeyPolicy();
+//			@Cleanup Connection connection = DynamicDataSourceUtil.getCurrentConnection();
+//			String pkeyId = onlineDevDbUtil.getKey(connection, mainTable, primaryKeyPolicy);
+//			realList.forEach(map -> {
+//				// 尝试获取键名
+//				Object value = map.getOrDefault(pkeyId, null);
+//				if (value != null) {
+//					map.put("id", value);
+//				} else {
+//					for (String key : map.keySet()) {
+//						if (key.equalsIgnoreCase(pkeyId)) {
+//							map.put("id", map.get(key));
+//							break;
+//						}
+//					}
+//				}
+//			});
+//		} catch (SQLException sqlException) {
+//			sqlException.printStackTrace();
+//		}
 		return realList;
 	}
 
@@ -355,7 +355,7 @@ public class VisualDevListServiceImpl extends ServiceImpl<VisualdevModelDataMapp
 		}
 
 		//数据权限
-		if (columnDataModel.getUseDataPermission()!=null && columnDataModel.getUseDataPermission()){
+		if (columnDataModel.getUseDataPermission() != null && columnDataModel.getUseDataPermission()){
 			//数据权限
 			if (!userInfo.getIsAdministrator()) {
 				AuthorizeConditionModel conditionModel = new AuthorizeConditionModel();

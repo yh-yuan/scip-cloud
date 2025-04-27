@@ -2,6 +2,7 @@ package scip;
 
 import com.alibaba.fastjson.JSON;
 import org.apache.camel.ProducerTemplate;
+import org.springframework.util.ObjectUtils;
 import scip.annotation.HandleLog;
 import scip.base.LogSortEnum;
 import scip.base.UserInfo;
@@ -21,8 +22,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
 import java.util.Date;
+import java.util.Optional;
 
 /**
  * 日志记录
@@ -56,7 +59,8 @@ public class  RequestLogAspect {
         Object obj = pjp.proceed();
         long costTime = System.currentTimeMillis() - startTime;
         UserInfo userInfo = UserProvider.getUser();
-        if (!ServletUtil.getRequest().getRequestURI().endsWith(LogWriteUtil.NOTWRITE) && userInfo.getUserId() != null) {
+        HttpServletRequest request = ServletUtil.getRequest();
+        if (!ObjectUtils.isEmpty(request) && !ObjectUtils.isEmpty(userInfo) && !request.getRequestURI().endsWith(LogWriteUtil.NOTWRITE) && userInfo.getUserId() != null) {
             printLog(userInfo, costTime);
             try {
                 // 判断是否需要操作日志

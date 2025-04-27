@@ -2,6 +2,7 @@ package scip.engine.service;
 
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import scip.engine.entity.FlowTaskCurrentNode;
 import scip.engine.entity.FlowTaskEntity;
@@ -74,6 +75,8 @@ public interface FlowTaskService extends IService<FlowTaskEntity> {
      */
     List<FlowTaskListModel> getTrialList();
 
+
+    List<FlowTaskListModel> getWaitListByFlowTask(FlowTaskEntity flowTaskEntity);
 
     /**
      * 列表（待我审批）
@@ -278,7 +281,8 @@ public interface FlowTaskService extends IService<FlowTaskEntity> {
 
     List<FlowTaskOperatorVO> getListByUserIdAndFlowCodes(String userId, String keyword, Collection<String> flowCodes);
 
-    List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String keyword, Collection<String> flowCodes);
+    List<FlowTaskOperatorVO> getToDoPageByUserIdAndFlowCodes(String userId, long offset, long pageSize, String startTime, String endTime, String operatorUserId,
+                                                             String keyword, Collection<String> flowCodes);
 
     List<String> getToDoIdsByUserIdAndFlowCodes(String userId, Collection<String> flowCodes);
 

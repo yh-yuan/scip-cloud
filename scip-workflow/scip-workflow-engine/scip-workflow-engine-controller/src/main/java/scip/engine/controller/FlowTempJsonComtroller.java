@@ -71,6 +71,16 @@ public class FlowTempJsonComtroller implements FlowTaskApi {
     //———————————————流程任务数据——————————
 
     /**
+     * 列表（获取已办待办列表-根据流程编码获取）
+     * @return
+     */
+    @Override
+    @PostMapping("/getWaitListByFlowTask")
+    public List<FlowTaskListModel> getWaitListByFlowTask(@RequestBody FlowTaskEntity flowTaskEntity) {
+        return flowTaskService.getWaitListByFlowTask(flowTaskEntity);
+    }
+
+    /**
      * 列表（待我审批）
      *
      * @return
@@ -144,6 +154,18 @@ public class FlowTempJsonComtroller implements FlowTaskApi {
     @GetMapping("/getList/{id}")
     public List<FlowTaskNodeEntity> getList(@PathVariable("id") String id) {
         return flowTaskNodeService.getList(id);
+    }
+
+    /**
+     * 流程节点信息
+     *
+     * @param id
+     * @return
+     */
+    @Override
+    @GetMapping("/getInfo")
+    public FlowTaskNodeEntity getInfo(@RequestParam("id") String id) {
+        return flowTaskNodeService.getInfo(id);
     }
 
     @Override

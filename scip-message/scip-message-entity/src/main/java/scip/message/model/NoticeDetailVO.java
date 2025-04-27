@@ -9,7 +9,9 @@ public class NoticeDetailVO {
     private String id;
     private String title;
     private String bodyText;
+    /** 当前操作人 */
     private String creatorUser;
+    /** 接收时间 */
     private Date lastModifyTime;
     private String toUserIds;
 
@@ -45,5 +47,13 @@ public class NoticeDetailVO {
     private int status;
     private int formType;
     private String processId;
+    /** 发起人员 */
+    private String operatorUser;
+    /** 发起时间 */
+    private Date operatorTime;
+    /** 上一个处理人 */
+    private String lastOperatorUser;
+    /** 总数量 */
+    private Integer total;
 
 }

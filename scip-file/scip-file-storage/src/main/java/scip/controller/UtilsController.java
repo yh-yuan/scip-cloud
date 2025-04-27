@@ -437,7 +437,7 @@ public class UtilsController implements FileApi {
             if (partFiles.exists()) {
                 MultipartFile multipartFile = FileUtil.createFileItem(partFiles);
                 String type = mergeChunkDto.getType();
-                vo = uploaderVO(multipartFile, type);
+                vo = mergeUploaderVO(multipartFile, type);
                 FileUtil.deleteTmp(multipartFile);
             }
         } catch (Exception e) {
@@ -508,7 +508,7 @@ public class UtilsController implements FileApi {
 
         //文件预览类型检验
         String docType = fileName.substring(fileName.lastIndexOf(".") + 1);
-        String s = Arrays.asList(fileType).stream().filter(type -> type.equals(docType)).findFirst().orElse(null);
+        String s = Arrays.asList(fileType).stream().filter(type -> type.equalsIgnoreCase(docType)).findFirst().orElse(null);
 
         if (StringUtil.isEmpty(s)) {
             return ActionResult.fail("预览失败,请检查文件类型是否规范");
@@ -547,7 +547,7 @@ public class UtilsController implements FileApi {
                 url = YozoParams.scip_DOMAINS + "/api/file/filedownload/" + type + "/" + previewParams.getFileName();
             } else {
                 //图像格式
-                if ("pdf,jpg,gif,png,bmp,jpeg".contains(docType)) {
+                if ("pdf,jpg,gif,png,bmp,jpeg,docx".contains(docType)) {
                     String filePath = FilePathUtil.getFilePath(type) + fileName;
                     boolean b = FileUtil.fileIsFile(filePath);
                     if (!b) {
@@ -614,6 +614,55 @@ public class UtilsController implements FileApi {
      * @throws IOException
      */
     private UploaderVO uploaderVO(MultipartFile file, String type) throws IOException {
+        String orgFileName = file.getOriginalFilename();
+        String fileType = UpUtil.getFileType(file);
+        String fileName = DateUtil.dateNow("yyyyMMdd") + "_" + RandomUtil.uuId() + "." + fileType;
+        if ("mail".equals(type)) {
+            type = "temporary";
+        }
+        String filePath = FilePathUtil.getFilePath(type.toLowerCase());
+        UploaderVO vo = UploaderVO.builder().fileSize(file.getSize()).fileExtension(fileType).build();
+        FileInfo fileInfo = FileUploadUtils.uploadFile(file, filePath, fileName);
+        fileName = fileInfo.getFilename();
+        vo.setName(orgFileName);
+        if ("useravatar".equalsIgnoreCase(type)) {
+            vo.setUrl(UploaderUtil.uploaderImg(fileName));
+        } else if ("annex".equalsIgnoreCase(type)) {
+            vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/annex/", fileName));
+        } else if ("annexpic".equalsIgnoreCase(type)) {
+            vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/annexpic/", fileName));
+        } else {
+            vo.setUrl(UploaderUtil.uploaderImg("/api/file/Image/" + type.toLowerCase() + "/", fileName));
+        }
+
+        //上传到永中
+        if ("yozo".equals(localPathConfig.getAllowPreviewFileType())) {
+            try {
+                @Cleanup InputStream inputStream = file.getInputStream();
+                String s = yozoUtils.uploadFileInPreview(inputStream, orgFileName);
+                Map<String, Object> map = JsonUtil.stringToMap(s);
+                if ("操作成功".equals(map.get("message"))) {
+                    Map<String, Object> dataMap = JsonUtil.stringToMap(String.valueOf(map.get("data")));
+                    String verId = String.valueOf(dataMap.get("fileVersionId"));
+                    vo.setFileVersionId(verId);
+                }
+            } catch (Exception e) {
+                System.out.println("上传到永中失败");
+                e.printStackTrace();
+            }
+        }
+        return vo;
+    }
+
+    /**
+     * 封装上传附件
+     *
+     * @param file
+     * @param type
+     * @return
+     * @throws IOException
+     */
+    private UploaderVO mergeUploaderVO(MultipartFile file, String type) throws IOException {
         String orgFileName = file.getOriginalFilename();
         String fileType = UpUtil.getFileType(file);
         String fileName = DateUtil.dateNow("yyyyMMdd") + "_" + RandomUtil.uuId() + "." + fileType;

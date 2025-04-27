@@ -368,11 +368,11 @@ public class UserRelationServiceImpl extends ServiceImpl<UserRelationMapper, Use
     }
 
     @Override
-    public List<UserRelationEntity> getListByObjectTypeId(String objectId, String objectType) {
+    public List<UserRelationEntity> getListByObjectTypeId(String objectType) {
         QueryWrapper<UserRelationEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(UserRelationEntity::getObjectId, objectId);
-        queryWrapper.lambda().eq(UserRelationEntity::getObjectType, objectType);
-        return this.list(queryWrapper);
+        queryWrapper.lambda().eq(!ObjectUtils.isEmpty(objectType), UserRelationEntity::getObjectType, objectType);
+        List<UserRelationEntity> list = this.list(queryWrapper);
+        return list;
     }
 
     @Override

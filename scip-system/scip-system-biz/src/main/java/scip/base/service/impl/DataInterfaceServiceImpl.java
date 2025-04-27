@@ -585,7 +585,15 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
             linkEntity = dataSourceUtils;
         }
         // 系统内置参数替换
-        Map<Double, Object> systemParameter = systemParameter(sql, userInfo);
+//        Map<Double, Object> systemParameter = systemParameter(sql, userInfo);
+        Map<Double, Object> systemParameter = systemParameterNew(sql, userInfo);
+        if(Objects.nonNull(systemParameter)){
+             Object sqlObj= systemParameter.getOrDefault(1.0,null);
+             if(sqlObj!=null){
+                 sql=sqlObj.toString();
+                 systemParameter.remove(1.0);
+             }
+        }
         // 自定义参数替换
         if (StringUtil.isNotEmpty(sql) && Objects.nonNull(map)) {
             for (String key : map.keySet()) {
@@ -624,10 +632,13 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
                 }
             }
         }
+
+
         // 处理SQL
         if (StringUtil.isNotEmpty(sql)) {
+
             sql = sql.replaceAll(DataInterfaceVarEnum.USER.getCondition(), "?");
-            sql = sql.replaceAll(DataInterfaceVarEnum.ORGANDSUB.getCondition(), "?");
+//            sql = sql.replaceAll(DataInterfaceVarEnum.ORGANDSUB.getCondition(), "?");
             sql = sql.replaceAll(DataInterfaceVarEnum.USERANDSUB.getCondition(), "?");
             sql = sql.replaceAll(DataInterfaceVarEnum.CHARORG.getCondition(), "?");
             sql = sql.replaceAll(DataInterfaceVarEnum.ORG.getCondition(), "?");
@@ -638,7 +649,9 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
             JdbcUtil.creUpDe(new PrepSqlDTO(sql, new ArrayList<>(systemParameter.values())).withConn(linkEntity, null));
             return null;
         }
-        return JdbcUtil.queryList(new PrepSqlDTO(sql, new ArrayList<>(systemParameter.values())).withConn(linkEntity, null)).setIsAlias(true).get();
+        PrepSqlDTO dto =    new PrepSqlDTO(sql, new ArrayList<>(systemParameter.values())).withConn(linkEntity, null);
+        log.info("当前执行最终PrepSqlDTO：" + dto.toString());
+        return JdbcUtil.queryList(dto).setIsAlias(true).get();
     }
 
     /**
@@ -804,6 +817,13 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
             }
             List<String> underOrganizations = organizeApi.getUnderOrganizations(orgId);
             underOrganizations.add(orgId);
+//            String placeholders = String.join(",", Collections.nCopies(underOrganizations.size(), "?"));
+
+//            String finalSql = sql;
+//            underOrganizations.forEach(id->{
+//                GetDbInfo.getParamPosition(paramValue, finalSql, DataInterfaceVarEnum.ORGANDSUB.getCondition(), id);
+//            });
+//           sql = sql.replaceAll(DataInterfaceVarEnum.ORGANDSUB.getCondition(), placeholders);
             String ids = underOrganizations.stream().map(m -> "\'" + m + "\'").collect(Collectors.joining(","));
             GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.ORGANDSUB.getCondition(), ids);
         }
@@ -889,6 +909,130 @@ public class DataInterfaceServiceImpl extends ServiceImpl<DataInterfaceMapper, D
             String ids = orgAndSub.stream().map(id -> "\'" + id + "\'").collect(Collectors.joining(","));
             GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.CHARORGANDSUB.getCondition(), ids);
         }
+        return paramValue;
+    }
+
+
+    /**
+     * 处理sql参数
+     *
+     * @param sql
+     * @return
+     */
+    private Map<Double, Object> systemParameterNew(String sql, UserInfo userInfo) {
+        Map<Double, Object> paramValue = new TreeMap<>();
+
+        //当前用户
+        if (sql.contains(DataInterfaceVarEnum.USER.getCondition()) && StringUtil.isNotEmpty(userInfo.getUserId())) {
+            String userId = userInfo.getUserId();
+            GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.USER.getCondition(), userId);
+        }
+        //当前组织及子组织
+        if (sql.contains(DataInterfaceVarEnum.ORGANDSUB.getCondition())) {
+            String orgId = userInfo.getOrganizeId();
+            if (StringUtil.isNotEmpty(userInfo.getDepartmentId())) {
+                orgId = userInfo.getDepartmentId();
+            }
+            List<String> underOrganizations = organizeApi.getUnderOrganizations(orgId);
+            underOrganizations.add(orgId);
+//            String placeholders = String.join(",", Collections.nCopies(underOrganizations.size(), "?"));
+            String placeholders = String.join(",", Collections.nCopies(underOrganizations.size()>50?50: underOrganizations.size(), "?"));
+            final int[] sizeNum = {50};
+            underOrganizations.forEach(id->{
+                sizeNum[0] = sizeNum[0] -1;
+                if(sizeNum[0] >0) {
+                    GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.ORGANDSUB.getCondition(), "\'" + id + "\'");
+                }
+            });
+            log.info("组织及下属数量：" + underOrganizations.size());
+            paramValue.put(1.0,sql.replaceAll(DataInterfaceVarEnum.ORGANDSUB.getCondition(), placeholders));
+
+//            String ids = underOrganizations.stream().map(m -> "\'" + m + "\'").collect(Collectors.joining(","));
+//            GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.ORGANDSUB.getCondition(), ids);
+        }
+        //当前用户及下属
+        if (sql.contains(DataInterfaceVarEnum.USERANDSUB.getCondition()) && StringUtil.isNotEmpty(userInfo.getSubordinateIds())) {
+            List<String> subOrganizeIds = new ArrayList<>();
+            if (userInfo.getSubordinateIds().size() > 0) {
+                subOrganizeIds = userInfo.getSubordinateIds();
+            }
+            subOrganizeIds.add(userInfo.getUserId());
+            String ids = subOrganizeIds.stream().map(id -> "\'" + id + "\'").collect(Collectors.joining(","));
+            GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.USERANDSUB.getCondition(), ids);
+        }
+        //当前分管组织
+        if (sql.contains(DataInterfaceVarEnum.CHARORG.getCondition()) && StringUtil.isNotEmpty(userInfo.getUserId())) {
+            List<OrganizeAdministratorEntity> organizeAdministratorEntity = organizeAdminTratorApi.getListByUserID(userInfo.getUserId());
+            //子
+            List<OrganizeAdministratorEntity> organizeAdministratorEntity1 = new ArrayList<>(organizeAdministratorEntity);
+            //父
+            List<OrganizeAdministratorEntity> organizeAdministratorEntity2 = new ArrayList<>(organizeAdministratorEntity);
+
+            List<String> allIdList = new ArrayList<>();
+
+            //子
+            List<String> childList = organizeAdministratorEntity1.stream().filter(orgAdmin -> orgAdmin.getSubLayerSelect() == 1).map(orgAdmin -> orgAdmin.getOrganizeId()).collect(Collectors.toList());
+            //父
+            List<String> fathetList = organizeAdministratorEntity2.stream().filter(orgAdmin -> orgAdmin.getThisLayerSelect() == 1).map(orgAdmin -> orgAdmin.getOrganizeId()).collect(Collectors.toList());
+
+            for (String org : childList) {
+                List<String> underOrganizations = organizeApi.getUnderOrganizations(org);
+                if (underOrganizations.size() > 0) {
+                    allIdList.addAll(underOrganizations);
+                }
+            }
+
+            if (fathetList.size() > 0) {
+                allIdList.addAll(fathetList);
+            }
+            String ids = allIdList.stream().map(id -> "\'" + id + "\'").collect(Collectors.joining(","));
+            GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.CHARORG.getCondition(), ids);
+        }
+        //当前组织
+        if (sql.contains(DataInterfaceVarEnum.ORG.getCondition())) {
+            String orgId = userInfo.getOrganizeId();
+            if (StringUtil.isNotEmpty(userInfo.getDepartmentId())) {
+                orgId = userInfo.getDepartmentId();
+            }
+            GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.ORG.getCondition(), orgId);
+        }
+        //当前分管组织及子组织
+        if (sql.contains(DataInterfaceVarEnum.CHARORGANDSUB.getCondition()) && StringUtil.isNotEmpty(userInfo.getUserId())) {
+            List<OrganizeAdministratorEntity> organizeAdministratorEntity = organizeAdminTratorApi.getListByUserID(userInfo.getUserId());
+
+            List<OrganizeAdministratorEntity> organizeAdministratorEntity1 = new ArrayList<>(organizeAdministratorEntity);
+
+            List<OrganizeAdministratorEntity> organizeAdministratorEntity2 = new ArrayList<>(organizeAdministratorEntity);
+
+            List<String> allIdList = new ArrayList<>();
+            //需要子集
+            List<String> childList = new ArrayList<>();
+
+            List<String> thisList = organizeAdministratorEntity1.stream().filter(orgAdmin -> orgAdmin.getThisLayerSelect() == 1)
+                    .map(orgAdmin -> orgAdmin.getOrganizeId()).collect(Collectors.toList());
+
+            List<String> subList = organizeAdministratorEntity2.stream().filter(orgAdmin -> orgAdmin.getSubLayerSelect() == 1)
+                    .map(orgAdmin -> orgAdmin.getOrganizeId()).collect(Collectors.toList());
+
+            if (thisList.size() > 0) {
+                allIdList.addAll(thisList);
+                childList.addAll(thisList);
+            }
+            if (subList.size() > 0) {
+                childList.addAll(subList);
+            }
+
+            for (String orgID : childList) {
+                List<String> underOrganizations = organizeApi.getUnderOrganizations(orgID);
+                if (underOrganizations.size() > 0) {
+                    allIdList.addAll(underOrganizations);
+                }
+            }
+            List<String> orgAndSub = allIdList.stream().distinct().collect(Collectors.toList());
+            String ids = orgAndSub.stream().map(id -> "\'" + id + "\'").collect(Collectors.joining(","));
+            GetDbInfo.getParamPosition(paramValue, sql, DataInterfaceVarEnum.CHARORGANDSUB.getCondition(), ids);
+        }
+
         return paramValue;
     }
 

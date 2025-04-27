@@ -7,7 +7,9 @@ import scip.utils.FeignName;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 组织关系
@@ -19,6 +21,9 @@ import java.util.List;
  */
 @FeignClient(name = FeignName.PERMISSION_SERVER_NAME, fallback = OrganizeRelationFallback.class, path = "/OrganizeRelation")
 public interface OrganizeRelationApi {
+
+    @GetMapping("/getOrganizeRelationListByRoleIdsInAndOrganizeId")
+    List<OrganizeRelationEntity> getOrganizeRelationListByRoleIdsInAndOrganizeId(@RequestParam("roleIds") Collection<String> roleIds, @RequestParam("orgIds") String orgId);
 
     @GetMapping("/existByRoleIdAndOrgId")
     Boolean existByRoleIdAndOrgId(@RequestParam("roleId") String roleId, @RequestParam("orgId") String orgId);

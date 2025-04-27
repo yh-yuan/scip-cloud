@@ -1,6 +1,7 @@
 package scip.granter;
 
 import cn.dev33.satoken.context.SaHolder;
+import cn.dev33.satoken.stp.StpUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -275,6 +276,7 @@ public class PasswordTokenGranter extends AbstractTokenGranter {
                 UserProvider.logoutByToken(userInfo.getToken());
             }
         }
+        StpUtil.logout();
         return ActionResult.success("注销成功");
     }
 

@@ -2,8 +2,10 @@ package scip.base.model.dblink;
 
 import cn.hutool.json.JSONUtil;
 import io.swagger.annotations.ApiModelProperty;
+import org.apache.commons.lang3.StringUtils;
 import scip.database.model.entity.DbLinkEntity;
 import scip.database.source.impl.DbOracle;
+import scip.util.DesUtil;
 import scip.util.JsonUtil;
 import lombok.Data;
 
@@ -84,6 +86,18 @@ public class DbLinkBaseForm {
         DbLinkEntity entity = JsonUtil.getJsonToBean(dbLinkBaseForm, DbLinkEntity.class);
         entity.setDbTableSpace(dbLinkBaseForm.getTableSpace());
         entity.setDbName(dbLinkBaseForm.getServiceName());
+        entity.setPassword(entity.getPassword());
+        try {
+            // 尝试解密
+            String psw=DesUtil.aesDecode(entity.getPassword());
+            if(StringUtils.isNotEmpty(psw)){
+                entity.setPassword(psw);
+            }
+
+        } catch (Exception e) {
+            entity.setPassword(entity.getPassword());
+        }
+
         Map<String,String> oracleParam = new HashMap<>(16);
         oracleParam.put(DbOracle.ORACLE_LINK_TYPE,dbLinkBaseForm.getOracleLinkType());
         oracleParam.put(DbOracle.ORACLE_SERVICE,dbLinkBaseForm.getOracleService());

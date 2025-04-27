@@ -351,7 +351,6 @@ public class FlowTaskUtil {
             List<OrganizeEntity> departmentAll = serviceUtil.getDepartmentAll(user.getOrganizeId());
             String department = departmentAll.stream().map(OrganizeEntity::getId).collect(Collectors.joining(","));
             flowUser.setDepartment(department);
-
         }
         flowUserService.create(flowUser);
     }

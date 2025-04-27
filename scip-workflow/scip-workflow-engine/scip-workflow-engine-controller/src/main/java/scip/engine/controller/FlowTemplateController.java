@@ -141,7 +141,7 @@ public class FlowTemplateController {
     @GetMapping("/ListAll")
     public ActionResult listAll() {
         PaginationFlowEngine pagination = new PaginationFlowEngine();
-        List<FlowTemplateListVO> treeList = flowTemplateService.getTreeList(pagination, false);
+        List<FlowTemplateListVO> treeList = flowTemplateService.getTreeList(pagination, true);
         ListVO vo = new ListVO();
         vo.setList(treeList);
         return ActionResult.success(vo);

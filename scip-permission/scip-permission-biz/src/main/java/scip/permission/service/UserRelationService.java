@@ -191,10 +191,10 @@ public interface UserRelationService extends IService<UserRelationEntity> {
     /**
      * 判断组织下人员
      *
-     * @param objectId 对象主键 objectType 对象类型
+     * @param objectType 对象类型
      * @return
      */
-    List<UserRelationEntity> getListByObjectTypeId(String objectId, String objectType);
+    List<UserRelationEntity> getListByObjectTypeId(String objectType);
 
     /**
      * 判断组织下人员

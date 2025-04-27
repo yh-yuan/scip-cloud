@@ -50,16 +50,34 @@ public class DictionaryDataServiceImpl extends ServiceImpl<DictionaryDataMapper,
     public List<DictionaryDataEntity> getList(String dictionaryTypeId, Boolean enable) {
         QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
         if (StringUtil.isNotEmpty(dictionaryTypeId)) {
-//            queryWrapper.lambda().eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId);
-            queryWrapper.lambda().and(
-                    t -> t.like(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
-                            .or().like(DictionaryDataEntity::getTemplateId, dictionaryTypeId)
-            );
+            queryWrapper.lambda().eq(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId);
+//            queryWrapper.lambda().and(
+//                    t -> t.like(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeId)
+//                            .or().like(DictionaryDataEntity::getTemplateId, dictionaryTypeId)
+//            );
         }
         if (enable) {
             queryWrapper.lambda().eq(DictionaryDataEntity::getEnabledMark, 1);
         }
-        queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode).orderByDesc(DictionaryDataEntity::getCreatorTime).orderByDesc(DictionaryDataEntity::getLastModifyTime);
+        queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode)
+                .orderByDesc(DictionaryDataEntity::getCreatorTime).orderByDesc(DictionaryDataEntity::getLastModifyTime);
+        return this.list(queryWrapper);
+    }
+
+    @Override
+    public List<DictionaryDataEntity> getList(Collection<String> dictionaryTypeIds, Boolean enable) {
+        QueryWrapper<DictionaryDataEntity> queryWrapper = new QueryWrapper<>();
+        if (dictionaryTypeIds.size() > 0) {
+            queryWrapper.lambda().and(
+                    t -> t.in(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeIds)
+                            .or().in(DictionaryDataEntity::getDictionaryTypeId, dictionaryTypeIds));
+        }
+        if (enable) {
+            queryWrapper.lambda().eq(DictionaryDataEntity::getEnabledMark, 1);
+        }
+        queryWrapper.lambda().orderByAsc(DictionaryDataEntity::getSortCode)
+                .orderByDesc(DictionaryDataEntity::getCreatorTime)
+                .orderByDesc(DictionaryDataEntity::getLastModifyTime);
         return this.list(queryWrapper);
     }
 

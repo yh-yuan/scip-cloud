@@ -90,43 +90,68 @@ public class DictionaryDataController implements DictionaryDataApi {
     public ActionResult allBindDictionary() {
         List<DictionaryTypeEntity> dictionaryTypeList = dictionaryTypeService.getList();
         List<Map<String, Object>> list = new ArrayList<>();
-        for (DictionaryTypeEntity dictionaryTypeEntity : dictionaryTypeList) {
-            List<DictionaryDataEntity> childNodeList = dictionaryDataService.getList(dictionaryTypeEntity.getId(), true);
-            if (dictionaryTypeEntity.getIsTree() != null && dictionaryTypeEntity.getIsTree().compareTo(1) == 0) {
-                List<Map<String, Object>> selectList = new ArrayList<>();
-                for (DictionaryDataEntity item : childNodeList) {
-                    Map<String, Object> ht = new HashMap<>();
-                    ht.put("fullName", item.getFullName());
-                    ht.put("enCode", item.getEnCode() == null ? "" : item.getEnCode());
-                    ht.put("id", item.getId());
-                    ht.put("parentId", item.getParentId());
+        if(dictionaryTypeList.size() > 0) {
+            Set<String> typeIds = new HashSet<>();
+            for (DictionaryTypeEntity dictionaryTypeEntity : dictionaryTypeList) {
+                typeIds.add(dictionaryTypeEntity.getId());
+            }
+            Map<String, Map<String, Boolean>> hasAddMap = new HashMap<>();
+            Map<String, List<Map<String, Object>>> childNodeMap = new HashMap<>();
+            List<DictionaryDataEntity> allChildNodeList = dictionaryDataService.getList(typeIds, true);
+            for(DictionaryDataEntity dataEntity : allChildNodeList) {
+                String templateId = dataEntity.getTemplateId();
+                String typeId = dataEntity.getDictionaryTypeId();
+                Map<String, Boolean> typeMap = hasAddMap.getOrDefault(typeId, new HashMap<>());
+                String id = dataEntity.getId();
+                Map<String, Object> ht = new HashMap<>();
+                ht.put("fullName", dataEntity.getFullName());
+                ht.put("enCode", dataEntity.getEnCode() == null ? "" : dataEntity.getEnCode());
+                ht.put("id", id);
+                ht.put("parentId", dataEntity.getParentId());
+                if(typeMap.getOrDefault(id, false) == false) {
+                    List<Map<String, Object>> selectList = childNodeMap.getOrDefault(typeId, new ArrayList<>());
                     selectList.add(ht);
+                    childNodeMap.put(typeId, selectList);
+                    typeMap.put(dataEntity.getId(), true);
+                    hasAddMap.put(typeId, typeMap);
                 }
-                //==============转换树
-                List<SumTree<DictionaryDataAllModel>> list1 = TreeDotUtils.convertListToTreeDot(JsonUtil.getJsonToList(selectList, DictionaryDataAllModel.class));
-                List<DictionaryDataAllVO> list2 = JsonUtil.getJsonToList(list1, DictionaryDataAllVO.class);
-                //==============
-                Map<String, Object> ht_item = new HashMap<>();
-                ht_item.put("id", dictionaryTypeEntity.getId());
-                ht_item.put("enCode", dictionaryTypeEntity.getEnCode());
-                ht_item.put("dictionaryList", list2);
-                ht_item.put("isTree", 1);
-                list.add(ht_item);
-            } else {
-                List<Map<String, Object>> selectList = new ArrayList<>();
-                for (DictionaryDataEntity item : childNodeList) {
-                    Map<String, Object> ht = new HashMap<>();
-                    ht.put("enCode", item.getEnCode());
-                    ht.put("id", item.getId());
-                    ht.put("fullName", item.getFullName());
-                    selectList.add(ht);
+                if(templateId != null && !templateId.equals(typeId)) {
+                    Map<String, Boolean> templateIdMap = hasAddMap.getOrDefault(typeId, new HashMap<>());
+                    if(templateIdMap.getOrDefault(id, false) == false) {
+                        List<Map<String, Object>> selectList = childNodeMap.getOrDefault(templateId, new ArrayList<>());
+                        selectList.add(ht);
+                        childNodeMap.put(templateId, selectList);
+                        templateIdMap.put(dataEntity.getId(), true);
+                        hasAddMap.put(templateId, templateIdMap);
+                    }
                 }
-                Map<String, Object> ht_item = new HashMap<>();
-                ht_item.put("id", dictionaryTypeEntity.getId());
-                ht_item.put("enCode", dictionaryTypeEntity.getEnCode());
-                ht_item.put("dictionaryList", selectList);
-                ht_item.put("isTree", 0);
-                list.add(ht_item);
+            }
+
+            for (DictionaryTypeEntity dictionaryTypeEntity : dictionaryTypeList) {
+//            dictionaryTypeList.parallelStream().forEach(dictionaryTypeEntity -> {
+                List<Map<String, Object>> selectList = childNodeMap.getOrDefault(dictionaryTypeEntity.getId(), new ArrayList<>());
+                if (selectList.size() > 0) {
+                    if (dictionaryTypeEntity.getIsTree() != null && dictionaryTypeEntity.getIsTree().compareTo(1) == 0) {
+                        //==============转换树
+                        List<SumTree<DictionaryDataAllModel>> list1 = TreeDotUtils.convertListToTreeDot(JsonUtil.getJsonToList(selectList, DictionaryDataAllModel.class));
+                        List<DictionaryDataAllVO> list2 = JsonUtil.getJsonToList(list1, DictionaryDataAllVO.class);
+                        //==============
+                        Map<String, Object> ht_item = new HashMap<>();
+                        ht_item.put("id", dictionaryTypeEntity.getId());
+                        ht_item.put("enCode", dictionaryTypeEntity.getEnCode());
+                        ht_item.put("dictionaryList", list2);
+                        ht_item.put("isTree", 1);
+                        list.add(ht_item);
+                    } else {
+                        Map<String, Object> ht_item = new HashMap<>();
+                        ht_item.put("id", dictionaryTypeEntity.getId());
+                        ht_item.put("enCode", dictionaryTypeEntity.getEnCode());
+                        ht_item.put("dictionaryList", selectList);
+                        ht_item.put("isTree", 0);
+                        list.add(ht_item);
+                    }
+                }
+//            });
             }
         }
         ListVO<Map<String, Object>> vo = new ListVO<>();

@@ -52,11 +52,11 @@ public interface AuthorizeApi {
     /**
      * 根据项目Id获取列表
      *
-     * @param itemId 项目主键 itemType 项目类型 ObjectType 对象类型
+     * @param itemType 项目类型 ObjectType 对象类型
      * @return
      */
     @GetMapping("/getListByItem")
-    List<AuthorizeEntity> getListByItem(@RequestParam("itemId") String itemId, @RequestParam("itemType") String itemType,
+    List<AuthorizeEntity> getListByItem(@RequestParam("itemType") String itemType,
                                         @RequestParam("objectType") String objectType);
 
     /**

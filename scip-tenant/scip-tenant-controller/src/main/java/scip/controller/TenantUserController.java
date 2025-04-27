@@ -8,11 +8,9 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -47,7 +45,6 @@ import scip.permission.RoleApi;
 import scip.permission.UserApi;
 import scip.permission.constant.PermissionConst;
 import scip.permission.entity.GroupEntity;
-import scip.permission.entity.OrganizeAdministratorEntity;
 import scip.permission.entity.OrganizeEntity;
 import scip.permission.entity.RoleEntity;
 import scip.permission.entity.SocialsUserEntity;
@@ -72,7 +69,16 @@ import scip.permission.model.user.UserUpForm;
 import scip.permission.model.usergroup.GroupSelectorVO;
 import scip.permission.model.usergroup.GroupTreeModel;
 import scip.permission.rest.PullUserUtil;
-import scip.permission.service.*;
+import scip.permission.service.GroupService;
+import scip.permission.service.OrganizeAdministratorService;
+import scip.permission.service.OrganizeRelationService;
+import scip.permission.service.OrganizeService;
+import scip.permission.service.PositionService;
+import scip.permission.service.RoleService;
+import scip.permission.service.SocialsUserService;
+import scip.permission.service.TenantAuthorizeService;
+import scip.permission.service.UserRelationService;
+import scip.permission.service.UserService;
 import scip.permission.util.PermissionUtil;
 import scip.permission.util.socials.SocialsAuthEnum;
 import scip.permission.util.socials.SocialsConfig;
@@ -96,11 +102,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
@@ -427,7 +431,8 @@ public class TenantUserController {
 
 //        return userApi.createByTenantId(userCrForm);
         UserEntity entity = JsonUtil.getJsonToBean(userCrForm, UserEntity.class);
-        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+        entity.setPassword("620c1823ffe750ad64d719809e01ba45");
         String tenantId = userCrForm.getTenantId();
         if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
             entity.setTenantId(tenantId);
@@ -475,7 +480,8 @@ public class TenantUserController {
         if (redisUtil.exists(catchKey)) {
             redisUtil.remove(catchKey);
         }
-        entity.setPassword(Md5Util.getStringMd5("0000"));
+//        entity.setPassword(Md5Util.getStringMd5("0000"));
+        entity.setPassword(Md5Util.getStringMd5("Scip@123456"));
         PullUserUtil.syncUser(entity, "create", entity.getTenantId());
         //设置租户管理员为分级管理
         tenantAuthorizeService.saveOrganizationAdminByTenant(entity);

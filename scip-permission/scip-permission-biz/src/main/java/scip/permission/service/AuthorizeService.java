@@ -100,7 +100,7 @@ public interface AuthorizeService extends IService<AuthorizeEntity> {
 
     List<AuthorizeEntity> getListByItemId(String itemId);
 
-    List<AuthorizeEntity> getListByItem(String itemId, String itemType, String objectType);
+    List<AuthorizeEntity> getListByItem(String itemType, String objectType);
 
     List<AuthorizeEntity> getListByTenantId(String itemId, String itemType, String objectType, String tenantId);
 

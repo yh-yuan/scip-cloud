@@ -58,4 +58,10 @@ public interface LogApi {
      */
     @PostMapping("/getList")
     List<LogEntity> getList(@RequestBody UserLogForm userLogForm);
+
+    /**
+     * 从es获取自己的登陆日志和请求日志
+     */
+    @PostMapping("/getListNew")
+    List getListNew(@RequestBody UserLogForm userLogForm);
 }

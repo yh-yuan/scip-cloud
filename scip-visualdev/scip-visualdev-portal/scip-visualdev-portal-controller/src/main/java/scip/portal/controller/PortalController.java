@@ -182,9 +182,14 @@ public class PortalController implements PortalApi {
         List<ModuleEntity> moduleList = moduleApi.getList();
         JSONArray newLayout = new JSONArray();
         String formData = entity.getFormData();
-        JSONObject formDataObj = JSONUtil.parseObj(formData);
-        String layout = formDataObj.get("layout")+"";
-        JSONArray jsonArray = new JSONArray(layout);
+        JSONArray jsonArray = new JSONArray();
+        JSONObject formDataObj = new JSONObject();
+        if (!StringUtil.isEmpty(formData)){
+            formDataObj = JSONUtil.parseObj(formData);
+            String layout = formDataObj.get("layout")+"";
+            jsonArray = new JSONArray(layout);
+        }
+
         for(Object item: jsonArray){ //门户布局
             Map map = (Map) item;
             if(!ObjectUtils.isEmpty(map.get("list"))){

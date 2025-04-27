@@ -35,6 +35,19 @@ public class OrganizeRelationServiceImpl extends ServiceImpl<OrganizeRelationMap
     @Autowired
     AuthorizeService authorizeService;
 
+
+    @Override
+    public List<OrganizeRelationEntity> getRelationListByOrganizeIdAndRoleIds(String organizeId, Collection<String> roleIds) {
+        QueryWrapper<OrganizeRelationEntity> query = new QueryWrapper<>();
+        if(StringUtil.isNotEmpty(organizeId) && roleIds.size() > 0){
+            query.lambda().eq(OrganizeRelationEntity::getOrganizeId, organizeId)
+                    .eq(OrganizeRelationEntity::getObjectType, PermissionConst.ROLE)
+                    .in(OrganizeRelationEntity::getObjectId, roleIds);
+           return this.list(query);
+        }
+        return new ArrayList<>();
+    }
+
     @Override
     public List<OrganizeRelationEntity> getRelationListByOrganizeId(List<String> organizeIds) {
         QueryWrapper<OrganizeRelationEntity> query = new QueryWrapper<>();

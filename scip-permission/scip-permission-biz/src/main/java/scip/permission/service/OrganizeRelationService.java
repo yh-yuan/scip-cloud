@@ -3,6 +3,7 @@ package scip.permission.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import scip.permission.entity.OrganizeRelationEntity;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -14,6 +15,9 @@ import java.util.List;
  * @since 2022-01-19
  */
 public interface OrganizeRelationService extends IService<OrganizeRelationEntity> {
+
+
+    List<OrganizeRelationEntity> getRelationListByOrganizeIdAndRoleIds(String organizeId, Collection<String> roleIds);
 
     /**
      * 获取组织关联对象

@@ -282,7 +282,7 @@ public class Properties {
     /**
      * 前台拒绝
      **/
-    private String rejectBtnText = "拒绝";
+    private String rejectBtnText = "退回";
     /**
      * 前台按钮权限
      **/
@@ -294,7 +294,7 @@ public class Properties {
     /**
      * 前台按钮权限
      **/
-    private Boolean hasTransferBtn = true;
+    private Boolean hasTransferBtn = false;
     /**
      * 前台转办
      **/
@@ -302,7 +302,7 @@ public class Properties {
     /**
      * 前端按钮权限
      */
-    private Boolean hasFreeApproverBtn = true;
+    private Boolean hasFreeApproverBtn = false;
     /**
      * 前台加签
      */

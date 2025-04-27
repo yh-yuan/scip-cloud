@@ -36,7 +36,7 @@ import java.util.*;
  * 日期： 2020-12-31
  * {"name":"test","id":"512456279222913591","status":1,"methods":["POST"],"priority":0,"labels":{},"plugins":{"proxy-rewrite":{"scheme":"http"}},"vars":[["arg_tenantId","==","1"]],"uri":"/api/v1/epm/analysis/select/t2","upstream":{"type":"roundrobin","pass_host":"pass","scheme":"http","timeout":{"connect":6,"send":6,"read":6},"keepalive_pool":{"size":320,"idle_timeout":60,"requests":1000},"nodes":{"192.168.126.201:9801":1}}}
  *
- * @author ly
+ * @Author 
  */
 @Slf4j
 @Service

@@ -63,6 +63,13 @@ public interface NoticeApi {
     List<NoticeDetailVO> noticeList(@RequestBody PaginationMessage pagination);
 
     /**
+     * 消息中心列表消息
+     * @return
+     */
+    @PostMapping("/doReadForMobile")
+    void doReadForMobile(@RequestBody PaginationMessage pagination);
+
+    /**
      * 列表（通知公告）
      *
      * @return

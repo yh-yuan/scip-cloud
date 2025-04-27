@@ -54,7 +54,7 @@ public class FlowMonitorController {
     @GetMapping
     public ActionResult<PageListVO<FlowMonitorListVO>> list(PaginationFlowTask paginationFlowTask) {
         SystemEntity systemEntity = flowTaskUtil.getSystemEntity();
-        if (systemEntity != null && systemEntity.getIsMain() == 0) {
+        if (systemEntity != null && systemEntity.getIsMain() != null && systemEntity.getIsMain() == 0) {
             paginationFlowTask.setSystemId(systemEntity.getId());
         }
 

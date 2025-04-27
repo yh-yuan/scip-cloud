@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import scip.annotation.UserPermission;
 import scip.base.*;
-import scip.base.entity.SynThirdInfoEntity;
 import scip.base.service.SynThirdInfoService;
 import scip.base.vo.DownloadVO;
 import scip.base.vo.ListVO;
@@ -119,7 +118,8 @@ public class UserController implements UserApi {
 
     @Autowired
     private SynThirdInfoService synThirdInfoService;
-
+@Autowired
+private  BaseThirdUserService baseThirdUserService;
     /**
      * 获取用户列表
      *
@@ -552,7 +552,9 @@ public class UserController implements UserApi {
     @PostMapping
     public ActionResult<String> create(@RequestBody @Valid UserCrForm userCrForm) throws Exception {
         UserEntity entity = JsonUtil.getJsonToBean(userCrForm, UserEntity.class);
-        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");//设置为加盐前的
+        entity.setPassword("620c1823ffe750ad64d719809e01ba45");
+//        entity.setPassword("b5b9c2b4cb72cd5bb22d32c4b042f1c1");
         //获取头像
         String oldHeadIcon = entity.getHeadIcon();
         if (StringUtil.isEmpty(oldHeadIcon)) {
@@ -607,7 +609,8 @@ public class UserController implements UserApi {
         if (redisUtil.exists(catchKey)) {
             redisUtil.remove(catchKey);
         }
-        entity.setPassword(Md5Util.getStringMd5("0000"));
+//        entity.setPassword(Md5Util.getStringMd5("0000"));
+        entity.setPassword(Md5Util.getStringMd5("Scip@123456"));
         PullUserUtil.syncUser(entity, "create", userProvider.get().getTenantId());
         return ActionResult.success(MsgCode.SU001.get());
     }
@@ -1590,15 +1593,21 @@ public class UserController implements UserApi {
     @IgnoreTenant
     public UserEntity getUserInfoByUserId(@PathVariable("userId") String userId) {
 
-        QueryWrapper<SynThirdInfoEntity> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(SynThirdInfoEntity::getThirdtype, 1);
-        queryWrapper.lambda().eq(SynThirdInfoEntity::getDatatype, 2);
-        queryWrapper.lambda().eq(SynThirdInfoEntity::getThirdObjId, userId);
-        // todo 云平台下的多租户，企业微信该如何判断是那个租户呢
-        queryWrapper.lambda().eq(SynThirdInfoEntity::getTenantId, configValueUtil.getTenantId());
-        SynThirdInfoEntity synThirdInfoEntity = synThirdInfoService.getBaseMapper().selectOne(queryWrapper);
+        QueryWrapper<BaseThirdUser> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(BaseThirdUser::getThirdtype, 1);
+        queryWrapper.lambda().eq(BaseThirdUser::getDatatype, 2);
+        queryWrapper.lambda().eq(BaseThirdUser::getThirdobjid, userId);
+
+//        QueryWrapper<SynThirdInfoEntity> queryWrapper = new QueryWrapper<>();
+//        queryWrapper.lambda().eq(SynThirdInfoEntity::getThirdtype, 1);
+//        queryWrapper.lambda().eq(SynThirdInfoEntity::getDatatype, 2);
+//        queryWrapper.lambda().eq(SynThirdInfoEntity::getThirdObjId, userId);
+
+        queryWrapper.lambda().eq(BaseThirdUser::getTenantid, configValueUtil.getTenantId());
+        BaseThirdUser synThirdInfoEntity = baseThirdUserService.getBaseMapper().selectOne(queryWrapper);
+//        BaseThirdUser synThirdInfoEntity = synThirdInfoService.getBaseMapper().selectOne(queryWrapper);
         if (synThirdInfoEntity != null) {
-            return userService.getInfo(synThirdInfoEntity.getSysObjId());
+            return userService.getInfo(synThirdInfoEntity.getSysobjid());
         } else {
             return null;
         }
@@ -1795,7 +1804,8 @@ public class UserController implements UserApi {
     @PostMapping("/User")
     public ActionResult<String> createByTenantId(@Valid UserCrForm userCrForm) throws Exception {
         UserEntity entity = JsonUtil.getJsonToBean(userCrForm, UserEntity.class);
-        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//        entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");// 修改为加盐前的
+        entity.setPassword("620c1823ffe750ad64d719809e01ba45");
         String tenantId = userCrForm.getTenantId();
         if (tenantId != null && !"".equals(tenantId) && !"null".equals(tenantId)) {
             entity.setTenantId(tenantId);
@@ -1836,7 +1846,8 @@ public class UserController implements UserApi {
         if (redisUtil.exists(catchKey)) {
             redisUtil.remove(catchKey);
         }
-        entity.setPassword(Md5Util.getStringMd5("0000"));
+//        entity.setPassword(Md5Util.getStringMd5("0000"));
+        entity.setPassword(Md5Util.getStringMd5("Scip@123456"));
         PullUserUtil.syncUser(entity, "create", entity.getTenantId());
         return ActionResult.success(MsgCode.SU001.get());
     }

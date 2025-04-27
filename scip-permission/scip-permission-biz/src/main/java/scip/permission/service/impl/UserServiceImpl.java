@@ -1684,7 +1684,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         int num = 0;
         for (UserEntity entity : entitys) {
             entity.setHeadIcon("001.png");
-            entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//            entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+            entity.setPassword("620c1823ffe750ad64d719809e01ba45");
             try {
                 create(entity);
                 sum++;
@@ -1927,7 +1928,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         int num = 0;
         for (UserEntity entity : entitys) {
             entity.setHeadIcon("001.png");
-            entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+//            entity.setPassword("4a7d1ed414474e4033ac29ccb8653d9b");
+            entity.setPassword("620c1823ffe750ad64d719809e01ba45");
             try {
                 create(entity);
                 sum++;
@@ -2759,20 +2761,69 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         return pagination.setData(iPage.getRecords(), iPage.getTotal());
 
     }
+    // 递归方法：传入当前层级的组织实体列表和 orgIdCategoryMap
+    private void processOrganizeEntities(List<OrganizeEntity> departmentResult,List<OrganizeEntity> organizeEntityList,
+                                         Map<String, String> orgIdCategoryMap,
+                                         String orgId) {
+        // 第一级过滤：筛选出 parentId 不为空且等于 orgId 的元素
+        List<OrganizeEntity> filteredListForOneLevelDepartment = organizeEntityList.stream()
+                .filter(t -> t.getParentId() != null && t.getParentId().equals(orgId))
+                .filter(t -> {
+                    String id = t.getId();
+                    return "department".equals(orgIdCategoryMap.get(id));
+                })        // 第二级过滤：进一步剔除不符合条件的元素
+                .collect(Collectors.toList());
+
+        // 将符合条件的节点加入结果集
+        departmentResult.addAll(filteredListForOneLevelDepartment);
+
+        // 递归处理下一层级
+        for (OrganizeEntity entity : filteredListForOneLevelDepartment) {
+            processOrganizeEntities(departmentResult,organizeEntityList, orgIdCategoryMap, entity.getId());
+        }
+    }
+    // 递归方法：传入当前层级的组织实体列表和 orgIdCategoryMap
+    private void processOrganizeEntitiesNew(List<OrganizeEntity> departmentResult,
+                                         Map<String, String> orgIdCategoryMap,
+                                         String orgId) {
+        // 第一级过滤：筛选出 parentId 不为空且等于 orgId 的元素
+        List<OrganizeEntity> organizeEntityList=organizeService.getOrgListByParentId(orgId);
+
+        List<OrganizeEntity> filteredListForOneLevelDepartment = organizeEntityList.stream()
+                .filter(t -> {
+                    String id = t.getId();
+                    return "department".equals(orgIdCategoryMap.get(id));
+                })        // 第二级过滤：进一步剔除公司，只保留部门
+                .collect(Collectors.toList());
+
+        // 将符合条件的节点加入结果集
+        departmentResult.addAll(filteredListForOneLevelDepartment);
+
+        // 递归处理下一层级
+        for (OrganizeEntity entity : filteredListForOneLevelDepartment) {
+            processOrganizeEntitiesNew(departmentResult, orgIdCategoryMap, entity.getId());
+        }
+    }
 
     @Override
     public List<UserInfoVO> getUserListByOrgOrDept(String orgId, String deptId) {
 
         QueryWrapper<UserEntity> queryWrapper = new QueryWrapper<>();
         // 没有就返回空
-        if (StringUtil.isEmpty(orgId)&&StringUtil.isEmpty(deptId)) {
+        if (StringUtil.isEmpty(orgId) && StringUtil.isEmpty(deptId)) {
             return new ArrayList<>();
         }
         if (!StringUtil.isEmpty(orgId)) {
-       List<OrganizeEntity>  organizeEntityList=     organizeService.getOrgListByTreeId(orgId);
-       List<String> orgIds=organizeEntityList.stream().map(v->v.getId()).collect(Collectors.toList());
+            List<OrganizeEntity> departmentResult=new ArrayList<>();
+            List<OrganizeEntity> organizeEntityList = organizeService.getOrgListByTreeId(orgId);
+            //拿到idCategoryMap
+            Map<String, String> orgIdCategoryMap = organizeEntityList.stream().filter(t -> t.getCategory() != null).collect(Collectors.toMap(OrganizeEntity::getId, OrganizeEntity::getCategory));
+            // 开始递归处理拿下属部门，初始 orgId 为根节点的 ID
+            processOrganizeEntities(departmentResult,organizeEntityList, orgIdCategoryMap,orgId );
+
+            List<String> orgIds=departmentResult.stream().map(v->v.getId()).collect(Collectors.toList());
             List<UserRelationEntity> userOrgEntities =    userRelationService.getListByOrgId(orgIds);
-//            List<UserRelationEntity> userOrgEntities = userRelationService.getListByObjectTypeId(orgId, PermissionConst.ORGANIZE);
+//            List<UserRelationEntity> userOrgEntities = userRelationService.getListByObjectTypeId(orgId);
             if (userOrgEntities != null && !userOrgEntities.isEmpty()) {
                 queryWrapper.lambda().in(UserEntity::getId, userOrgEntities.stream().map(UserRelationEntity::getUserId).collect(Collectors.toList()));
             } else {
@@ -2800,12 +2851,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserEntity> impleme
         List<UserEntity> list = this.list(queryWrapper);
         //获取全部岗位信息
         Map<String, String> positionMap = positionService.getList().stream().collect(Collectors.toMap(PositionEntity::getId, PositionEntity::getFullName));
-        Map<String, String> orgMap =   organizeService.getList().stream().collect(Collectors.toMap(OrganizeEntity::getId, OrganizeEntity::getFullName));
+        Map<String, String> orgMap = organizeService.getList().stream().collect(Collectors.toMap(OrganizeEntity::getId, OrganizeEntity::getFullName));
         return list.stream().map(t -> {
             UserInfoVO userInfoVO = new UserInfoVO();
             userInfoVO.setId(t.getId());
             userInfoVO.setAccount(t.getAccount());
             userInfoVO.setRealName(t.getRealName());
+
             userInfoVO.setOrganizeId(t.getOrganizeId());
             userInfoVO.setOrganizeName(orgMap.getOrDefault(t.getOrganizeId(), ""));
             userInfoVO.setPositionId(t.getPositionId());

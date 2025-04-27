@@ -45,4 +45,9 @@ public class LogApiFallback implements LogApi {
     public List<LogEntity> getList(UserLogForm userLogForm) {
         return new ArrayList<>();
     }
+
+    @Override
+    public List getListNew(UserLogForm userLogForm) {
+        return new ArrayList<>();
+    }
 }

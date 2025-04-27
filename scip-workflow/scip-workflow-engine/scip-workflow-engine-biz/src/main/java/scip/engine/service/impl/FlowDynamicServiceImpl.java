@@ -79,8 +79,6 @@ public class FlowDynamicServiceImpl implements FlowDynamicService {
         String processId = flowModel.getProcessId();
         Map<String, Object> formData = flowModel.getFormData();
         //todo 调用表单保存数据
-
-
         if(StringUtil.isNotEmpty(flowModel.getId())) {
             serviceUtil.createOrUpdateDelegateUser(formId, processId, formData, serviceUtil.getUserInfo(flowModel.getUserId()));
             FlowStatusEnum statusEnum = FlowStatusEnum.submit.getMessage().equals(flowModel.getStatus()) ? FlowStatusEnum.submit :
@@ -99,6 +97,7 @@ public class FlowDynamicServiceImpl implements FlowDynamicService {
          */
         FlowFormDataEntity flowFormDataEntity = flowFormDataEntityFactory(flowModel.getId(), formId, formData);
         flowFormDataService.create(flowFormDataEntity);
+
 
     }
 

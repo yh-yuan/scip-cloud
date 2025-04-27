@@ -127,7 +127,10 @@ public class PubulishUtil {
 				for (ModuleEntity entity : pcModuleList) {
 					String menuId = entity.getId();
 					//变更权限
-					alterPer(entity, pcPerCols);
+					//20250403重复配置过于繁琐取消变更权限，改由人工处理
+					// alterPer(entity, pcPerCols);
+					//保留图标
+					moduleEntity.setIcon(entity.getIcon());
 					moduleEntity.setParentId(entity.getParentId());
 					moduleEntity.setSystemId(entity.getSystemId());
 					moduleEntity.setId(menuId);
@@ -157,7 +160,7 @@ public class PubulishUtil {
 				for (ModuleEntity entity : appModuleList) {
 					String menuId = entity.getId();
 					//变更权限
-					alterPer(entity, appPerCols);
+//					alterPer(entity, appPerCols);
 					moduleEntity.setParentId(entity.getParentId());
 					moduleEntity.setSystemId(entity.getSystemId());
 					moduleEntity.setId(menuId);

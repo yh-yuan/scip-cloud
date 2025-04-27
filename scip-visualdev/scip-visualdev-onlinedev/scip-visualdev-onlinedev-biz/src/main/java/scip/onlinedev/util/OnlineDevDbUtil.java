@@ -186,6 +186,7 @@ public class OnlineDevDbUtil {
     public String getKey(Connection conn, TableModel mainTable, Integer primaryKeyPolicy) throws SQLException {
         String pKeyName = "f_id";
         if(!ObjectUtils.isEmpty(mainTable) && !ObjectUtils.isEmpty(mainTable.getFields()) && mainTable.getFields().size()>0){
+            // todo 查询到问题点是主键并非数据库第一个字段导致分配错误数据。从而显示了别的字段值
             pKeyName = mainTable.getFields().get(0).getField();
         }
         if (primaryKeyPolicy == 2) {

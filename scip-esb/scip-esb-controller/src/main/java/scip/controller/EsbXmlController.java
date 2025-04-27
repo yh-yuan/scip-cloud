@@ -23,7 +23,7 @@ import java.io.IOException;
  * <p>
  * esb-xml读写操作
  *
- * @author ly
+ * @Author 
  */
 @RestController
 @Api(value = "esb-xml", tags = "esb-xml")

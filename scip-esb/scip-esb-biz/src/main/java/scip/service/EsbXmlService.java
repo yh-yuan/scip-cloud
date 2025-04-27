@@ -16,7 +16,7 @@ import java.io.IOException;
  * 作者： scip
  * 日期： 2020-12-31
  *
- * @author ly
+ * @Author 
  */
 public interface EsbXmlService extends IService<BaseMessagebusRouter> {
 
